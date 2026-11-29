@@ -194,6 +194,18 @@ describe("欄を開いたまま行が変わったとき", () => {
     await expect.element(box()).toHaveValue("書きかけです");
   });
 
+  it("欄を閉じて同じ宛先で開き直すと、書きかけが残る", async () => {
+    await resize(FITS);
+    await open();
+    await userEvent.click(commentTool());
+    await userEvent.fill(box(), "書きかけです");
+    await userEvent.click(
+      commentPanel().getByRole("button", { name: "閉じる" }),
+    );
+    await userEvent.click(commentTool());
+    await expect.element(box()).toHaveValue("書きかけです");
+  });
+
   it("送ったコメントの下書きは、前の行に戻っても空", async () => {
     await resize(FITS);
     await open();

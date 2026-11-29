@@ -31,17 +31,21 @@ export function useReply(row: Row, wide: boolean) {
   if (wide && reply !== null && !isAbout(reply, row)) {
     setReply(targetOf(row, null));
   }
-  const write = (target: CommentTarget, text: string) => {
+  const write = useCallback((target: CommentTarget, text: string) => {
     setDrafts((d) => ({ ...d, [draftKey(target)]: text }));
-  };
+  }, []);
   const openComment: CommentOpener = useCallback(
     (from: Row, cardId: number | null) => {
       const target = targetOf(from, cardId);
-      if (target) {
-        setReply(target);
+      if (!target) {
+        return;
       }
+      if (!wide) {
+        write(target, "");
+      }
+      setReply(target);
     },
-    [],
+    [wide, write],
   );
   return {
     reply,

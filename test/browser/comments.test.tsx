@@ -84,6 +84,16 @@ describe("コメントのシートを開く", () => {
     });
   });
 
+  it("シートに書いたまま閉じて、同じ宛先で開き直すと、入力欄は空になる", async () => {
+    await openScreen("/sessions/s1?at=N9");
+    await userEvent.click(cardButton(2));
+    await userEvent.fill(box(), "書きかけです");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(sheet()).not.toBeInTheDocument();
+    await userEvent.click(cardButton(2));
+    await expect.element(box()).toHaveValue("");
+  });
+
   it("答えのカードのコメントのボタンを押すと、ネクストアクションの問いを上に出したシートが開き、書いたコメントは全体に保存される", async () => {
     await openScreen("/sessions/s1?at=N9");
     await userEvent.click(answerButton());
