@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // eslint-rules/*.mjs の型を TypeScript に教える宣言ファイル。テストが .mjs を import するときに使われるが、Knip は import の先として数えない。
+  "ignore": ["eslint-rules/*.d.mts"],
+}

@@ -1,0 +1,72 @@
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { UserRequest } from "../../../../shared/model/actions";
+import { NOT_OBJECT, strict } from "../../../../shared/model/validation";
+import { readInboxAtStop } from "../../../../shared/store/turn";
+import { mySession, parsed, type ToolContext } from "../mcp/args";
+import { isReport, itemNumber } from "../mcp/format";
+import { readPending } from "../turns";
+import { flag, hookOutput, isTrue, NOTHING } from "./output";
+import { inboxContext } from "./turn-text";
+
+const schema = strict(
+  {
+    stop_hook_active: flag(
+      'stop_hook_active must be true or false, or the string "true" or "false"',
+    ),
+  },
+  NOT_OBJECT,
+);
+
+const NEXT_STEP = [
+  "If you think there is nothing more to do on your own, you have not decided your next step yet. Decide what to move forward next, and submit it:",
+  "- what needs the user's approval: an action with action_create",
+  "- what you ask the user to do outside the conversation: a request with request_create (type work)",
+  "- findings, finished work or an answer to a question that went only into the chat: a request with request_create (type report)",
+  "- what you decided to do later rather than now: a deferral with deferral_create. A deferral is not shown to the user, so it does not count as submitting.",
+  'Ending the reply without submitting anything tells the user to close this session. End without submitting only when that is what you mean. If you answered the user\'s question with "I do not know", there are still ways to find out. If you can only say it with "for now" or "at the moment", it is not finished yet.',
+];
+
+function nudge(reports: UserRequest[], deferrals: number): string {
+  const lines = [
+    reports.length > 0
+      ? `Only reports to confirm (${reports.map((q) => itemNumber(q.seq)).join(", ")}) are pending; there are no pending next actions and no work requested from the user. A report is not a substitute for the next step.`
+      : "There are no pending next actions and no work requested from the user.",
+    ...NEXT_STEP,
+  ];
+  if (deferrals > 0) {
+    lines.push(
+      `Deferrals: ${deferrals}`,
+      "If the time has come to take up a deferral, submit it as an action with resumes.",
+    );
+  }
+  return lines.join("\n");
+}
+
+export async function stop(
+  ctx: ToolContext,
+  input: unknown,
+): Promise<CallToolResult> {
+  const { stop_hook_active } = parsed(schema, input);
+  const sessionId = mySession(ctx);
+  const replies = inboxContext(await readInboxAtStop(ctx.env.DB, sessionId));
+  if (replies !== undefined) {
+    return hookOutput("Stop", "additionalContext", replies);
+  }
+  if (isTrue(stop_hook_active)) {
+    return NOTHING;
+  }
+  const { actions, requests, deferrals } = await readPending(
+    ctx.env.DB,
+    sessionId,
+    false,
+    ctx.env.UI_URL,
+  );
+  if (actions.length > 0 || requests.some((q) => !isReport(q))) {
+    return NOTHING;
+  }
+  return hookOutput(
+    "Stop",
+    "additionalContext",
+    nudge(requests.filter(isReport), deferrals.length),
+  );
+}

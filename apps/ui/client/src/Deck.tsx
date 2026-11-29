@@ -1,0 +1,227 @@
+import useEmblaCarousel from "embla-carousel-react";
+import {
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
+import {
+  clearsSelection,
+  createHoldGuard,
+  selectionPlace,
+  startsDrag,
+  type Rect,
+} from "./deckGuard";
+import { reInitTarget } from "./stopPositions";
+
+const SCROLLABLE = ".tbl, .vers";
+const EDITABLE =
+  'input, textarea, [contenteditable]:not([contenteditable="false"])';
+
+function selectionRects(root: HTMLElement): Rect[] | null {
+  const sel = getSelection();
+  const scope = root.closest(".lane") ?? root;
+  if (
+    !sel ||
+    sel.isCollapsed ||
+    sel.rangeCount === 0 ||
+    !scope.contains(sel.anchorNode)
+  ) {
+    return null;
+  }
+  return Array.from(sel.getRangeAt(0).getClientRects());
+}
+
+function dragsDeck(
+  api: { rootNode: () => HTMLElement },
+  evt: MouseEvent | TouchEvent,
+): boolean {
+  const scrollable =
+    evt.target instanceof Element ? evt.target.closest(SCROLLABLE) : null;
+  if (scrollable && scrollable.scrollWidth > scrollable.clientWidth) {
+    return false;
+  }
+  if (evt.target instanceof Element && evt.target.closest(EDITABLE)) {
+    return true;
+  }
+  const p = "touches" in evt ? evt.touches[0] : evt;
+  if (p === undefined) {
+    return false;
+  }
+  const place = selectionPlace(
+    p.clientX,
+    p.clientY,
+    selectionRects(api.rootNode()),
+  );
+  if (!startsDrag(place)) {
+    return false;
+  }
+  if (clearsSelection(place)) {
+    getSelection()?.removeAllRanges();
+  }
+  return true;
+}
+
+// long press の後の touchmove を watchDrag で止められないのは、Embla が watchDrag を touchstart のときにしか呼ばないため。
+// そこで root node の capture で touchmove を受け、Embla の event listener に届く前に stopPropagation する。
+function guardHold(root: HTMLElement): () => void {
+  const guard = createHoldGuard();
+  const start = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (t) {
+      guard.touchStart(e.touches.length, t.clientX, t.clientY);
+    }
+  };
+  const move = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (t && guard.touchMove(t.clientX, t.clientY)) {
+      e.stopPropagation();
+    }
+  };
+  const end = (e: TouchEvent) => {
+    guard.touchEnd(e.touches.length);
+  };
+  const cancel = () => {
+    guard.touchCancel();
+  };
+  const opts = { passive: true, capture: true } as const;
+  root.addEventListener("touchstart", start, opts);
+  root.addEventListener("touchmove", move, opts);
+  root.addEventListener("touchend", end, opts);
+  root.addEventListener("touchcancel", cancel, opts);
+  return () => {
+    guard.touchCancel();
+    root.removeEventListener("touchstart", start, opts);
+    root.removeEventListener("touchmove", move, opts);
+    root.removeEventListener("touchend", end, opts);
+    root.removeEventListener("touchcancel", cancel, opts);
+  };
+}
+
+// .tomb はスライドでないので、.tomb にフォーカスが入っても、Embla の SlideFocus は root node の scrollLeft を 0 に戻さない。
+// followTombFocus が戻さないと、Tab キーで .tomb に入ると root node が横にスクロールし、表示が selectedScrollSnap とずれる。
+function followTombFocus(
+  root: HTMLElement,
+  api: {
+    slideNodes: () => HTMLElement[];
+    scrollTo: (index: number, jump: boolean) => void;
+  },
+): () => void {
+  const onFocusIn = (e: FocusEvent) => {
+    const tomb = e.target instanceof Element ? e.target.closest(".tomb") : null;
+    if (!tomb) {
+      return;
+    }
+    root.scrollLeft = 0;
+    const before = api
+      .slideNodes()
+      .filter(
+        (n) =>
+          n.compareDocumentPosition(tomb) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).length;
+    api.scrollTo(Math.max(0, before - 1), true);
+  };
+  root.addEventListener("focusin", onFocusIn);
+  return () => {
+    root.removeEventListener("focusin", onFocusIn);
+  };
+}
+
+// keepSnaps にするのは、既定の trimSnaps が末尾の scroll snap をまとめ、scroll snap の数が .card の数より少なくなるため。
+const OPTIONS = {
+  align: "start",
+  containScroll: "keepSnaps",
+  watchDrag: dragsDeck,
+  // RowView.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
+  slides: ":scope > .card",
+} as const;
+
+export interface DeckHandle {
+  scrollTo: (index: number, jump: boolean) => void;
+}
+
+interface DeckProps {
+  children: ReactNode;
+  start: number;
+  onSelect: (index: number) => void;
+  ref?: Ref<DeckHandle>;
+}
+
+export function Deck({ children, start, onSelect, ref: handle }: DeckProps) {
+  // options が変わると embla-carousel-react が reInit して startIndex へ移るので、最初の start だけを使う。
+  const [options] = useState(() => ({ ...OPTIONS, startIndex: start }));
+  const [ref, api] = useEmblaCarousel(options);
+  const select = useEffectEvent(onSelect);
+  useImperativeHandle(
+    handle,
+    () => ({ scrollTo: (index, jump) => api?.scrollTo(index, jump) }),
+    [api],
+  );
+  useEffect(() => {
+    if (!api) {
+      return;
+    }
+    // 閉じた .tomb は .tombs の中にあってスライドでないので、slideNodes でなく containerNode から探す。
+    const tombStates = () =>
+      new Map(
+        Array.from(
+          api.containerNode().querySelectorAll<HTMLElement>("[data-tomb]"),
+          (n) => [n.dataset.key ?? "", n.dataset.tomb ?? ""] as const,
+        ),
+      );
+    let seen = tombStates();
+    const root = api.rootNode();
+    // Deck が display:none になると、ResizeObserver で見る container と各 slide の幅が 0 になり、Embla は reInit する。
+    // 幅が 0 の間は scroll snap が 1 つになるので、selectedScrollSnap() は 0 を返す。
+    // 見えたときの reInit も 0 を引き継ぎ、隠れたまま作った Deck では startIndex が効かない。
+    // RemovedCard の開閉で container の子要素が変わると、Embla は reInit し、前の selectedScrollSnap() を保つ。
+    let kept = options.startIndex;
+    const f = () => {
+      if (root.clientWidth > 0) {
+        kept = api.selectedScrollSnap();
+      }
+      select(kept);
+    };
+    const reInit = () => {
+      const before = seen;
+      seen = tombStates();
+      const opened = api
+        .slideNodes()
+        .findIndex(
+          (n) =>
+            n.dataset.tomb === "open" &&
+            before.get(n.dataset.key ?? "") === "closed",
+        );
+      const closed = [...before].some(
+        ([key, state]) => state === "open" && seen.get(key) === "closed",
+      );
+      const to = reInitTarget({
+        width: root.clientWidth,
+        kept,
+        current: api.selectedScrollSnap(),
+        opened,
+        closed,
+      });
+      if (to !== null) {
+        api.scrollTo(to, true);
+      }
+      f();
+    };
+    const unfollow = followTombFocus(root, api);
+    const unguard = guardHold(root);
+    f();
+    api.on("select", f).on("reInit", reInit);
+    return () => {
+      unfollow();
+      unguard();
+      api.off("select", f).off("reInit", reInit);
+    };
+  }, [api, options]);
+  return (
+    <div className="deck" ref={ref}>
+      <div className="cards">{children}</div>
+    </div>
+  );
+}

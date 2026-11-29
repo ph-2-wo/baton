@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // 画面のサーバーは、画面（client）と共有するコードを読むので、dom の型も使う。
+  "compilerOptions": { "lib": ["es2024", "dom"], "types": ["node"] },
+  "include": ["src", "../../shared"]
+}

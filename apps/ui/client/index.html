@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>ネクストアクション</title>
+    <!-- manifest の scope（/）で、セッションを移ってパスが変わっても、ホーム画面のアプリの範囲の中に置く。 -->
+    <!-- crossorigin の無い manifest は cookie を付けずに取られるので、画面の origin に cookie で認証を掛けるなら、/manifest.webmanifest を認証の対象から外す。 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- 2つの画像の元の絵は icon.svg で、npm run build:icon が public/ に作り直す。 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

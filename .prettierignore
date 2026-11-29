@@ -1,0 +1,4 @@
+# 生成物
+**/dist/
+# drizzle-kit のスナップショット。drizzle-kit generate が書く
+apps/api/migrations/meta/

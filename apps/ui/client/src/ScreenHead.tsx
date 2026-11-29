@@ -1,0 +1,141 @@
+import {
+  CircleCheck,
+  ClipboardList,
+  ExternalLink,
+  Flag,
+  RefreshCwOff,
+  Replace,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
+  type LucideIcon,
+} from "lucide-react";
+import type { Level } from "../../../../shared/model/limits";
+import type { ScreenData } from "../../../../shared/model/responses";
+import { BODY_LANG } from "../../../../shared/body-lang";
+import type { Forecast, Row } from "./rows";
+import { appLinkOf } from "./sessionOrigin";
+import { useText } from "./text";
+
+const SIGNAL: Record<Level, LucideIcon> = {
+  high: SignalHigh,
+  mid: SignalMedium,
+  low: SignalLow,
+};
+
+function ForecastMark({ forecast }: { forecast: Forecast }) {
+  const t = useText();
+  if (forecast === null) {
+    return null;
+  }
+  if (forecast.kind === "report") {
+    return (
+      <ClipboardList
+        strokeWidth={1.8}
+        role="img"
+        aria-label={t("screenHead.report")}
+      />
+    );
+  }
+  const Ok = SIGNAL[forecast.ok];
+  const Need = SIGNAL[forecast.need];
+  return (
+    <>
+      <span
+        className="fc"
+        role="img"
+        aria-label={t(`screenHead.ok.${forecast.ok}`)}
+      >
+        <CircleCheck strokeWidth={1.8} aria-hidden="true" />
+        <Ok strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <span
+        className="fc"
+        role="img"
+        aria-label={t(`screenHead.need.${forecast.need}`)}
+      >
+        <Flag strokeWidth={1.8} aria-hidden="true" />
+        <Need strokeWidth={1.8} aria-hidden="true" />
+      </span>
+    </>
+  );
+}
+
+export function ScreenHead({
+  session: { workspace, agent, place },
+  sessionId,
+  error,
+  row,
+}: {
+  session: Pick<ScreenData, "workspace" | "agent" | "place">;
+  sessionId: string;
+  error: Error | null;
+  row: Row;
+}) {
+  const t = useText();
+  return (
+    <div className="head">
+      <div className="where">
+        <span>
+          {workspace} · {sessionId.slice(-4)}
+        </span>
+        {error && (
+          <RefreshCwOff
+            className="stale"
+            role="img"
+            aria-label={t("screenHead.refreshFailed")}
+          />
+        )}
+        <AppLink sessionId={sessionId} agent={agent} place={place} />
+      </div>
+      <div className="meta">
+        <span className="id">{row.label}</span>
+        {row.replaces && (
+          <span
+            className="fc"
+            role="img"
+            aria-label={t("screenHead.replaces", { id: row.replaces })}
+          >
+            <Replace strokeWidth={1.8} aria-hidden="true" />
+            <span className="id">{row.replaces}</span>
+          </span>
+        )}
+        <ForecastMark forecast={row.forecast} />
+      </div>
+      <div className="title">
+        <p className="q" lang={BODY_LANG}>
+          {row.q}
+        </p>
+        <p className="a" lang={BODY_LANG}>
+          {row.a}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function AppLink({
+  sessionId,
+  agent,
+  place,
+}: {
+  sessionId: string;
+  agent: string | null;
+  place: string | null;
+}) {
+  const t = useText();
+  const link = appLinkOf(agent, place);
+  if (link === undefined) {
+    return null;
+  }
+  return (
+    <a
+      href={link.href(sessionId)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t(link.label)}
+    >
+      <ExternalLink strokeWidth={1.8} aria-hidden="true" />
+    </a>
+  );
+}

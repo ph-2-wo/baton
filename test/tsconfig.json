@@ -1,0 +1,27 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"],
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    ".",
+    "../shared/model",
+    "../shared/store",
+    "../shared/http.ts",
+    "../apps/api/src/api.ts",
+    "../apps/ui/src/ui.ts",
+    "../apps/ui/src/message.ts",
+    "../apps/ui/client/src/swipe.ts",
+    "../apps/ui/client/src/quantity.ts",
+    "../apps/ui/client/src/map.ts",
+    "../apps/ui/client/src/tone.ts",
+    "../apps/ui/client/src/Markdown.tsx",
+    "../apps/ui/client/src/Diff.tsx",
+    "../shared/diff.ts",
+    "../apps/ui/client/src/columns.ts",
+    "../apps/ui/client/src/zoomSvg.ts"
+  ],
+  "exclude": ["browser"]
+}

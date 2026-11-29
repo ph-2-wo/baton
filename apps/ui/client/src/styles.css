@@ -1,0 +1,1853 @@
+:root {
+  --bg: #f2f3ef;
+  --surface: #ffffff;
+  --fg: #1b201d;
+  --muted: #5f6964;
+  --line: #d7dbd5;
+  --accent: #2c6c5b;
+  --accent-soft: #dfece7;
+  --add: #1f7a46;
+  --add-bg: #dcf1e3;
+  --del: #a3362b;
+  --del-bg: #f7e0dc;
+  --add-em: #a6dcb8;
+  --del-em: #efb3aa;
+  --add-em-fg: #14592f;
+  --del-em-fg: #82261c;
+  --warn: #94580f;
+  --warn-soft: #f5e8d6;
+  --code-bg: #eef0eb;
+  --code-fg: #7a4bb0;
+  --code-in-bg: rgba(122, 75, 176, 0.1);
+  --shade: rgba(27, 32, 29, 0.18);
+  --f-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111513;
+    --surface: #1a1f1c;
+    --fg: #e6eae7;
+    --muted: #9aa49f;
+    --line: #2c3430;
+    --accent: #7cc4ad;
+    --accent-soft: #1e3430;
+    --add: #7fd39d;
+    --add-bg: #173324;
+    --del: #f0968a;
+    --del-bg: #3a1f1b;
+    --add-em: #2b6a45;
+    --del-em: #7c352d;
+    --add-em-fg: #c2f2d2;
+    --del-em-fg: #ffd0c9;
+    --warn: #e2a95c;
+    --warn-soft: #3a2d1c;
+    --code-bg: #151a17;
+    --code-fg: #c9b3f2;
+    --code-in-bg: rgba(201, 179, 242, 0.16);
+    --shade: rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111513;
+  --surface: #1a1f1c;
+  --fg: #e6eae7;
+  --muted: #9aa49f;
+  --line: #2c3430;
+  --accent: #7cc4ad;
+  --accent-soft: #1e3430;
+  --add: #7fd39d;
+  --add-bg: #173324;
+  --del: #f0968a;
+  --del-bg: #3a1f1b;
+  --add-em: #2b6a45;
+  --del-em: #7c352d;
+  --add-em-fg: #c2f2d2;
+  --del-em-fg: #ffd0c9;
+  --warn: #e2a95c;
+  --warn-soft: #3a2d1c;
+  --code-bg: #151a17;
+  --code-fg: #c9b3f2;
+  --code-in-bg: rgba(201, 179, 242, 0.16);
+  --shade: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+/* 書体は言語で選ぶ（https://www.w3.org/International/questions/qa-css-lang）。
+   --f-body は子に継承されるので、lang を持つ要素ごとに既定へ戻してから、:lang(ja) で日本語の書体にする。
+   戻さないと、日本語の要素の中の別の言語の要素が日本語の書体を引き継ぐ。
+   font-family もここで引き直す。
+   body だけで引くと、body の中の lang を持つ要素の書体が変わらない。
+   引き直す規則は :where() で詳細度を 0 にし、要素や class で書体を決める規則（等幅の書体など）が、並びによらず勝つようにする。
+   button を引き直さないのは、lang を付けた button は文字を持たないアイコンのボタンで、引き直すとブラウザの既定の書体から替わるため。 */
+[lang] {
+  --f-body: system-ui, sans-serif;
+}
+:where([lang]:not(button)) {
+  font-family: var(--f-body);
+}
+:lang(ja) {
+  --f-body: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 28px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-wrap: anywhere;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.message {
+  margin: 16px;
+  color: var(--muted);
+}
+.head {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.where {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--f-mono);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.where a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  margin: -8px -12px -8px 0;
+  color: var(--muted);
+}
+.where svg {
+  width: 20px;
+  height: 20px;
+}
+.where .stale {
+  margin-left: auto;
+  color: var(--del);
+}
+.meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meta svg {
+  width: 14px;
+  height: 14px;
+}
+.meta .fc {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.id {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  color: var(--accent);
+  font-size: 13px;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+.title .q {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+.title .q:empty {
+  display: none;
+}
+.title .a {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.45;
+}
+/* .lane が縦の Embla の viewport、.track がその container、.row がスライド。 */
+.lane {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  touch-action: pan-x pan-y;
+}
+.lane[hidden] {
+  display: none;
+}
+.track {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  flex: 0 0 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* rail の .slot の高さは、stopPositions.ts の slotHeight が決める。 */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: var(--shade);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.lane.open .shade {
+  opacity: 1;
+}
+.rail {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(32px + env(safe-area-inset-left, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  outline-offset: 2px;
+  z-index: 2;
+}
+.rail:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding-left: 3px;
+  white-space: nowrap;
+}
+.slot b,
+.slot span {
+  display: none;
+}
+.slot em {
+  flex: none;
+  order: -1;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+  opacity: 0.55;
+  transition: width 0.12s;
+}
+.slot.cur em {
+  width: 12px;
+  height: 3px;
+  background: var(--accent);
+  opacity: 1;
+}
+.lane.open .rail {
+  width: min(260px, calc(100% - 40px));
+  background: var(--surface);
+  border-radius: 0 12px 12px 0;
+  box-shadow: 0 4px 18px var(--shade);
+}
+.lane.open .slot {
+  padding-right: 12px;
+}
+.lane.open .slot b {
+  display: block;
+  flex: none;
+  width: 34px;
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--accent);
+}
+.lane.open .slot span {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+.lane.open .slot em {
+  width: 14px;
+}
+.lane.open .slot.hov {
+  background: var(--accent-soft);
+}
+.lane.open .slot.hov em {
+  width: 22px;
+  height: 4px;
+  background: var(--accent);
+  opacity: 1;
+}
+/* .deck が横の Embla の viewport、.cards がその container。 */
+.deck {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 6px
+    max(16px, env(safe-area-inset-left, 0px));
+}
+.cards {
+  height: 100%;
+  display: flex;
+  gap: 10px;
+  touch-action: pan-y pinch-zoom;
+}
+.empty-row .deck {
+  display: flex;
+}
+.card {
+  flex: 0 0 calc(100% - 20px);
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+.card.changed {
+  border: 2px solid var(--warn);
+}
+.ch {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.mark.older {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+.ch .topic {
+  flex: 1;
+  min-width: 0;
+}
+.card.past {
+  background: var(--warn-soft);
+}
+/* 押せる範囲（.pill::before）の縦の 7px を上下の padding の中に収めるのは、overflow で切られないため。 */
+.vers {
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+  padding: 7px 0;
+  margin: -7px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.vers::-webkit-scrollbar {
+  display: none;
+}
+.pill {
+  position: relative;
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+/* 見た目は 30px のまま、押せる範囲を 44px にする。
+   隣との間の横 6px は半分ずつ持ち、押せる範囲を重ねない。 */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+.pill.sel {
+  border-color: var(--warn);
+  background: var(--warn);
+  color: #fff;
+}
+.pill.now::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+.pill.none {
+  color: var(--muted);
+  border-style: dashed;
+  cursor: default;
+  text-decoration: line-through;
+}
+.tomb,
+.ptomb {
+  border: 1.5px dashed var(--muted);
+  border-radius: 14px;
+}
+.tombs {
+  flex: 0 0 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tomb {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tomb .vt {
+  writing-mode: vertical-rl;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-decoration: line-through;
+  max-height: 70%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tomb .x {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.tomb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.card.removed {
+  border: 1.5px dashed var(--muted);
+  background: transparent;
+}
+.card.removed .cb {
+  opacity: 0.85;
+}
+.topic {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0;
+  text-wrap: balance;
+}
+.dpart .file {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.imgs {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.imgs .col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.imgs.one figure {
+  flex: 1;
+}
+.imgs figure {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: zoom-in;
+}
+.imgs img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.imgs .imfoot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.imgs figcaption {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.t-problem {
+  --tc: var(--del);
+  --tb: var(--del-bg);
+}
+.t-key {
+  --tc: var(--warn);
+  --tb: var(--warn-soft);
+}
+.t-ok {
+  --tc: var(--add);
+  --tb: var(--add-bg);
+}
+.t-unknown {
+  --tc: var(--muted);
+  --tb: transparent;
+}
+.tmark {
+  display: inline-flex;
+  flex: none;
+  color: var(--tc);
+}
+.tmark svg {
+  width: 16px;
+  height: 16px;
+}
+.qb {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.qrows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.qrow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qlab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.qlab .l {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  background: var(--surface);
+  padding-right: 3px;
+}
+.qlab .v {
+  flex: 0 1 auto;
+  max-width: 65%;
+  text-align: right;
+  font-weight: 500;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  position: relative;
+  background: var(--surface);
+  padding: 0 0 0 3px;
+}
+.qbar {
+  display: flex;
+  align-items: center;
+  height: 14px;
+}
+.qbar i {
+  display: block;
+  flex: none;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--muted) 38%, var(--surface));
+}
+.qbar.t-problem i,
+.qbar.t-key i,
+.qbar.t-ok i {
+  background: var(--tc);
+}
+.qbar.t-unknown i {
+  background: none;
+  border: 1.5px dashed var(--muted);
+  border-left: 0;
+}
+/* 破線は、border でなく背景の繰り返しの模様で描く。 */
+/* 幅 0 の要素の dashed の border は、iPhone の実機で、最初の 1 目しか描かれなかった。 */
+.qmark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--fg) 0 4px,
+    transparent 4px 7px
+  );
+  opacity: 0.75;
+  pointer-events: none;
+}
+.qmarks {
+  font-size: 11.5px;
+  color: var(--fg);
+}
+.qmarkrow {
+  position: relative;
+  height: 18px;
+}
+.qmarks span {
+  position: absolute;
+  bottom: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.qaxis {
+  position: relative;
+  height: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--muted);
+  font-family: var(--f-mono);
+}
+.qaxis span {
+  position: absolute;
+  top: 1px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.qaxis span:first-child {
+  transform: none;
+}
+.qaxis span:last-child {
+  transform: translateX(-100%);
+}
+.mapp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mapf {
+  display: block;
+  width: 100%;
+  height: 240px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.mapl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+.mapl a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mapl svg {
+  width: 13px;
+  height: 13px;
+}
+/* 左右に 16px の余白を足し、同じだけ外へ広げる（.card の padding と同じ）。
+   中身の幅は変わらず、overflow で切れる縁が外へ出るので、変わった所の左の縦線（.xb。-10px はみ出す）が切れない。 */
+.cb {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 0 16px 6px;
+}
+.cf {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  margin: 0 -16px;
+  padding: 0 6px;
+}
+.nofoot .cf {
+  display: none;
+}
+.nofoot {
+  padding-bottom: 12px;
+}
+.ccbtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ccbtn svg {
+  width: 19px;
+  height: 19px;
+}
+/* 押せる範囲を 44px にし、下の段の高さ（.ccbtn の 40px）は変えない。 */
+.lbtn {
+  width: 44px;
+  height: 44px;
+  margin: -2px auto -2px -2px;
+}
+.lbtn[aria-pressed="true"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 50%;
+}
+.spin {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+  animation: spin 1s linear infinite;
+}
+.cb > .spin {
+  margin: auto;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+.dot {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.dot[hidden] {
+  display: none;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  min-height: 44px;
+}
+.choice.rec {
+  border-color: var(--accent);
+}
+.choice .star {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.choice[aria-pressed="true"] {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+.choice:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.choice.done {
+  justify-content: center;
+}
+.choice.done svg {
+  width: 26px;
+  height: 26px;
+}
+.choice .fmark {
+  margin-left: auto;
+}
+.choice .fmark + .star {
+  margin-left: 0;
+}
+.choice.done .fmark {
+  margin-left: 0;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.err {
+  font-size: 12px;
+  color: var(--del);
+  margin: 0;
+}
+.err[hidden] {
+  display: none;
+}
+.ops {
+  margin: 0;
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  color: var(--muted);
+}
+.ops dt {
+  white-space: nowrap;
+}
+.ops dt svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+.ops dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--fg);
+}
+.md {
+  line-height: 1.7;
+}
+.md p,
+.md ul,
+.md ol,
+.md pre,
+.md blockquote {
+  margin: 0 0 0.75em;
+}
+.md li > ul,
+.md li > ol {
+  margin-bottom: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+}
+.md a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: 10px 0 4px;
+  font-size: 1.05em;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--accent);
+}
+.md > h1:first-child,
+.md > h2:first-child,
+.md > h3:first-child,
+.md > h4:first-child {
+  margin-top: 0;
+}
+.md li::marker {
+  color: var(--accent);
+}
+.md code {
+  font-family: var(--f-mono);
+  font-size: 0.9em;
+  background: var(--code-bg);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.md :not(pre) > code {
+  color: var(--code-fg);
+  background: var(--code-in-bg);
+}
+.md pre {
+  padding: 8px 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.md pre code {
+  padding: 0;
+  background: none;
+}
+.md .code {
+  position: relative;
+}
+.md .code pre {
+  padding-right: 48px;
+}
+.md .copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+}
+.md .copy svg {
+  width: 16px;
+  height: 16px;
+}
+.md blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+/* .ih を折り返さないのは、notation.ts が末尾に置く WORD JOINER と合わせて、印と文字の先頭の間で改行させないため。 */
+.md .ih {
+  white-space: nowrap;
+}
+.md .ih .tmark,
+.md .ig {
+  vertical-align: -0.17em;
+}
+.md .ih .tmark {
+  margin-right: 2px;
+}
+.md .ih .tmark svg,
+.md .ig svg {
+  width: 1.08em;
+  height: 1.08em;
+}
+.md .ig {
+  display: inline-flex;
+  color: var(--muted);
+}
+/* 背景の左右の 2px は、padding でなく box-shadow で描く。 */
+/* box-decoration-break: clone の padding は折り返した行ごとに幅に足され、行がカードの幅を超えた。 */
+.md .il {
+  background: var(--tb);
+  border-radius: 3px;
+  box-shadow:
+    -2px 0 0 var(--tb),
+    2px 0 0 var(--tb);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.md .t-unknown .il {
+  color: var(--muted);
+  text-decoration: none;
+}
+.md .gl {
+  text-decoration: underline solid var(--accent) 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.md .gl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.sheet .gterm {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--accent);
+}
+.tbodies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tbodies li {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.tbodies li.gone .md {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.tbodies .md {
+  font-size: 14px;
+}
+.tfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.trepo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.tbtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--del);
+  background: var(--del-bg);
+  color: var(--del);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tbtn.rst {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.tbtn:disabled {
+  opacity: 0.6;
+}
+.tbtn svg {
+  width: 20px;
+  height: 20px;
+}
+.md .tbl {
+  overflow-x: auto;
+  margin: 0 0 6px;
+}
+.md table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.md th,
+.md td {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  min-width: 7em;
+}
+.md th {
+  background: var(--code-bg);
+}
+.diff {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.diff div {
+  padding: 0 8px 0 calc(8px + 1ch);
+  text-indent: -1ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff .d {
+  background: var(--del-bg);
+  color: var(--del);
+}
+.diff .a {
+  background: var(--add-bg);
+  color: var(--add);
+}
+/* .e の背景は、文字との対比が 4.5:1 を下回らない濃さにする。 */
+.diff .d .e {
+  background: var(--del-em);
+  color: var(--del-em-fg);
+  border-radius: 2px;
+}
+.diff .a .e {
+  background: var(--add-em);
+  color: var(--add-em-fg);
+  border-radius: 2px;
+}
+.xb,
+.md .xb {
+  border-left: 2px solid var(--warn);
+  padding-left: 8px;
+  margin-left: -10px;
+}
+.md ul.xb,
+.md ol.xb {
+  padding-left: calc(1.4em + 8px);
+}
+.md td.xb,
+.md th.xb {
+  border-left: 1px solid var(--line);
+  margin-left: 0;
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+/* ::after で上下に 10px、右と左に広げて、押せる範囲を 44px 以上にする。
+   ::after は文字の下に敷くので、用語集の語（.gl）が先に反応する。 */
+.xk {
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.xk::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10px -16px -10px -8px;
+}
+.xt {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.xt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.xo {
+  margin: -0.25em 0 0.75em;
+  padding: 6px 10px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.xo p {
+  margin: 0 0 0.25em;
+}
+.xo > :last-child {
+  margin-bottom: 0;
+}
+.xo s {
+  text-decoration: line-through;
+}
+.md td > .xo,
+.md th > .xo {
+  margin: 0.25em 0;
+}
+.xo .dpart,
+.xo .imgs,
+.xo .qrows {
+  margin: 0;
+}
+.xo .diff {
+  opacity: 0.85;
+}
+.ptomb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ptomb svg {
+  width: 24px;
+  height: 24px;
+}
+.ptomb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ptomb + .xo {
+  margin-top: 0;
+}
+/* mermaid が図を描く間だけ body の末尾に足す作業用の箱（id は "d" と、Mermaid.tsx が mermaid.render に渡す id）。
+   並びから外して見せない。
+   幅は、mermaid が大きさを測るので、画面の幅のまま。 */
+body > div[id^="dmmd-"] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.fig {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.fig .mermaid {
+  align-self: stretch;
+}
+.mermaid > svg {
+  display: block;
+  margin: 0 auto;
+}
+.zoomhint {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.zoomhint svg {
+  width: 16px;
+  height: 16px;
+}
+.mermaid,
+.md pre.mermaid {
+  margin: 0;
+  overflow-x: auto;
+  background: var(--surface);
+  font-size: 12px;
+  cursor: zoom-in;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  white-space: pre-wrap;
+}
+.next {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0
+    max(16px, env(safe-area-inset-left, 0px));
+  height: 40px;
+}
+.prog {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+.prog i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  position: relative;
+}
+.prog i.on {
+  background: var(--accent);
+}
+.prog i.cur {
+  height: 8px;
+  border-radius: 3px;
+}
+/* 今いる棒（高さ 8px）は上端が 2px 高いので、点をその分下げて、点の高さを揃える。 */
+.prog i.ch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.prog i.cur.ch::after {
+  bottom: calc(100% + 3px);
+}
+.go {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.go b {
+  color: var(--accent);
+  font-family: var(--f-mono);
+  font-weight: 500;
+}
+.empty {
+  margin: auto;
+  width: 48px;
+  height: 48px;
+  color: var(--muted);
+}
+/* Base UI の Drawer の部品は、.sheet-bg が Backdrop、.sheet が Viewport、.panel が Popup。 */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 20;
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sheet-bg[data-starting-style],
+.sheet-bg[data-ending-style] {
+  opacity: 0;
+}
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  z-index: 20;
+}
+.sheet .panel {
+  background: var(--surface);
+  width: 100%;
+  border-radius: 16px 16px 0 0;
+  padding: 14px max(16px, env(safe-area-inset-left, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 80%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sheet .panel[data-swiping] {
+  transition-duration: 0ms;
+}
+.sheet .panel[data-starting-style],
+.sheet .panel[data-ending-style] {
+  transform: translateY(100%);
+}
+.sheet.side {
+  justify-content: flex-end;
+  align-items: stretch;
+}
+.sheet.side .panel {
+  width: min(320px, 85%);
+  max-height: none;
+  border-radius: 16px 0 0 16px;
+  padding: calc(28px + env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+  transform: translateX(var(--drawer-swipe-movement-x, 0px));
+}
+.sheet.side .panel[data-starting-style],
+.sheet.side .panel[data-ending-style] {
+  transform: translateX(100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-bg,
+  .sheet .panel {
+    transition: none;
+  }
+}
+.sheet .opt {
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--fg);
+  padding: 10px 12px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.sheet .opt.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.scopes {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.scopes .opt {
+  flex: 1;
+  justify-content: center;
+}
+.slist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.slist .opt {
+  flex: none;
+}
+.grab {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+  align-self: center;
+}
+.rq {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.clist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.clist p {
+  margin: 0;
+  font-size: 13.5px;
+  white-space: pre-line;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.clist p.ed {
+  outline: 2px solid var(--accent);
+}
+.clist p.failed {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border: 1px solid var(--del);
+}
+.clist p.ed.failed {
+  outline-color: var(--del);
+}
+.clist .cbody {
+  flex: 1;
+  min-width: 0;
+}
+.clist .edited {
+  width: 11px;
+  height: 11px;
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+.clist time {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+/* rows は field-sizing: content では効かないので、2 行分を min-height で持つ。 */
+.cbox {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  field-sizing: content;
+  min-height: calc(2lh + 18px);
+  max-height: 30vh;
+  overflow-y: auto;
+}
+/* 入力欄の右に余白を取るのは、重ねた × のボタンの下に本文が潜らないため。 */
+.cwrap {
+  --cclear-size: 44px; /* × の押せる大きさと入力欄の右の余白は、同じ値にする。 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.cwrap .cbox {
+  padding-right: var(--cclear-size);
+}
+.cclear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--cclear-size);
+  height: var(--cclear-size);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.cclear[hidden] {
+  display: none;
+}
+.cclear svg {
+  width: 20px;
+  height: 20px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+.send {
+  flex: 1;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--surface);
+  min-height: 48px;
+  cursor: pointer;
+}
+.send:disabled {
+  opacity: 0.6;
+}
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fmark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--del);
+}
+.delb,
+.keep,
+.tbtn {
+  position: relative;
+}
+.fmark.badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.tpls .tpl.failed {
+  border-color: var(--del);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 選んでいる（.ed）定型文の失敗で枠を透明のままにするのは、選びの outline と枠が 2 重にならないため。 */
+.tpls .tpl.ed.failed {
+  border-color: transparent;
+  outline-color: var(--del);
+}
+.tpl .tbody {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cwrap.over .cbox {
+  border-color: var(--del);
+  outline: 1px solid var(--del);
+}
+.cwrap .warn {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  width: 20px;
+  height: 20px;
+  color: var(--del);
+}
+.delb {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--del);
+  background: var(--del-bg);
+  color: var(--del);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.delb[hidden] {
+  display: none;
+}
+.delb svg {
+  width: 20px;
+  height: 20px;
+}
+.send svg {
+  width: 20px;
+  height: 20px;
+}
+.tpls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.trow {
+  padding: 3px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.tpl {
+  flex: none;
+  max-width: 11em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  padding: 6px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tpls.editing .tpl {
+  border-style: dashed;
+}
+.tpl.ed {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+.ib {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ib.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.ib svg {
+  width: 18px;
+  height: 18px;
+}
+.keep {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.keep:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.keep svg {
+  width: 18px;
+  height: 18px;
+}
+.bottom {
+  flex: none;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px))
+    env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.tabbar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  align-items: center;
+}
+.tabbar button,
+.tabbar a {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+}
+.tabbar button[aria-selected="true"] {
+  color: var(--accent);
+}
+.tabbar svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.tabbar em {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  font-style: normal;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  background: var(--accent);
+  color: var(--surface);
+  border-radius: 999px;
+  padding: 0 5px;
+}
+.tabbar em[hidden] {
+  display: none;
+}
+.tabbar .dot {
+  left: calc(50% + 7px);
+  right: auto;
+}
+/* 図は透明な SVG を画像として出すので、全画面では図に面の色を敷く。 */
+.pswp {
+  --pswp-bg: var(--bg);
+  --pswp-icon-color: var(--fg);
+  --pswp-icon-color-secondary: var(--bg);
+  --pswp-icon-stroke-color: var(--bg);
+}
+.pswp__img--figure {
+  background: var(--surface);
+}

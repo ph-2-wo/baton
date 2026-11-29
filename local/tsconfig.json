@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.base.json",
+  // apps/ui/src/ のコードを import するので、test/ と同じく lib に dom も入れる。
+  "compilerOptions": { "lib": ["es2024", "dom"], "types": ["node"] },
+  "include": [".", "../shared"]
+}

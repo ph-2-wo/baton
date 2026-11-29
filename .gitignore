@@ -1,0 +1,8 @@
+node_modules/
+# npm run build:ui のビルド先
+apps/ui/dist/
+# ブラウザのテスト（test/browser/）が落ちたときの画面のスクリーンショット
+.vitest/
+
+# 自分の PC で動かしたときの、データのディレクトリ（local/main.ts の既定の場所）
+/data/

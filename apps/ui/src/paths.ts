@@ -1,0 +1,58 @@
+import { createMiddleware } from "hono/factory";
+import { ApiError, allow, pathIds } from "../../../shared/http";
+import type { UiApp } from "./bindings";
+
+// sameOrigin を置くのは、ブラウザが、ほかの origin のページからのリクエストにも cookie を付けうるため。
+// Hono の CSRF Protection ミドルウェアは使わない。
+// Content-Type が application/json のリクエストを、Origin ヘッダーを検証せずに通すため。
+// apps/ui/client/src/api.ts は、書き込みを、同じ origin への fetch で、application/json で送る。
+const sameOrigin = createMiddleware(async (c, next) => {
+  if (
+    c.req.method !== "GET" &&
+    c.req.header("origin") !== new URL(c.req.url).origin
+  ) {
+    throw new ApiError(
+      403,
+      "forbidden_origin",
+      "writes are accepted only from this page",
+    );
+  }
+  await next();
+});
+
+export const DATA = "/sessions/:session_id/data";
+export const CHOICE = "/sessions/:session_id/actions/:seq/choice";
+export const ACTION_COMMENTS = "/sessions/:session_id/actions/:seq/comments";
+export const COMMENT = "/sessions/:session_id/comments/:comment_id";
+export const COMMENT_TEMPLATES = "/sessions/:session_id/comment-templates";
+export const COMMENT_TEMPLATE = "/sessions/:session_id/comment-templates/:id";
+export const TERM_BODY = "/sessions/:session_id/term-bodies/:id";
+export const TERM_BODY_RESTORATION =
+  "/sessions/:session_id/term-bodies/:id/restoration";
+export const DONE = "/sessions/:session_id/user-requests/:seq/done";
+export const REQUEST_COMMENTS =
+  "/sessions/:session_id/user-requests/:seq/comments";
+export const ACTION_HISTORY = "/sessions/:session_id/actions/:seq/card-history";
+export const REQUEST_HISTORY =
+  "/sessions/:session_id/user-requests/:seq/card-history";
+
+// Hono は登録した順に middleware と handler を実行するので、checkPaths はルートより先に呼ぶ。
+export function checkPaths(app: UiApp) {
+  app.use(DATA, allow("GET"), pathIds());
+  app.use(ACTION_HISTORY, allow("GET"), pathIds());
+  app.use(REQUEST_HISTORY, allow("GET"), pathIds());
+  app.use(CHOICE, allow("PUT"), sameOrigin, pathIds());
+  app.use(ACTION_COMMENTS, allow("POST"), sameOrigin, pathIds());
+  app.use(COMMENT, allow("PATCH", "DELETE"), sameOrigin, pathIds("comment_id"));
+  app.use(COMMENT_TEMPLATES, allow("POST"), sameOrigin, pathIds());
+  app.use(
+    COMMENT_TEMPLATE,
+    allow("PATCH", "DELETE"),
+    sameOrigin,
+    pathIds("id"),
+  );
+  app.use(TERM_BODY, allow("DELETE"), sameOrigin, pathIds());
+  app.use(TERM_BODY_RESTORATION, allow("POST"), sameOrigin, pathIds());
+  app.use(DONE, allow("PUT"), sameOrigin, pathIds());
+  app.use(REQUEST_COMMENTS, allow("POST"), sameOrigin, pathIds());
+}

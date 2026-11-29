@@ -1,0 +1,7 @@
+{
+  "name": "ネクストアクション",
+  "short_name": "ネクストアクション",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone"
+}
