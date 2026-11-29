@@ -73,6 +73,8 @@ drizzle-kit が出す表の作り直しは `PRAGMA foreign_keys=OFF` を前提�
   - 統合テストは、画面全体（`apps/ui/client/src/Screen.tsx`）を描いて確かめる。
     画面を開く helper は `test/browser/screen-helpers.tsx` にある。
   - `parts.test.tsx` は、カードの部品を文字数の上限（`shared/model/limits.ts` の `*_LIMITS`）いっぱいの中身でスマホの幅に描き、文字の横のはみ出しと、絶対配置の文字どうしの重なりを測る。
+  - `pc-layout.test.tsx` は、`page.viewport` で窓の大きさを変え、840px 以上の画面の骨組み・Grid と横送りの分かれ・送りと移動・840px をまたぐときの URL を確かめる。
+    段の形を決める関数の境の値は、`test/deck-shape.test.ts` が確かめる。
 
 `Db` と `ImageBucket` の実装は、契約のテストで確かめる。
 
