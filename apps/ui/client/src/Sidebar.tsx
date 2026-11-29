@@ -23,9 +23,11 @@ function useCurrentInView(sessionId: string) {
 function SessionList({
   sessions,
   sessionId,
+  onNavigate,
 }: {
   sessions: SessionSummary[];
   sessionId: string;
+  onNavigate: (() => void) | undefined;
 }) {
   const t = useText();
   const listRef = useCurrentInView(sessionId);
@@ -41,6 +43,7 @@ function SessionList({
               className={s.id === sessionId ? "item cur" : "item"}
               to={sessionBase(s.id)}
               aria-current={s.id === sessionId}
+              onClick={onNavigate}
             >
               <span className="t">{s.workspace}</span>
               <span className="sub">{s.id.slice(-4)}</span>
@@ -104,6 +107,8 @@ export function Sidebar({
   scope,
   sessions,
   workspace,
+  overlay,
+  onNavigate,
 }: {
   tab: Tab;
   rows: Row[];
@@ -113,12 +118,21 @@ export function Sidebar({
   scope: ScreenScope;
   sessions: SessionSummary[];
   workspace: string;
+  overlay: boolean;
+  onNavigate: (() => void) | undefined;
 }) {
   const t = useText();
   const base = sessionBase(sessionId);
   return (
-    <aside className="pc-side" aria-label={t("pcShell.sidebar")}>
-      <SessionList sessions={sessions} sessionId={sessionId} />
+    <aside
+      className={overlay ? "pc-side over" : "pc-side"}
+      aria-label={t("pcShell.sidebar")}
+    >
+      <SessionList
+        sessions={sessions}
+        sessionId={sessionId}
+        onNavigate={onNavigate}
+      />
       <RowList
         tab={tab}
         rows={rows}

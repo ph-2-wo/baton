@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   COMMENT_MAX_LENGTH,
   charLength,
@@ -22,6 +22,7 @@ interface Args {
   target: CommentTarget | null;
   draft: string;
   setDraft: (s: string) => void;
+  forgetDraft: (target: CommentTarget) => void;
 }
 
 // draft.trim() で数えるのは、送る文が draft.trim() で、decision-schema.ts はその文の charLength で上限を見るため。
@@ -35,6 +36,7 @@ export function useCommentEditor({
   target,
   draft,
   setDraft,
+  forgetDraft,
 }: Args) {
   const writes = useCommentWrites(sessionId, scope);
   const [editing, setEditing] = useState<number | null>(null);
@@ -49,6 +51,21 @@ export function useCommentEditor({
     draftRef.current = draft;
     targetRef.current = target;
   }, [draft, target]);
+
+  // 編集中は下書きに編集中の本文が入っているので、宛先が変わるときに前の宛先の下書きを空に戻す。
+  const editingRef = useRef(editing);
+  const forget = useEffectEvent(forgetDraft);
+  useEffect(() => {
+    editingRef.current = editing;
+  }, [editing]);
+  useEffect(
+    () => () => {
+      if (editingRef.current !== null && target) {
+        forget(target);
+      }
+    },
+    [target],
+  );
 
   // 宛先が変わったときの state の戻しは、CommentTemplates.tsx と同じ理由で、描画の中で行う。
   const [shown, setShown] = useState(target);

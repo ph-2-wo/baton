@@ -5,13 +5,14 @@ import {
   PanelLeft,
   Plus,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import type { Row, Tab } from "./rows";
 import { ScreenHead } from "./ScreenHead";
 import { Sidebar } from "./Sidebar";
 import { useSidebar } from "./sidebar";
+import { useSideBySide } from "./wide";
 import { appLinkOf } from "./sessionOrigin";
 import { useText } from "./text";
 
@@ -37,6 +38,7 @@ function IconColumn({
         className={sideOpen ? "ib sel" : "ib"}
         aria-label={t("pcShell.sidebar")}
         aria-pressed={sideOpen}
+        data-sidebar-toggle=""
         onClick={onSide}
       >
         <PanelLeft strokeWidth={1.8} aria-hidden="true" />
@@ -126,29 +128,94 @@ interface WideScreenProps {
   onComment: (() => void) | undefined;
   lanes: ReactNode;
   sheets: ReactNode;
+  commentOpen: boolean;
+}
+
+// Esc は window の capture で先に受け、preventDefault して、BottomSheet の Esc に渡さない。
+function useOverlayDismiss(on: boolean, close: () => void) {
+  useEffect(() => {
+    if (!on) {
+      return;
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") {
+        return;
+      }
+      e.preventDefault();
+      close();
+    };
+    const press = (e: PointerEvent) => {
+      if (
+        !(e.target instanceof Element) ||
+        !e.target.closest(".pc-side, [data-sidebar-toggle]")
+      ) {
+        close();
+      }
+    };
+    window.addEventListener("keydown", key, { capture: true });
+    document.addEventListener("pointerdown", press);
+    return () => {
+      window.removeEventListener("keydown", key, { capture: true });
+      document.removeEventListener("pointerdown", press);
+    };
+  }, [on, close]);
 }
 
 export function WideScreen(p: WideScreenProps) {
   const sidebar = useSidebar();
+  const room = useSideBySide();
+  const [overlay, setOverlay] = useState(false);
+  const squeezed = p.commentOpen && !room;
+  const inFlow = sidebar.open && !squeezed;
+  if (overlay && !squeezed) {
+    setOverlay(false);
+  }
+  const closeOverlay = () => {
+    setOverlay(false);
+  };
+  useOverlayDismiss(overlay, closeOverlay);
+  const side = {
+    tab: p.tab,
+    rows: p.rows,
+    sessionId: p.sessionId,
+    scope: p.scope,
+    sessions: p.data.sessions,
+    workspace: p.data.workspace,
+  };
   return (
-    <div className="pc" data-side={sidebar.open ? "open" : "closed"}>
+    <div className="pc" data-side={inFlow ? "open" : "closed"}>
       <IconColumn
         tab={p.tab}
         counts={p.counts}
-        sideOpen={sidebar.open}
-        onSide={sidebar.toggle}
+        sideOpen={inFlow || overlay}
+        onSide={() => {
+          if (squeezed) {
+            setOverlay((o) => !o);
+          } else {
+            sidebar.toggle();
+          }
+        }}
         onTab={p.onTab}
       />
-      {sidebar.open && (
+      {inFlow && (
         <Sidebar
-          tab={p.tab}
-          rows={p.rows}
+          {...side}
           index={p.index}
           onGo={p.onGo}
-          sessionId={p.sessionId}
-          scope={p.scope}
-          sessions={p.data.sessions}
-          workspace={p.data.workspace}
+          overlay={false}
+          onNavigate={undefined}
+        />
+      )}
+      {overlay && (
+        <Sidebar
+          {...side}
+          index={p.index}
+          onGo={(i) => {
+            p.onGo(i);
+            closeOverlay();
+          }}
+          overlay
+          onNavigate={closeOverlay}
         />
       )}
       <div className="pc-main">

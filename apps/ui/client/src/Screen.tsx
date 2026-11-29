@@ -164,16 +164,18 @@ function usePageKeys(blocked: boolean, step: (by: number) => void) {
   });
 }
 
-// eslint-disable-next-line max-lines-per-function -- 画面の子8つを並べる JSX と、effect の順を保つ hook の呼び出しで、分けると props の入れ物しか作れない
+// eslint-disable-next-line max-lines-per-function -- 840px 以上と未満の画面の組み立てと、state を持つ hook の呼び出しで、分けると props の入れ物しか作れない
 function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
-  const { reply, setReply, draft, setDraft, openComment } = useReply();
   const wide = useWide();
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeShown = scopeOpen && !wide;
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
-  useScreenHolds({ reply, scopeOpen: scopeShown, zoom, term });
   const { lanes, tab, index, go, remember } = useScreenPlace(data, scope);
+  const row = itemAt(lanes[tab], index[tab]);
+  const { reply, setReply, draft, setDraft, forgetDraft, openComment } =
+    useReply(row, wide);
+  useScreenHolds({ reply, scopeOpen: scopeShown, zoom, term });
   const switchTab = (t: Tab) => {
     remember(t, itemAt(lanes[t], index[t]).id);
   };
@@ -181,7 +183,6 @@ function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
     go(tab, index[tab] + by);
   });
 
-  const row = itemAt(lanes[tab], index[tab]);
   const replyItem = replyItemOf(data, reply);
   const nA = laneOpenCount(lanes.A);
   const nR = laneOpenCount(lanes.R);
@@ -219,6 +220,7 @@ function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
         templates={data.comment_templates}
         draft={draft}
         setDraft={setDraft}
+        forgetDraft={forgetDraft}
         onClose={() => {
           setReply(null);
         }}
@@ -255,6 +257,7 @@ function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
             onComment={openRowComment}
             lanes={lanesEl}
             sheets={sheets}
+            commentOpen={reply !== null}
           />
         ) : (
           <>

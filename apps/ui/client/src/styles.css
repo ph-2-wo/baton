@@ -1861,6 +1861,7 @@ body > div[id^="dmmd-"] {
     flex: 1;
     min-height: 0;
     display: flex;
+    position: relative;
   }
   .pc-icons {
     flex: none;
@@ -1935,6 +1936,15 @@ body > div[id^="dmmd-"] {
     flex-direction: column;
     min-height: 0;
     padding: 14px 0 8px;
+  }
+  /* コメントの欄を開いて幅が足りないとき、サイドバーは段を押し縮めず、段の左の上に重ねる。 */
+  .pc-side.over {
+    position: absolute;
+    left: 56px;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
   }
   /* 上: セッションの一覧（高さを固定、約8行分）。下: 今のセッションの行の一覧（残りの高さ）。 */
   .pc-side .sess {

@@ -30,6 +30,7 @@ interface Props {
   templates: CommentTemplate[];
   draft: string;
   setDraft: (s: string) => void;
+  forgetDraft: (target: CommentTarget) => void;
   onClose: () => void;
 }
 

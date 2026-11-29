@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 // styles.css の @media (min-width: 840px) と同じ幅にする。
 export const WIDE_QUERY = "(min-width: 840px)";
 const SIDEBAR_QUERY = "(min-width: 1200px)";
+const SIDE_BY_SIDE_QUERY = "(min-width: 1120px)";
 
 function useMedia(query: string): boolean {
   return useSyncExternalStore(
@@ -18,6 +19,8 @@ function useMedia(query: string): boolean {
 }
 
 export const useWide = () => useMedia(WIDE_QUERY);
+
+export const useSideBySide = () => useMedia(SIDE_BY_SIDE_QUERY);
 
 export const sidebarDefaultOpen = () => matchMedia(SIDEBAR_QUERY).matches;
 
