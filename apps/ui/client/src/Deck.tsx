@@ -18,9 +18,7 @@ import {
 import { SCROLLABLE, useFrozenWheel } from "./deckWheel";
 import { reducedMotion } from "./reducedMotion";
 import { reInitTarget } from "./stopPositions";
-
-const EDITABLE =
-  'input, textarea, [contenteditable]:not([contenteditable="false"])';
+import { EDITABLE } from "./wide";
 
 function selectionRects(root: HTMLElement): Rect[] | null {
   const sel = getSelection();

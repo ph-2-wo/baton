@@ -21,18 +21,18 @@ export const useWide = () => useMedia(WIDE_QUERY);
 
 export const sidebarDefaultOpen = () => matchMedia(SIDEBAR_QUERY).matches;
 
-const EDITABLE =
+export const EDITABLE =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 export const inEditable = (e: KeyboardEvent): boolean =>
   e.target instanceof Element && e.target.closest(EDITABLE) !== null;
 
+export const dialogOpen = (): boolean =>
+  document.querySelector('[role="dialog"], .pswp--open') !== null;
+
 export function keyIsFree(e: KeyboardEvent): boolean {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) {
     return false;
   }
-  return (
-    !inEditable(e) &&
-    document.querySelector('[role="dialog"], .pswp--open') === null
-  );
+  return !inEditable(e) && !dialogOpen();
 }

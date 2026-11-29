@@ -16,6 +16,7 @@ import { ContentCard, RemovedCard } from "./Cards";
 import type { CommentButton } from "./CardShell";
 import { Deck, type DeckHandle } from "./Deck";
 import { deckMode, type DeckMode } from "./deckShape";
+import { SCROLLABLE } from "./deckWheel";
 import { deckParts, firstChangedStop, stopMarks } from "./deckItems";
 import type { Row } from "./rows";
 import { Stops } from "./Stops";
@@ -175,7 +176,7 @@ function useRowHeight(ref: RefObject<HTMLElement | null>, on: boolean) {
   return height;
 }
 
-// Stops の slider は ← → を自分で受けるので、slider の上のキーは渡さない。
+// Stops の slider と、横にスクロールする中身は ← → を自分で受けるので、その中のキーは渡さない。
 function useDeckKeys(on: boolean, deckRef: RefObject<DeckHandle | null>) {
   useEffect(() => {
     if (!on) {
@@ -185,7 +186,8 @@ function useDeckKeys(on: boolean, deckRef: RefObject<DeckHandle | null>) {
       if (
         (e.key !== "ArrowLeft" && e.key !== "ArrowRight") ||
         !keyIsFree(e) ||
-        (e.target instanceof Element && e.target.closest('[role="slider"]'))
+        (e.target instanceof Element &&
+          e.target.closest(`[role="slider"], ${SCROLLABLE}`))
       ) {
         return;
       }

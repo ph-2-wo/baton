@@ -53,7 +53,7 @@ function touchListeners(step: Step) {
     begin = null;
   };
   const end = (e: TouchEvent) => {
-    if (begin === null) {
+    if (matchMedia(WIDE_QUERY).matches || begin === null) {
       return;
     }
     const t = e.changedTouches[0];

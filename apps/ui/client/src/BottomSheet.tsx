@@ -1,8 +1,8 @@
 import { Drawer } from "@base-ui/react/drawer";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { useText } from "./text";
-import { useWide } from "./wide";
+import { dialogOpen, useWide } from "./wide";
 
 export function BottomSheet({
   open,
@@ -19,7 +19,23 @@ export function BottomSheet({
 }) {
   const t = useText();
   const wide = useWide();
-  if (dock && wide) {
+  const docked = dock && wide;
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!docked || !open) {
+      return;
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !dialogOpen()) {
+        close();
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+    };
+  }, [docked, open]);
+  if (docked) {
     return open ? (
       <aside className="pc-comment" aria-label={label}>
         <button
