@@ -1,61 +1,40 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState, newServer } from "./gateway-fake";
+import { fakeState } from "./gateway-fake";
 import {
-  action,
   bodyOf,
   bodyOfCard,
   cardsOf,
   request,
   sessionRow,
 } from "./gateway-seed";
+import {
+  bottomBar,
+  CAROUSEL_WINDOW,
+  card,
+  commentPanel,
+  commentTool,
+  deckOf,
+  GRID_WINDOW,
+  inView,
+  LOW_WINDOW,
+  NARROW,
+  open,
+  rect,
+  resize,
+  seedPcServer,
+  shownCard,
+  sidebar,
+  sidebarToggle,
+} from "./pc-helpers";
 import { openScreen } from "./screen-helpers";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
 );
 
-const NARROW = { width: 414, height: 896 };
-const GRID_WINDOW = { width: 1600, height: 1500 };
-const CAROUSEL_WINDOW = { width: 1000, height: 1000 };
-const LOW_WINDOW = { width: 1000, height: 700 };
-
-const resize = (v: { width: number; height: number }) =>
-  page.viewport(v.width, v.height);
-
-const sidebarToggle = () => page.getByRole("button", { name: "サイドバー" });
-const sidebar = () => page.getByRole("complementary", { name: "サイドバー" });
-const commentPanel = () =>
-  page.getByRole("complementary", { name: "コメント" });
-const commentTool = () =>
-  page
-    .getByRole("toolbar", { name: "操作" })
-    .getByRole("button", { name: "コメント" });
-const bottomBar = () => page.getByRole("button", { name: "見る範囲" });
-
-// 配置を測るので、カードと .deck は role でなく class で取る。
-const card = (seq: number, n: number) =>
-  page
-    .getByText(bodyOfCard("action", seq, n), { exact: true })
-    .element()
-    .closest(".card") as HTMLElement;
-const shownCard = (seq: number, n: number) =>
-  page.getByText(bodyOfCard("action", seq, n), { exact: true });
-const deckOf = (seq: number) => card(seq, 1).closest(".deck") as HTMLElement;
-
-const open = (url = "/sessions/s1?at=N1") =>
-  openScreen(url, [], sidebarToggle());
-
-beforeEach(() => {
-  fakeState.server = newServer({
-    actions: [1, 2, 3].map((seq) =>
-      action(seq, { cards: cardsOf("action", seq, 6) }),
-    ),
-    sessions: [sessionRow("s1", 3), sessionRow("s2", 1)],
-    elsewhere: { s2: { actions: [action(7)], requests: [] } },
-  });
-});
+beforeEach(seedPcServer);
 
 afterEach(async () => {
   queryClient.clear();
@@ -177,9 +156,6 @@ describe("問いの文字", () => {
     expect(wide.color).not.toBe(q().color);
   });
 });
-
-const rect = (el: Element) => el.getBoundingClientRect();
-const inView = { ratio: 0.5 };
 
 describe("段の形", () => {
   it("使える高さが 930px 以上のとき、Grid になり、カードは 520×620 で幅で折り返し、段を縦にスクロールする", async () => {

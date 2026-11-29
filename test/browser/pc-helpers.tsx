@@ -1,0 +1,51 @@
+import { page } from "vitest/browser";
+import { fakeState, newServer } from "./gateway-fake";
+import { action, bodyOfCard, cardsOf, sessionRow } from "./gateway-seed";
+import { openScreen } from "./screen-helpers";
+
+export const NARROW = { width: 414, height: 896 };
+export const GRID_WINDOW = { width: 1600, height: 1500 };
+export const CAROUSEL_WINDOW = { width: 1000, height: 1000 };
+export const LOW_WINDOW = { width: 1000, height: 700 };
+
+export const resize = (v: { width: number; height: number }) =>
+  page.viewport(v.width, v.height);
+
+export const sidebarToggle = () =>
+  page.getByRole("button", { name: "サイドバー" });
+export const sidebar = () =>
+  page.getByRole("complementary", { name: "サイドバー" });
+export const commentPanel = () =>
+  page.getByRole("complementary", { name: "コメント" });
+export const commentTool = () =>
+  page
+    .getByRole("toolbar", { name: "操作" })
+    .getByRole("button", { name: "コメント" });
+export const bottomBar = () => page.getByRole("button", { name: "見る範囲" });
+
+// 配置を測るので、カードと .deck は role でなく class で取る。
+export const card = (seq: number, n: number) =>
+  page
+    .getByText(bodyOfCard("action", seq, n), { exact: true })
+    .element()
+    .closest(".card") as HTMLElement;
+export const shownCard = (seq: number, n: number) =>
+  page.getByText(bodyOfCard("action", seq, n), { exact: true });
+export const deckOf = (seq: number, n = 1) =>
+  card(seq, n).closest(".deck") as HTMLElement;
+
+export const open = (url = "/sessions/s1?at=N1") =>
+  openScreen(url, [], sidebarToggle());
+
+export const rect = (el: Element) => el.getBoundingClientRect();
+export const inView = { ratio: 0.5 };
+
+export function seedPcServer() {
+  fakeState.server = newServer({
+    actions: [1, 2, 3].map((seq) =>
+      action(seq, { cards: cardsOf("action", seq, 6) }),
+    ),
+    sessions: [sessionRow("s1", 3), sessionRow("s2", 1)],
+    elsewhere: { s2: { actions: [action(7)], requests: [] } },
+  });
+}
