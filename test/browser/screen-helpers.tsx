@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect } from "vitest";
-import { page } from "vitest/browser";
+import { page, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { SessionPage } from "../../apps/ui/client/src/SessionPage";
@@ -10,17 +10,24 @@ import { bodyOf } from "./gateway-seed";
 
 export const moreButton = () => page.getByRole("button", { name: "見る範囲" });
 
-export async function openScreen(url: string, before: string[] = []) {
+export async function openScreen(
+  url: string,
+  before: string[] = [],
+  ready: Locator = moreButton(),
+) {
   const router = createMemoryRouter(
     [{ path: "/sessions/:sessionId", element: <SessionPage /> }],
     { initialEntries: [...before, url] },
   );
-  await render(
+  const { container } = await render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await expect.element(moreButton()).toBeEnabled();
+  // styles.css の #root は、画面の高さを .lane などに渡す。
+  // 本物の index.html の #root と同じにする。
+  container.id = "root";
+  await expect.element(ready).toBeEnabled();
   return router;
 }
 
