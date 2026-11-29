@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: npm run format:check
       - run: npm run knip
       # 画面の部品のテスト（test/browser/）が Chromium で描いて測る。版は package-lock.json の playwright に合わせて入る。
