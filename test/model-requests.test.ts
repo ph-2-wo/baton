@@ -445,7 +445,7 @@ describe("agent requests", () => {
     );
   });
 
-  it("turn refuses the former name repository, with or without workspace", () => {
+  it("turn refuses an unknown field, with or without workspace", () => {
     expect(field(parseTurnRequest({ repository: "o/r" }))).toBe("repository");
     expect(
       field(parseTurnRequest({ workspace: "o/r", repository: "o/r" })),
