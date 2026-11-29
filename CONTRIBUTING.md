@@ -75,6 +75,9 @@ drizzle-kit が出す表の作り直しは `PRAGMA foreign_keys=OFF` を前提�
   - `parts.test.tsx` は、カードの部品を文字数の上限（`shared/model/limits.ts` の `*_LIMITS`）いっぱいの中身でスマホの幅に描き、文字の横のはみ出しと、絶対配置の文字どうしの重なりを測る。
   - `pc-layout.test.tsx` は、`page.viewport` で窓の大きさを変え、840px 以上の画面の骨組み・Grid と横送りの分かれ・送りと移動・840px をまたぐときの URL を確かめる。
     段の形を決める関数の境の値は、`test/deck-shape.test.ts` が確かめる。
+    `pc-comment-pane.test.tsx` は、コメントの欄を開いたときのサイドバーの出し方と、行が変わったときの欄の宛先と下書きを確かめる。
+    `pc-keys-touch.test.tsx` は、840px 以上のタッチの縦の送りと、キー操作を確かめる。
+    この3つのファイルの共通の定数と locator は `test/browser/pc-helpers.tsx` にある。
 
 `Db` と `ImageBucket` の実装は、契約のテストで確かめる。
 
