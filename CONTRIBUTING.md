@@ -6,6 +6,12 @@
 
 ```bash
 npm install
+npm run check
+```
+
+`npm run check` は、次を順に実行し、落ちたところで止まる。
+
+```bash
 npm run typecheck
 npm run lint
 npm run format:check
@@ -17,7 +23,7 @@ npm test
 lint は、変えたファイルをまとめて1回で渡す（`npx eslint <ファイル> <ファイル> ...`）。
 test は、変えたファイルのテストのファイルをまとめて1回で渡す（`npx vitest run <ファイル> <ファイル> ...`）。
 テストの helper・Fake・画面のコンポーネントのように、多くのテストが使うものを変えたときは、`npm test` で全部実行する。
-push の前には、`npm run typecheck` から `npm test` までを全部実行する。
+push の前には、`npm run check` を実行する。
 
 整形は Prettier で、既定の設定を使う。
 `npm run format` で書き換える。
