@@ -10,6 +10,7 @@ import {
   SignalMedium,
   type LucideIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Level } from "../../../../shared/model/limits";
 import type { ScreenData } from "../../../../shared/model/responses";
 import { BODY_LANG } from "../../../../shared/body-lang";
@@ -66,11 +67,13 @@ export function ScreenHead({
   sessionId,
   error,
   row,
+  tools,
 }: {
   session: Pick<ScreenData, "workspace" | "agent" | "place">;
   sessionId: string;
   error: Error | null;
   row: Row;
+  tools?: ReactNode;
 }) {
   const t = useText();
   return (
@@ -86,6 +89,7 @@ export function ScreenHead({
             aria-label={t("screenHead.refreshFailed")}
           />
         )}
+        {tools}
         <AppLink sessionId={sessionId} agent={agent} place={place} />
       </div>
       <div className="meta">

@@ -95,6 +95,7 @@ export function Lane({
             row={row}
             next={rows[i + 1]}
             near={!hidden && Math.abs(i - index) <= 1}
+            current={!hidden && i === index}
             onNext={() => {
               onGo(i + 1);
             }}

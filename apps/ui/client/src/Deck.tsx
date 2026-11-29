@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import {
   clearsSelection,
@@ -14,9 +15,10 @@ import {
   startsDrag,
   type Rect,
 } from "./deckGuard";
+import { SCROLLABLE, useFrozenWheel } from "./deckWheel";
+import { reducedMotion } from "./reducedMotion";
 import { reInitTarget } from "./stopPositions";
 
-const SCROLLABLE = ".tbl, .vers";
 const EDITABLE =
   'input, textarea, [contenteditable]:not([contenteditable="false"])';
 
@@ -140,25 +142,63 @@ const OPTIONS = {
 
 export interface DeckHandle {
   scrollTo: (index: number, jump: boolean) => void;
+  scrollBy: (by: number) => void;
+}
+
+type DragApi = Parameters<typeof dragsDeck>[0];
+
+type DeckApi = NonNullable<ReturnType<typeof useEmblaCarousel>[1]>;
+
+function handleOf(api: DeckApi | undefined): DeckHandle {
+  return {
+    scrollTo: (index, jump) => api?.scrollTo(index, jump),
+    scrollBy: (by) => {
+      if (!api) {
+        return;
+      }
+      const last = api.scrollSnapList().length - 1;
+      api.scrollTo(
+        Math.max(0, Math.min(last, api.selectedScrollSnap() + by)),
+        reducedMotion(),
+      );
+    },
+  };
+}
+
+// options が変わると embla-carousel-react が reInit して startIndex へ移るので、最初の start だけを使う。
+function useDeckOptions(start: number, frozenRef: RefObject<boolean>) {
+  const [options] = useState(() => ({
+    ...OPTIONS,
+    watchDrag: (api: DragApi, e: MouseEvent | TouchEvent) =>
+      !frozenRef.current && dragsDeck(api, e),
+    startIndex: start,
+  }));
+  return options;
 }
 
 interface DeckProps {
   children: ReactNode;
   start: number;
   onSelect: (index: number) => void;
+  frozen?: boolean;
+  // wheelTarget の有無は、マウントの間は変えない。
+  wheelTarget?: RefObject<HTMLElement | null> | undefined;
   ref?: Ref<DeckHandle>;
 }
 
-export function Deck({ children, start, onSelect, ref: handle }: DeckProps) {
-  // options が変わると embla-carousel-react が reInit して startIndex へ移るので、最初の start だけを使う。
-  const [options] = useState(() => ({ ...OPTIONS, startIndex: start }));
-  const [ref, api] = useEmblaCarousel(options);
+export function Deck({
+  children,
+  start,
+  onSelect,
+  frozen = false,
+  wheelTarget,
+  ref: handle,
+}: DeckProps) {
+  const { frozenRef, plugins } = useFrozenWheel(frozen, wheelTarget);
+  const options = useDeckOptions(start, frozenRef);
+  const [ref, api] = useEmblaCarousel(options, plugins);
   const select = useEffectEvent(onSelect);
-  useImperativeHandle(
-    handle,
-    () => ({ scrollTo: (index, jump) => api?.scrollTo(index, jump) }),
-    [api],
-  );
+  useImperativeHandle(handle, () => handleOf(api), [api]);
   useEffect(() => {
     if (!api) {
       return;

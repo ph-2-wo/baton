@@ -1,5 +1,5 @@
 import "photoswipe/style.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
@@ -12,15 +12,17 @@ import { setHold } from "./hold";
 import { Lane } from "./Lane";
 import { ZoomContext } from "./Mermaid";
 import { useScreen } from "./queries";
-import type { CommentOpener } from "./RowView";
-import { laneOpenCount, urlTab, type Row, type Tab } from "./rows";
+import { laneOpenCount, urlTab, type Tab } from "./rows";
+import { WideScreen } from "./PcShell";
 import { ScopeSheet } from "./ScopeSheet";
 import { ScreenHead } from "./ScreenHead";
 import { TabBar } from "./TabBar";
 import { useText } from "./text";
 import { TermSheet, type OpenTerm } from "./TermSheet";
+import { replyItemOf, useReply } from "./useReply";
 import { useScreenPlace } from "./useScreenPlace";
 import { useZoomViewer } from "./useZoomViewer";
+import { inEditable, useWide } from "./wide";
 
 export function Message({ text }: { text: string }) {
   return <p className="message">{text}</p>;
@@ -89,29 +91,6 @@ interface LoadedProps {
   error: Error | null;
 }
 
-function useReply() {
-  const [reply, setReply] = useState<CommentTarget | null>(null);
-  const [draft, setDraft] = useState("");
-  const openComment: CommentOpener = useCallback(
-    (row: Row, cardId: number | null) => {
-      if (row.kind === "empty") {
-        return;
-      }
-      const label =
-        cardId === null ? row.q || row.a : (row.cards[cardId] ?? "");
-      setDraft("");
-      setReply({
-        ref: { kind: row.kind, seq: row.item.seq },
-        cardId,
-        title: `${row.label} ${label}`,
-        cards: row.cards,
-      });
-    },
-    [],
-  );
-  return { reply, setReply, draft, setDraft, openComment };
-}
-
 // term に open の時点の bodies を写して持つのは、refetch で terms の body が変わっても、開いている TermSheet の中身を変えないため。
 function useScreenGlossary(data: ScreenPayload, sessionId: string) {
   const [term, setTerm] = useState<OpenTerm | null>(null);
@@ -168,7 +147,7 @@ function useScreenHolds({
 function usePageKeys(blocked: boolean, step: (by: number) => void) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (blocked) {
+      if (blocked || inEditable(e)) {
         return;
       }
       if (e.key === "PageDown") {
@@ -188,100 +167,127 @@ function usePageKeys(blocked: boolean, step: (by: number) => void) {
 // eslint-disable-next-line max-lines-per-function -- 画面の子8つを並べる JSX と、effect の順を保つ hook の呼び出しで、分けると props の入れ物しか作れない
 function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
   const { reply, setReply, draft, setDraft, openComment } = useReply();
+  const wide = useWide();
   const [scopeOpen, setScopeOpen] = useState(false);
+  const scopeShown = scopeOpen && !wide;
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
-  useScreenHolds({ reply, scopeOpen, zoom, term });
+  useScreenHolds({ reply, scopeOpen: scopeShown, zoom, term });
   const { lanes, tab, index, go, remember } = useScreenPlace(data, scope);
   const switchTab = (t: Tab) => {
     remember(t, itemAt(lanes[t], index[t]).id);
   };
-  usePageKeys(reply !== null || scopeOpen || zoom, (by) => {
+  usePageKeys((reply !== null && !wide) || scopeShown || zoom, (by) => {
     go(tab, index[tab] + by);
   });
 
   const row = itemAt(lanes[tab], index[tab]);
-  let replyItem;
-  if (reply?.ref.kind === "action") {
-    replyItem = data.actions.find((a) => a.seq === reply.ref.seq);
-  } else if (reply) {
-    replyItem = data.requests.find((q) => q.seq === reply.ref.seq);
-  }
+  const replyItem = replyItemOf(data, reply);
   const nA = laneOpenCount(lanes.A);
   const nR = laneOpenCount(lanes.R);
   const nOther = data.sessions.filter(
     (s) => s.id !== sessionId && s.open_actions + s.open_requests > 0,
   ).length;
+  const openRowComment =
+    row.item === null
+      ? undefined
+      : () => {
+          openComment(row, null);
+        };
+
+  const lanesEl = (["R", "A"] as const).map((t) => (
+    <Lane
+      key={t}
+      rows={lanes[t]}
+      index={index[t]}
+      hidden={tab !== t}
+      sessionId={sessionId}
+      scope={scope}
+      onGo={(i) => {
+        go(t, i);
+      }}
+      onComment={openComment}
+    />
+  ));
+  const sheets = (
+    <>
+      <CommentSheet
+        sessionId={sessionId}
+        scope={scope}
+        target={reply}
+        comments={replyItem?.comments ?? []}
+        templates={data.comment_templates}
+        draft={draft}
+        setDraft={setDraft}
+        onClose={() => {
+          setReply(null);
+        }}
+      />
+      <TermSheet
+        sessionId={sessionId}
+        scope={scope}
+        target={term}
+        onClose={() => {
+          setTerm(null);
+        }}
+      />
+    </>
+  );
 
   return (
     <ZoomContext value={openZoom}>
       <GlossaryContext value={glossary}>
-        <ScreenHead
-          session={data}
-          sessionId={sessionId}
-          error={error}
-          row={row}
-        />
-        {(["R", "A"] as const).map((t) => (
-          <Lane
-            key={t}
-            rows={lanes[t]}
-            index={index[t]}
-            hidden={tab !== t}
+        {wide ? (
+          <WideScreen
             sessionId={sessionId}
             scope={scope}
+            data={data}
+            error={error}
+            tab={tab}
+            rows={lanes[tab]}
+            index={index[tab]}
+            row={row}
+            counts={{ R: nR, A: nA }}
             onGo={(i) => {
-              go(t, i);
+              go(tab, i);
             }}
-            onComment={openComment}
+            onTab={switchTab}
+            onComment={openRowComment}
+            lanes={lanesEl}
+            sheets={sheets}
           />
-        ))}
-        <CommentSheet
-          sessionId={sessionId}
-          scope={scope}
-          target={reply}
-          comments={replyItem?.comments ?? []}
-          templates={data.comment_templates}
-          draft={draft}
-          setDraft={setDraft}
-          onClose={() => {
-            setReply(null);
-          }}
-        />
-        <ScopeSheet
-          open={scopeOpen}
-          onClose={() => {
-            setScopeOpen(false);
-          }}
-          sessionId={sessionId}
-          scope={scope}
-          sessions={data.sessions}
-        />
-        <TermSheet
-          sessionId={sessionId}
-          scope={scope}
-          target={term}
-          onClose={() => {
-            setTerm(null);
-          }}
-        />
-        <TabBar
-          tab={tab}
-          session={data}
-          counts={{ R: nR, A: nA, other: nOther }}
-          hasComments={Boolean(row.item?.comments.length)}
-          onTab={switchTab}
-          onComment={
-            row.item === null
-              ? undefined
-              : () => {
-                  openComment(row, null);
-                }
-          }
-          onScope={() => {
-            setScopeOpen(true);
-          }}
-        />
+        ) : (
+          <>
+            <ScreenHead
+              session={data}
+              sessionId={sessionId}
+              error={error}
+              row={row}
+            />
+            {lanesEl}
+            {sheets}
+            <ScopeSheet
+              open={scopeOpen}
+              onClose={() => {
+                setScopeOpen(false);
+              }}
+              sessionId={sessionId}
+              scope={scope}
+              sessions={data.sessions}
+            />
+            <TabBar
+              tab={tab}
+              session={data}
+              counts={{ R: nR, A: nA, other: nOther }}
+              hasComments={Boolean(row.item?.comments.length)}
+              onTab={switchTab}
+              onComment={openRowComment}
+              onScope={() => {
+                setScopeOpen(true);
+              }}
+            />
+          </>
+        )}
       </GlossaryContext>
     </ZoomContext>
   );

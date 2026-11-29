@@ -6,10 +6,10 @@ import { sessionBase } from "./api";
 import { History, ListTodo } from "lucide-react";
 import { useText } from "./text";
 
-const SCOPE_ICON = { open: ListTodo, all: History } as const;
-const SCOPES = ["open", "all"] as const;
+export const SCOPE_ICON = { open: ListTodo, all: History } as const;
+export const SCOPES = ["open", "all"] as const;
 
-const scopePath = (base: string, scope: ScreenScope): string =>
+export const scopePath = (base: string, scope: ScreenScope): string =>
   `${base}?scope=${scope}`;
 
 interface Props {

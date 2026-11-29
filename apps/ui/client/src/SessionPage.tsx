@@ -4,16 +4,23 @@ import type { ScreenScope } from "../../../../shared/model/responses";
 import { LoadError, Loading, Screen } from "./Screen";
 import { useScreen } from "./queries";
 import { decisionRows, laneOpenCount, requestRows, urlScope } from "./rows";
+import { SidebarContext, useSidebarState } from "./sidebar";
 
 export function SessionPage() {
   const { sessionId = "" } = useParams();
   const [params] = useSearchParams();
+  const sidebar = useSidebarState();
   const asked = urlScope(params);
-  if (asked !== null) {
-    return <ScopedScreen sessionId={sessionId} scope={asked} />;
-  }
-  // key に sessionId を渡すのは、セッションが変わったときに DefaultScopeScreen の decided を reset するため。
-  return <DefaultScopeScreen key={sessionId} sessionId={sessionId} />;
+  return (
+    <SidebarContext value={sidebar}>
+      {asked === null ? (
+        // key に sessionId を渡すのは、セッションが変わったときに DefaultScopeScreen の decided を reset するため。
+        <DefaultScopeScreen key={sessionId} sessionId={sessionId} />
+      ) : (
+        <ScopedScreen sessionId={sessionId} scope={asked} />
+      )}
+    </SidebarContext>
+  );
 }
 
 function ScopedScreen({

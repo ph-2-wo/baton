@@ -89,6 +89,7 @@ export function CommentSheet(props: Props) {
     <BottomSheet
       open={target !== null}
       label={t("commentSheet.label")}
+      dock
       onClose={() => {
         tpl.leave();
         onClose();
