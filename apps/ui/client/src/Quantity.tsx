@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type { Part } from "../../../../shared/model/card";
 import type { Tone } from "../../../../shared/tone";
-import { barScale, formatTick, formatValue } from "./quantity";
+import { barScale, formatTick, formatValue } from "./barScale";
 import { LANG, useText } from "./text";
 
 const TONE_ICON: Record<Tone, LucideIcon> = {

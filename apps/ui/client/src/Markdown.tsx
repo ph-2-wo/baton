@@ -11,7 +11,7 @@ import { Block } from "./Changed";
 import { remarkChanges } from "./changes";
 import { FailMark } from "./FailMark";
 import { TermMark } from "./Glossary";
-import { remarkGlossary } from "./glossary";
+import { remarkGlossary } from "./termPlan";
 import { IconMark } from "./IconMark";
 import { Mermaid } from "./Mermaid";
 import { remarkNotation } from "./notation";

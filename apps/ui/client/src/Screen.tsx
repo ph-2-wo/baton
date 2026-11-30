@@ -7,7 +7,7 @@ import { SendError, type ScreenPayload } from "./api";
 import { failureKind } from "./failureKind";
 import { CommentSheet, type CommentTarget } from "./CommentSheet";
 import { GlossaryContext, type GlossaryValue } from "./Glossary";
-import { groupTerms } from "./glossary";
+import { groupTerms } from "./termPlan";
 import { setHold } from "./hold";
 import { Lane } from "./Lane";
 import { ZoomContext } from "./Mermaid";

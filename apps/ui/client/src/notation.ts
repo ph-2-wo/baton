@@ -101,7 +101,7 @@ function walk(parent: MdNode, src: string) {
   }
 }
 
-// applyNotation は、glossary.ts の parseBody が remark を通さずに remarkNotation と同じ mdast を作るのに使う。
+// applyNotation は、termPlan.ts の parseBody が remark を通さずに remarkNotation と同じ mdast を作るのに使う。
 export const applyNotation = (tree: MdNode, src: string) => {
   walk(tree, src);
 };

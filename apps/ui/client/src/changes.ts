@@ -1,5 +1,5 @@
 import { itemAt } from "../../../../shared/diff";
-import { parseBody, type MdNode } from "./glossary";
+import { parseBody, type MdNode } from "./termPlan";
 import { WORD_JOINER, ZERO_WIDTH_SPACE } from "./notation";
 import {
   compareBlocks,

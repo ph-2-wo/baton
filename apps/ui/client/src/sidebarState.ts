@@ -13,7 +13,7 @@ export const SidebarContext = createContext<SidebarState>({
   },
 });
 
-// 開閉は、セッションを移っても保つので、セッションごとに作り直される Screen より上の SessionPage が持つ。
+// open は、Screen がセッションごとに作り直されるので、その上の SessionPage が useSidebarState で持つ。
 export function useSidebarState(): SidebarState {
   const [open, setOpen] = useState(sidebarDefaultOpen);
   return {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { GlossaryContext } from "../../apps/ui/client/src/Glossary";
-import { groupTerms } from "../../apps/ui/client/src/glossary";
+import { groupTerms } from "../../apps/ui/client/src/termPlan";
 import { queryClient, useScreen } from "../../apps/ui/client/src/queries";
 import "../../apps/ui/client/src/styles.css";
 import { TermSheet, type OpenTerm } from "../../apps/ui/client/src/TermSheet";

@@ -5,7 +5,7 @@ import {
   googleMapsUrl,
   mapName,
   type MapPart,
-} from "../apps/ui/client/src/map";
+} from "../apps/ui/client/src/mapUrls";
 
 const place: MapPart = { part: "map", mode: "place", q: "東京タワー & 芝公園" };
 const route: MapPart = {

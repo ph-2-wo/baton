@@ -5,7 +5,7 @@ import {
   googleMapsUrl,
   mapName,
   type MapPart,
-} from "./map";
+} from "./mapUrls";
 import { LANG, useText } from "./text";
 
 const embedKey = () =>
