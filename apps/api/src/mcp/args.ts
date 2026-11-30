@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { invalid } from "../../../../shared/http";
 import { toParsed, type Parsed } from "../../../../shared/model/validation";
 import type { ApiBindings } from "../bindings";
@@ -13,14 +13,32 @@ export interface ToolContext {
   now: () => string;
 }
 
-export function mySession(ctx: ToolContext): string {
-  if (ctx.sessionId === undefined) {
+const META_SESSION_SOURCES: readonly z.ZodType<string>[] = [
+  // Codex CLI
+  z
+    .object({ "x-codex-turn-metadata": z.object({ session_id: z.string() }) })
+    .transform((m) => m["x-codex-turn-metadata"].session_id),
+];
+
+export function sessionFromMeta(meta: unknown): string | undefined {
+  for (const source of META_SESSION_SOURCES) {
+    const r = source.safeParse(meta);
+    if (r.success && r.data.trim() !== "") {
+      return r.data.trim();
+    }
+  }
+  return undefined;
+}
+
+export function mySession(ctx: ToolContext, inputSession?: string): string {
+  const id = inputSession ?? ctx.sessionId;
+  if (id === undefined) {
     throw invalid({
       field: SESSION_HEADER,
-      message: `the request has no ${SESSION_HEADER} header, so the session is unknown; the MCP client must send the id of the calling session in this header`,
+      message: `the session is unknown; the MCP client must send the id of the calling session in the ${SESSION_HEADER} header, or in params._meta of tools/call where the client sets it (Codex CLI: x-codex-turn-metadata.session_id)`,
     });
   }
-  return ctx.sessionId;
+  return id;
 }
 
 export function parsed<T>(schema: z.ZodType<T>, input: unknown): T {

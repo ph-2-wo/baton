@@ -9,7 +9,7 @@ import {
 import type { ApiApp, ApiBindings } from "./bindings";
 import { callHookTool } from "./hooks/call";
 import { HOOK_TOOLS } from "./hooks/tools";
-import { SESSION_HEADER, type ToolContext } from "./mcp/args";
+import { SESSION_HEADER, sessionFromMeta, type ToolContext } from "./mcp/args";
 import { callTool } from "./mcp/call";
 import { TOOLS } from "./mcp/tools";
 import { HOOK_MCP, MCP } from "./paths";
@@ -47,7 +47,11 @@ function createMcpServer(e: McpEndpoint, ctx: ToolContext): McpServer {
     tools: e.tools,
   }));
   mcp.server.setRequestHandler(CallToolRequestSchema, (req) =>
-    e.call(ctx, req.params.name, req.params.arguments),
+    e.call(
+      { ...ctx, sessionId: ctx.sessionId ?? sessionFromMeta(req.params._meta) },
+      req.params.name,
+      req.params.arguments,
+    ),
   );
   return mcp;
 }

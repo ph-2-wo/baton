@@ -1,11 +1,11 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { UserRequest } from "../../../../shared/model/actions";
-import { NOT_OBJECT, strict } from "../../../../shared/model/validation";
+import { NOT_OBJECT, strict, text } from "../../../../shared/model/validation";
 import { readInboxAtStop } from "../../../../shared/store/turn";
 import { mySession, parsed, type ToolContext } from "../mcp/args";
 import { isReport, itemNumber } from "../mcp/format";
 import { readPending } from "../turns";
-import { flag, hookOutput, isTrue, NOTHING } from "./output";
+import { flag, isTrue, NOTHING, stopOutput } from "./output";
 import { inboxContext } from "./turn-text";
 
 const schema = strict(
@@ -13,6 +13,8 @@ const schema = strict(
     stop_hook_active: flag(
       'stop_hook_active must be true or false, or the string "true" or "false"',
     ),
+    agent: text("agent must be a non-empty string").optional(),
+    session_id: text("session_id must be a non-empty string").optional(),
   },
   NOT_OBJECT,
 );
@@ -46,11 +48,11 @@ export async function stop(
   ctx: ToolContext,
   input: unknown,
 ): Promise<CallToolResult> {
-  const { stop_hook_active } = parsed(schema, input);
-  const sessionId = mySession(ctx);
+  const { stop_hook_active, agent, session_id } = parsed(schema, input);
+  const sessionId = mySession(ctx, session_id);
   const replies = inboxContext(await readInboxAtStop(ctx.env.DB, sessionId));
   if (replies !== undefined) {
-    return hookOutput("Stop", "additionalContext", replies);
+    return stopOutput(agent, replies);
   }
   if (isTrue(stop_hook_active)) {
     return NOTHING;
@@ -64,9 +66,5 @@ export async function stop(
   if (actions.length > 0 || requests.some((q) => !isReport(q))) {
     return NOTHING;
   }
-  return hookOutput(
-    "Stop",
-    "additionalContext",
-    nudge(requests.filter(isReport), deferrals.length),
-  );
+  return stopOutput(agent, nudge(requests.filter(isReport), deferrals.length));
 }

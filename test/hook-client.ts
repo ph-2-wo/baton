@@ -64,5 +64,5 @@ export function hookClient(t = setup(), o: HookOptions = {}) {
   const origin = () =>
     t.raw.prepare("SELECT agent, place FROM sessions WHERE id = ?").get(S) as
       { agent: string | null; place: string | null } | undefined;
-  return { t, call, toolsOf, contextOf, prompt, workspace, origin };
+  return { t, rpc, call, toolsOf, contextOf, prompt, workspace, origin };
 }
