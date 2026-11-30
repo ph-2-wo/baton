@@ -1,4 +1,4 @@
-// draft と open は、apps/ui/client/src/Screen.tsx の useReply の draft と reply を変えたら一緒に変える。
+// draft と open は、apps/ui/client/src/useReply.ts の useReply の draft と reply を変えたら一緒に変える。
 import { useState } from "react";
 import {
   CommentSheet,
@@ -46,6 +46,9 @@ export function CommentSheetHost({
         templates={data.comment_templates}
         draft={draft}
         setDraft={setDraft}
+        forgetDraft={() => {
+          setDraft("");
+        }}
         onClose={() => {
           setOpen(false);
         }}

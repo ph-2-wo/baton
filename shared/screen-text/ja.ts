@@ -38,6 +38,11 @@ export const ja = {
     comments: "コメント",
     scope: "見る範囲",
   },
+  pcShell: {
+    sidebar: "サイドバー",
+    tools: "操作",
+    close: "閉じる",
+  },
   scopeSheet: {
     panel: "見る範囲",
     sessions: "セッション",

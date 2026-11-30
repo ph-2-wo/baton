@@ -293,6 +293,7 @@ describe("カードの外にある、エージェントが書いた見出し", (
           templates={[]}
           draft=""
           setDraft={noop}
+          forgetDraft={noop}
           onClose={noop}
         />,
       ),

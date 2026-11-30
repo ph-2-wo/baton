@@ -1851,3 +1851,383 @@ body > div[id^="dmmd-"] {
 .pswp__img--figure {
   background: var(--surface);
 }
+
+/* 840px 以上: PC の骨組み（案A）。840px 未満は上の規則のまま。 */
+@media (min-width: 840px) {
+  body {
+    padding-top: 0;
+  }
+  .pc {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+  }
+  .pc-icons {
+    flex: none;
+    width: 56px;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0;
+  }
+  .pc-icons .tabs {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pc-icons .ib {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pc-icons .ib:hover {
+    background: var(--accent-soft);
+  }
+  .pc-icons .ib.sel {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pc-icons svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pc-icons em {
+    position: absolute;
+    top: 1px;
+    right: -2px;
+    font-style: normal;
+    font-family: var(--f-mono);
+    font-size: 10px;
+    line-height: 16px;
+    background: var(--accent);
+    color: var(--surface);
+    border-radius: 999px;
+    padding: 0 5px;
+  }
+  .pc-icons em[hidden] {
+    display: none;
+  }
+  .pc-side {
+    flex: none;
+    width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    font-size: 13px;
+  }
+  .pc-side section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px 0 8px;
+  }
+  /* コメントの欄を開いて幅が足りないとき、サイドバーは段を押し縮めず、段の左の上に重ねる。 */
+  .pc-side.over {
+    position: absolute;
+    left: 56px;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+  }
+  /* 上: セッションの一覧（高さを固定、約8行分）。下: 今のセッションの行の一覧（残りの高さ）。 */
+  .pc-side .sess {
+    flex: none;
+    height: 320px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pc-side .rows {
+    flex: 1;
+  }
+  .pc-side h2 {
+    margin: 0;
+    padding: 0 16px 6px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pc-side .list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    /* .item の offsetTop の基準にする。 */
+    position: relative;
+  }
+  .pc-side .item {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 6px 8px;
+    min-height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    line-height: 1.4;
+    color: var(--fg);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .pc-side .item:hover {
+    background: var(--bg);
+  }
+  .pc-side .item.cur {
+    background: var(--accent-soft);
+  }
+  .pc-side .item.cur .t {
+    font-weight: 700;
+  }
+  .pc-side .item b {
+    flex: none;
+    width: 28px;
+    font-family: var(--f-mono);
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .pc-side .item .t {
+    flex: 1;
+    min-width: 0;
+  }
+  .pc-side .item .sub {
+    flex: none;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .pc-side .item .n {
+    flex: none;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    background: var(--accent);
+    color: var(--surface);
+    border-radius: 999px;
+    padding: 0 6px;
+    line-height: 17px;
+  }
+  .pc-side .item .n.z {
+    background: var(--line);
+    color: var(--muted);
+  }
+  .pc-side .scope {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+  }
+  .pc-side .scope a {
+    flex: 1;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+  }
+  .pc-side .scope a.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .pc-side .scope svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* サイドバーが開いている間は、左端の線（.rail）は出さない。 */
+  .pc[data-side="open"] .rail,
+  .pc[data-side="open"] .shade {
+    display: none;
+  }
+  .pc-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pc-main .head {
+    padding: 10px 24px 2px;
+    gap: 6px;
+  }
+  .pc-main .where {
+    font-size: 12px;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .pc-main .where > span:first-child {
+    margin-right: auto;
+  }
+  .pc-main .where a {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+  }
+  .tools {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+  .tools a,
+  .tools button {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+  }
+  .tools a:hover,
+  .tools button:hover:not(:disabled) {
+    background: var(--accent-soft);
+  }
+  .tools button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .tools svg {
+    width: 20px;
+    height: 20px;
+  }
+  .tools .dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .tools .dot[hidden] {
+    display: none;
+  }
+  .pc-main .title {
+    border-left-width: 4px;
+    padding-left: 14px;
+    gap: 4px;
+  }
+  .pc-main .title .q {
+    font-size: 26px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .pc-main .title .a {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .pc-main .lane {
+    margin-top: 6px;
+  }
+  /* 段の形。data-deck が付くのは、PC の幅で行の高さを測り終えた行だけ。 */
+  .row[data-deck] .deck {
+    padding: 10px 24px 6px;
+    /* 横の動きを段が受け、ブラウザの戻る動きに渡さない。 */
+    overscroll-behavior-x: contain;
+  }
+  .row[data-deck] .next {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  /* 横送り: .deck の高さは、カードの高さ 620px と上下の padding までで、それより低い窓では .next の分を引いた残り。 */
+  .row[data-deck="carousel"] .deck {
+    flex: 0 1 636px;
+  }
+  /* Grid: カードは 520×620 で固定し、幅で折り返す。下のカードは、段の縦スクロール（ブラウザのスクロール）で見る。
+     コメントの欄を開いて段が 520px より狭くなったときだけ、カードの幅が段に合わせて縮む。 */
+  .row[data-deck="grid"] .deck {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .row[data-deck="grid"] .cards {
+    height: auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    transform: none !important;
+  }
+  .row[data-deck="grid"] .card {
+    flex: 0 0 min(520px, 100%);
+  }
+  .row[data-deck="grid"] .card,
+  .row[data-deck="grid"] .tombs {
+    height: 620px;
+  }
+  /* カード本文の端まで来た縦のホイールを、段の縦スクロールへ渡す（スマホ用の contain は上書きする）。 */
+  .row[data-deck="grid"] .card,
+  .row[data-deck="grid"] .cb {
+    overscroll-behavior-y: auto;
+  }
+  .pc-comment {
+    flex: none;
+    width: 360px;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    padding: 18px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
+    position: relative;
+  }
+  .pc-comment .rq {
+    padding-right: 36px;
+  }
+  .pc-comment .clist {
+    flex: 1;
+    max-height: none;
+    min-height: 120px;
+  }
+  .pc-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pc-close svg {
+    width: 20px;
+    height: 20px;
+  }
+}

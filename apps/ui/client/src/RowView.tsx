@@ -1,5 +1,11 @@
 import { ArrowDown, createLucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { itemAt } from "../../../../shared/diff";
 import type {
   RemovedCardRef,
@@ -9,10 +15,13 @@ import { AnswerCard } from "./AnswerCards";
 import { ContentCard, RemovedCard } from "./Cards";
 import type { CommentButton } from "./CardShell";
 import { Deck, type DeckHandle } from "./Deck";
+import { deckMode, type DeckMode } from "./deckShape";
+import { SCROLLABLE } from "./deckWheel";
 import { deckParts, firstChangedStop, stopMarks } from "./deckItems";
 import type { Row } from "./rows";
 import { Stops } from "./Stops";
 import { useText } from "./text";
+import { keyIsFree, useWide } from "./wide";
 
 export type CommentOpener = (row: Row, cardId: number | null) => void;
 
@@ -21,6 +30,7 @@ interface RowProps {
   next: Row | undefined;
   // near は、Lane.tsx の Lane の index の行とその前後の行で true で、Lane が hidden の間は false。
   near: boolean;
+  current: boolean;
   onNext: () => void;
   sessionId: string;
   scope: ScreenScope;
@@ -76,7 +86,7 @@ function DeckNodes({
   sessionId,
   scope,
   onComment,
-}: Omit<RowProps, "row" | "next" | "onNext"> & {
+}: Omit<RowProps, "row" | "next" | "onNext" | "current"> & {
   row: ItemRow;
   opened: ReadonlySet<string>;
   setOpen: (key: string, open: boolean) => void;
@@ -143,14 +153,64 @@ function DeckNodes({
   });
 }
 
+// 行の高さは、Lane が hidden の間は 0 になるので、0 の間は前に測った高さを残す。
+function useRowHeight(ref: RefObject<HTMLElement | null>, on: boolean) {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !on) {
+      return;
+    }
+    const measure = () => {
+      if (el.clientHeight > 0) {
+        setHeight(el.clientHeight);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref, on]);
+  return height;
+}
+
+// Stops の slider と、横にスクロールする中身は ← → を自分で受けるので、その中のキーは渡さない。
+function useDeckKeys(on: boolean, deckRef: RefObject<DeckHandle | null>) {
+  useEffect(() => {
+    if (!on) {
+      return;
+    }
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.key !== "ArrowLeft" && e.key !== "ArrowRight") ||
+        !keyIsFree(e) ||
+        (e.target instanceof Element &&
+          e.target.closest(`[role="slider"], ${SCROLLABLE}`))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      deckRef.current?.scrollBy(e.key === "ArrowRight" ? 1 : -1);
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+    };
+  }, [on, deckRef]);
+}
+
 // at が ItemRowView ごとに残るのは、Lane が今いる行を変えても全部の行を render したままにしているため。
 function ItemRowView({
   row,
   next,
   onNext,
+  current,
   ...rest
 }: RowProps & { row: ItemRow }) {
   const t = useText();
+  const wide = useWide();
   const hasNext = next !== undefined && next.id !== "";
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const setOpen = (key: string, open: boolean) => {
@@ -167,17 +227,30 @@ function ItemRowView({
   const [start] = useState(() => firstChangedStop(row.item));
   const [at, setAt] = useState(start);
   const deckRef = useRef<DeckHandle>(null);
+  const rowRef = useRef<HTMLElement>(null);
+  const height = useRowHeight(rowRef, wide);
+  const mode: DeckMode | undefined =
+    wide && height > 0 ? deckMode(height) : undefined;
+  useDeckKeys(current && mode === "carousel", deckRef);
   return (
-    <section className="row">
-      <Deck ref={deckRef} start={start} onSelect={setAt}>
+    <section className="row" ref={rowRef} data-deck={mode}>
+      <Deck
+        ref={deckRef}
+        start={start}
+        onSelect={setAt}
+        frozen={mode === "grid"}
+        wheelTarget={wide ? rowRef : undefined}
+      >
         <DeckNodes row={row} opened={opened} setOpen={setOpen} {...rest} />
       </Deck>
       <div className="next">
-        <Stops
-          marks={stopMarks(row.item, opened)}
-          at={at}
-          onPick={(i, jump) => deckRef.current?.scrollTo(i, jump)}
-        />
+        {mode !== "grid" && (
+          <Stops
+            marks={stopMarks(row.item, opened)}
+            at={at}
+            onPick={(i, jump) => deckRef.current?.scrollTo(i, jump)}
+          />
+        )}
         {hasNext && (
           <button
             type="button"

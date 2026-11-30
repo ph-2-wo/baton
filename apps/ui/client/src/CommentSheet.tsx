@@ -30,6 +30,7 @@ interface Props {
   templates: CommentTemplate[];
   draft: string;
   setDraft: (s: string) => void;
+  forgetDraft: (target: CommentTarget) => void;
   onClose: () => void;
 }
 
@@ -89,6 +90,7 @@ export function CommentSheet(props: Props) {
     <BottomSheet
       open={target !== null}
       label={t("commentSheet.label")}
+      dock
       onClose={() => {
         tpl.leave();
         onClose();

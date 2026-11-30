@@ -2,6 +2,7 @@
 // 端のカードで本文を逆向きにスクロールしようとした指まで Embla が掴んでしまう。
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import { atEdge, swipeStepFrom, type BodyScroll } from "./swipe";
+import { WIDE_QUERY } from "./wide";
 
 function bodyScroll(target: EventTarget | null): BodyScroll {
   const card = target instanceof Element ? target.closest(".card") : null;
@@ -52,7 +53,7 @@ function touchListeners(step: Step) {
     begin = null;
   };
   const end = (e: TouchEvent) => {
-    if (begin === null) {
+    if (matchMedia(WIDE_QUERY).matches || begin === null) {
       return;
     }
     const t = e.changedTouches[0];
@@ -81,6 +82,9 @@ function wheelListener(step: Step) {
   let acc = 0;
   let lock = 0;
   return (e: WheelEvent) => {
+    if (matchMedia(WIDE_QUERY).matches) {
+      return;
+    }
     if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) {
       return;
     }
