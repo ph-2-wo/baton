@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { planTerms } from "../apps/ui/client/src/glossary";
+import { planTerms } from "../apps/ui/client/src/termPlan";
 import { Markdown } from "../apps/ui/client/src/Markdown";
 
 const md = (source: string, before?: string, marks?: readonly string[]) =>

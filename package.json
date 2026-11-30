@@ -7,9 +7,10 @@
     "node": ">=22.22.0"
   },
   "scripts": {
+    "check:names": "node scripts/check-name-collisions.mjs",
     "typecheck": "tsc -p apps/api && tsc -p apps/ui && tsc -p apps/ui/client && tsc -p apps/upload && tsc -p local && tsc -p test && tsc -p test/browser",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run knip && npm test",
+    "check": "npm run check:names && npm run typecheck && npm run lint && npm run format:check && npm run knip && npm test",
     "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js shared apps local test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

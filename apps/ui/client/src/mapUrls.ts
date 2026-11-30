@@ -23,7 +23,7 @@ const APPLE_MODE: Record<MapTravelMode, string> = {
   bicycling: "cycling",
 };
 
-// Embed API の directions では、行き方の手段の引数名は travelmode ではなく mode。
+// Embed API の directions では、引数名は travelmode ではなく mode。
 export function embedSrc(
   p: MapPart,
   key: string | null | undefined,

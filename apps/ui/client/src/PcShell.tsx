@@ -11,7 +11,7 @@ import type { ScreenPayload } from "./api";
 import type { Row, Tab } from "./rows";
 import { ScreenHead } from "./ScreenHead";
 import { Sidebar } from "./Sidebar";
-import { useSidebar } from "./sidebar";
+import { useSidebar } from "./sidebarState";
 import { useSideBySide } from "./wide";
 import { appLinkOf } from "./sessionOrigin";
 import { useText } from "./text";

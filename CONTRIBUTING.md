@@ -12,12 +12,18 @@ npm run check
 `npm run check` は、次を順に実行し、落ちたところで止まる。
 
 ```bash
+npm run check:names
 npm run typecheck
 npm run lint
 npm run format:check
 npm run knip
 npm test
 ```
+
+`check:names` は、同じディレクトリに、拡張子と大文字小文字を除くと同じ名前になるファイルの組（`Map.tsx` と `map.ts` など）が無いことを確かめる。
+Vite は、拡張子なしの import を `.ts`、`.tsx` の順に試す。
+大文字小文字を区別しないファイルシステム（macOS の既定など）では、`./Map` が `map.ts` に当たり、`npm run build:ui` が落ちる。
+`.tsx` の部品は PascalCase、それ以外の `.ts` は camelCase の、中身の分かる別の名前にする。
 
 直している間は、lint と test を、変えた所に絞って実行してよい。
 lint は、変えたファイルをまとめて1回で渡す（`npx eslint <ファイル> <ファイル> ...`）。

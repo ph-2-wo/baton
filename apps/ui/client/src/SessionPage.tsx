@@ -4,7 +4,7 @@ import type { ScreenScope } from "../../../../shared/model/responses";
 import { LoadError, Loading, Screen } from "./Screen";
 import { useScreen } from "./queries";
 import { decisionRows, laneOpenCount, requestRows, urlScope } from "./rows";
-import { SidebarContext, useSidebarState } from "./sidebar";
+import { SidebarContext, useSidebarState } from "./sidebarState";
 
 export function SessionPage() {
   const { sessionId = "" } = useParams();

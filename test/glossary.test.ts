@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../apps/ui/client/src/Markdown";
-import { groupTerms, planTerms } from "../apps/ui/client/src/glossary";
+import { groupTerms, planTerms } from "../apps/ui/client/src/termPlan";
 
 const html = (source: string, marks?: readonly string[]) =>
   renderToStaticMarkup(createElement(Markdown, { source, marks }));

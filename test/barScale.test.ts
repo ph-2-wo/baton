@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TICKS, barScale } from "../apps/ui/client/src/quantity";
+import { MAX_TICKS, barScale } from "../apps/ui/client/src/barScale";
 
 describe("barScale", () => {
   it("puts the right end at the first tick at or above the largest value, with ticks of 1, 2 or 5 times a power of ten", () => {

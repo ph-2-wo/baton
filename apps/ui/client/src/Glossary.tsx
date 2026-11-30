@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ScreenTerm } from "../../../../shared/model/requests";
-import { planTerms } from "./glossary";
+import { planTerms } from "./termPlan";
 
 export interface GlossaryValue {
   terms: ReadonlyMap<string, readonly ScreenTerm[]>;

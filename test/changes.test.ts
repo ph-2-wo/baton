@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Part } from "../shared/model/card";
 import { TEXT_DIFF_LIMITS } from "../shared/text-diff";
 import { decodeOld, markChanges } from "../apps/ui/client/src/changes";
-import { parseBody, type MdNode } from "../apps/ui/client/src/glossary";
+import { parseBody, type MdNode } from "../apps/ui/client/src/termPlan";
 import { compareParts } from "../apps/ui/client/src/partChanges";
 import { Markdown } from "../apps/ui/client/src/Markdown";
 
