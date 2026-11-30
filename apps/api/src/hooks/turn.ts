@@ -17,6 +17,7 @@ const schema = strict(
     cwd: z.string({ error: "cwd must be a string" }).optional(),
     agent: text("agent must be a non-empty string").optional(),
     place: text("place must be a non-empty string").optional(),
+    session_id: text("session_id must be a non-empty string").optional(),
   },
   NOT_OBJECT,
 );
@@ -25,8 +26,8 @@ export async function userPromptSubmit(
   ctx: ToolContext,
   input: unknown,
 ): Promise<CallToolResult> {
-  const { cwd, agent, place } = parsed(schema, input);
-  const sessionId = mySession(ctx);
+  const { cwd, agent, place, session_id } = parsed(schema, input);
+  const sessionId = mySession(ctx, session_id);
   const ts = ctx.now();
   const req = parsed(turnRequestSchema, {
     workspace: workspaceOf(cwd),

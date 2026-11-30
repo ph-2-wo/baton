@@ -372,3 +372,33 @@ describe("request_create and deferral_create", () => {
     );
   });
 });
+
+describe("the session from params._meta", () => {
+  const CODEX = "019f-codex-session";
+
+  it("registers an action in the session named by the Codex CLI turn metadata when there is no header", async () => {
+    const { rpc, t } = client(setup(), null);
+    await t.agent.turn({ workspace: "o/r" }, CODEX);
+    const r = await rpc(
+      "tools/call",
+      {
+        name: "action_create",
+        arguments: action("a"),
+        _meta: { "x-codex-turn-metadata": { session_id: CODEX } },
+      },
+      allow,
+      null,
+    );
+    expect(r.body.result?.isError).toBeFalsy();
+    expect(t.raw.prepare("SELECT session_id FROM items").all()).toEqual([
+      { session_id: CODEX },
+    ]);
+  });
+
+  it("names the other ways to send the session when nothing names it", async () => {
+    const { call } = client(setup(), null);
+    const r = await call("item_list", {});
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("params._meta");
+  });
+});

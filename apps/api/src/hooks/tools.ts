@@ -19,6 +19,9 @@ const NOT_FOR_AGENT =
 const RESULT =
   "The result is the hook's JSON output as text; {} when there is nothing to add.";
 
+const SESSION_ID =
+  "The session_id field of the hook input. Used as the session when given; without it the x-next-action-session-id header, or the client's params._meta, names the session. Needed for an agent that cannot send the header, such as Codex CLI.";
+
 const USER_PROMPT_SUBMIT: Tool = {
   name: "user_prompt_submit",
   description: lines(
@@ -32,11 +35,12 @@ const USER_PROMPT_SUBMIT: Tool = {
         "The cwd field of the hook input. Its last part names the workspace of the session; without a usable value the workspace is unknown.",
       ),
       agent: string(
-        "The name of the agent harness that runs the session, for example claude-code. The hook definition sets it as a literal. Kept from the first turn that has it.",
+        "The name of the agent harness that runs the session, for example claude-code or codex. The hook definition sets it as a literal. Kept from the first turn that has it.",
       ),
       place: string(
         "Where the session runs, for example cloud. The hook definition sets it as a literal. Kept from the first turn that has it.",
       ),
+      session_id: string(SESSION_ID),
     },
     [],
   ),
@@ -64,6 +68,10 @@ const STOP: Tool = {
       stop_hook_active: flagInput(
         "The stop_hook_active field of the hook input. Unless it is false, the prompt to continue is not returned.",
       ),
+      agent: string(
+        "The name of the agent harness that runs the session, for example codex. The hook definition sets it as a literal. With codex the prompt to continue and the screen's reply are returned as a block decision with a reason; with any other value, or without it, as additionalContext.",
+      ),
+      session_id: string(SESSION_ID),
     },
     ["stop_hook_active"],
   ),
