@@ -25,7 +25,7 @@ export type InputSchema = Tool["inputSchema"];
 
 export const USER_LANGUAGE = "Write it in the language the user writes in.";
 
-export const NOTATION_FULL = [
+const NOTATION_FULL = [
   "Notation, which works only in this body, on_ok, on_ng and a glossary body (titles, labels and questions are shown as written):",
   `:tone[text]{name} marks text the user should look at. name is one of ${TONES.join(", ")} (problem: a problem; key: look here; ok: confirmed; unknown: not confirmed, a guess). Write the text inside [] and exactly one name inside {}. Use it sparingly.`,
   `:icon{name=clock} places an icon alone (no []). Names: ${ICONS.join(", ")}. The first four are the tone marks; to mean that, use :tone instead. Do not use icons as decoration.`,
