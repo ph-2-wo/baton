@@ -51,12 +51,17 @@ export async function stop(
   const { stop_hook_active, agent, session_id } = parsed(schema, input);
   const sessionId = mySession(ctx, session_id);
   const replies = inboxContext(await readInboxAtStop(ctx.env.DB, sessionId));
-  if (replies !== undefined) {
-    return stopOutput(agent, replies);
-  }
-  if (isTrue(stop_hook_active)) {
-    return NOTHING;
-  }
+  const prompt = isTrue(stop_hook_active)
+    ? undefined
+    : await nudgeIfNothingPending(ctx, sessionId);
+  const parts = [replies, prompt].filter((p) => p !== undefined);
+  return parts.length === 0 ? NOTHING : stopOutput(agent, parts.join("\n"));
+}
+
+async function nudgeIfNothingPending(
+  ctx: ToolContext,
+  sessionId: string,
+): Promise<string | undefined> {
   const { actions, requests, deferrals } = await readPending(
     ctx.env.DB,
     sessionId,
@@ -64,7 +69,7 @@ export async function stop(
     ctx.env.UI_URL,
   );
   if (actions.length > 0 || requests.some((q) => !isReport(q))) {
-    return NOTHING;
+    return undefined;
   }
-  return stopOutput(agent, nudge(requests.filter(isReport), deferrals.length));
+  return nudge(requests.filter(isReport), deferrals.length);
 }
