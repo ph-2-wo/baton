@@ -15,13 +15,24 @@ import {
   QUANTITY_VIEWS,
   TEXT_LIMITS,
 } from "../../../../shared/model/limits";
+import { ICONS } from "../../../../shared/notation";
 import { TONES } from "../../../../shared/tone";
+import { ITEMS_DIFF } from "./examples";
 
 export type Json = Record<string, unknown>;
 
 export type InputSchema = Tool["inputSchema"];
 
 export const USER_LANGUAGE = "Write it in the language the user writes in.";
+
+const NOTATION_FULL = [
+  "Notation, which works only in this body, on_ok, on_ng and a glossary body (titles, labels and questions are shown as written):",
+  `:tone[text]{name} marks text the user should look at. name is one of ${TONES.join(", ")} (problem: a problem; key: look here; ok: confirmed; unknown: not confirmed, a guess). Write the text inside [] and exactly one name inside {}. Use it sparingly.`,
+  `:icon{name=clock} places an icon alone (no []). Names: ${ICONS.join(", ")}. The first four are the tone marks; to mean that, use :tone instead. Do not use icons as decoration.`,
+  "Any other :word (10:30, key:value) is plain text. To show the notation itself, escape the colon (\\:tone) or put it in code. In JSON write \\\\:tone. A malformed notation is refused with the correct form.",
+].join(" ");
+
+export const NOTATION_SHORT = `May use :tone[text]{name} (name: ${TONES.join(", ")}) and :icon{name=...}, as in a text part's body.`;
 
 export function object(
   properties: Record<string, object>,
@@ -101,7 +112,7 @@ const PARTS: Json[] = [
     {
       part: literal("text"),
       body: string(
-        `Markdown, at most ${TEXT_LIMITS.max} characters (a warning above ${TEXT_LIMITS.warn}). Notation :tone[...]{...} and :icon{...} is allowed. ${USER_LANGUAGE}`,
+        `Markdown, at most ${TEXT_LIMITS.max} characters (a warning above ${TEXT_LIMITS.warn}). ${NOTATION_FULL} Put a blank line where the topic changes (a single line break adds no space between topics). To name a topic, write its name in bold, a line break, then the text. ${USER_LANGUAGE}`,
         { maxLength: TEXT_LIMITS.max },
       ),
     },
@@ -111,10 +122,10 @@ const PARTS: Json[] = [
     {
       part: literal("diff"),
       file: line(
-        "File or interface name shown above the diff, written as is (no notation).",
+        "File or interface name shown above the diff, written as is (no notation). Put each file or interface in one diff part.",
       ),
       diff: string(
-        `Diff text, at most ${DIFF_LIMITS.lines} lines. Every line starts with one character: a space for an unchanged line, + for an added line, - for a removed line. No @@ lines and no ---/+++ headers.`,
+        `Diff text, at most ${DIFF_LIMITS.lines} lines. Show the whole of what changes. Every line starts with one character: a space for an unchanged line, + for an added line, - for a removed line. No @@ lines and no ---/+++ headers. Put a changed line directly under the line it replaces, one pair at a time, never all - lines and then all + lines (e.g. ${JSON.stringify(ITEMS_DIFF)}). A line that moves elsewhere: end its - line with the place it leaves, for example " (from src/a.ts)", and put the + line for its new place directly under it.`,
       ),
     },
     ["part", "file", "diff"],
@@ -123,7 +134,7 @@ const PARTS: Json[] = [
     {
       part: literal("mermaid"),
       body: string(
-        `Mermaid code, drawn as a diagram on the screen. Use flowchart TD (the screen is tall). Node text is shown to the user. ${USER_LANGUAGE}`,
+        `Mermaid code, drawn as a diagram on the screen. Use flowchart TD (the screen is tall). Node text is shown to the user. Mark a node the user should look at as A[...]:::problem and never write classDef. ${USER_LANGUAGE}`,
       ),
     },
     ["part", "body"],
@@ -136,7 +147,7 @@ const PARTS: Json[] = [
         minItems: 1,
         maxItems: IMAGE_LIMITS.perPart,
         items: imageRef,
-        description: `1 to ${IMAGE_LIMITS.perPart} images.`,
+        description: `1 to ${IMAGE_LIMITS.perPart} images. Do not put secrets or personal data in an image.`,
       },
     },
     ["part", "images"],
@@ -218,7 +229,7 @@ export const card = (max: number): Json => ({
         type: "array",
         minItems: 1,
         items: { oneOf: PARTS },
-        description: `Parts shown in order. One of: ${CARD_PARTS.join(", ")}. One topic per card.`,
+        description: `Parts shown in order. One of: ${CARD_PARTS.join(", ")}. Parts have no title; put it on the card. A diagram or numbers complement the text and do not replace it.`,
       },
     },
     ["key", "parts"],

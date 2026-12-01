@@ -14,6 +14,10 @@ import {
   TITLE_MAX_LENGTH,
 } from "../shared/model/limits";
 import {
+  ACTION_CREATE_EXAMPLE,
+  REQUEST_CREATE_EXAMPLE,
+} from "../apps/api/src/mcp/examples";
+import {
   ACTION,
   REQUEST,
   oneCard,
@@ -445,7 +449,13 @@ const requestPartCases: Case[] = actionCases.flatMap((c) => {
       ];
 });
 
+const exampleCases: Case[] = [
+  valid(AC, "the example in the description", ACTION_CREATE_EXAMPLE),
+  valid(RC, "the example in the description", REQUEST_CREATE_EXAMPLE),
+];
+
 export const SCHEMA_AND_VALIDATOR: Case[] = [
+  ...exampleCases,
   ...actionCases,
   ...requestCases,
   ...requestPartCases,

@@ -3,34 +3,18 @@
 // エージェントが読む文なので英語で書く。
 // 上限の数値は shared/model/limits.ts の定数から入れ、description の文に数値を書き写さない。
 import {
-  ACTION_CARD_LIMITS,
-  CARD_HEIGHT,
-  CARD_LIMITS,
   IMAGE_LIMITS,
   IMAGE_TYPES,
   PENDING_LIMITS,
   STALE_TURNS,
   TERM_LOOKUP_LIMITS,
 } from "../../../../shared/model/limits";
-import { ICONS } from "../../../../shared/notation";
-import { TONES } from "../../../../shared/tone";
+import { ACTION_CREATE_EXAMPLE, REQUEST_CREATE_EXAMPLE } from "./examples";
 
 const lines = (...rows: string[]) => rows.join("\n");
 
-const NOTATION = lines(
-  "Notation in a text part's body, on_ok, on_ng and a glossary body (not in titles, labels or questions, which are shown as written):",
-  `- :tone[text]{name} marks text the user should look at. name is one of ${TONES.join(", ")} (problem: a problem; key: look here; ok: confirmed; unknown: not confirmed, a guess). Write the text inside [] and exactly one name inside {}. Use it sparingly. In a mermaid part, mark a node as A[...]:::problem and never write classDef.`,
-  `- :icon{name=clock} places an icon alone (no []). Names: ${ICONS.join(", ")}. The first four are the tone marks; to mean that, use :tone instead. Do not use icons as decoration.`,
-  "- Any other :word (10:30, key:value) is plain text. To show the notation itself, escape the colon (\\:tone) or put it in code. In JSON write \\\\:tone. A malformed notation is refused with the correct form.",
-);
-
-const CARD_RULES = lines(
-  "Cards:",
-  "- A card is {key, title?, parts[]}. One topic per card. The first card gives the premise (what this is about and how things stand now) and then what the problem is.",
-  "- Parts: text (Markdown body), diff (file and diff), mermaid (diagram), image (images with an image_id from image_upload_create, or a source_url), quantity (bars), map (place or directions). Parts have no title; put it on the card.",
-  "- A diagram or numbers complement the text and do not replace it. Do not put secrets or personal data in an image.",
-  `- Diff: show the whole of what changes with + and - lines, and put each file or interface in one diff part. Put a changed line directly below the removed line, one by one. At most ${CARD_LIMITS.count} cards (actions: ${ACTION_CARD_LIMITS.max}) and a card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
-);
+const example = (value: object) =>
+  `Example. The values only show the shape; write every value shown to the user in the language the user writes in.\n${JSON.stringify(value)}`;
 
 const REPLACE_RULES = lines(
   "Re-submitting (replaces):",
@@ -59,26 +43,17 @@ export const ITEM_GET_DESCRIPTION = lines(
 
 export const ACTION_CREATE_DESCRIPTION = lines(
   "Register one action: something you will do that needs the user's approval, shown on the user's screen as cards with buttons. It also re-submits an action (replaces) and brings a deferral back (resumes). Register everything you can submit now in one turn.",
-  "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. The cards carry the reasons and the evidence for the decision. Every text value is shown to the user, so write it in the language the user writes in.",
+  "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. Every text value is shown to the user, so write it in the language the user writes in. How to write each value is in its property description.",
   `- A new action needs choices (2 to 4 buttons) and at least one card. At most ${PENDING_LIMITS.max} actions can be pending in a session. After ${STALE_TURNS} turns without a decision the hook reminds you.`,
-  "- Usual choices: ok (approved), a send-back choice (kind withdrawn, reason sent_back), a no choice (kind withdrawn, reason rejected). Mark at most one recommended.",
-  "- ok_forecast is how likely the user answers ok; need_forecast is how likely it is that asking is needed at all. Use low need only when the answer is obvious without asking.",
-  "- terms adds glossary entries in the same write for words the user may not know; call term_list with those words first.",
-  NOTATION,
-  CARD_RULES,
+  example(ACTION_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
 );
 
 export const REQUEST_CREATE_DESCRIPTION = lines(
   "Register one request: something the user does outside the conversation (type work), or findings and finished work for the user to read and confirm (type report). Use an action instead when you do the work and the user only approves.",
-  "Cards give the steps (including the branch points on the screen they will see, the URL to open, why it is needed and the evidence) and what to send back. A reply comes back as a comment on the request.",
-  "- A report needs choices every time; the usual pair is a completed choice (understood) and a withdrawn choice with reason sent_back (unclear). If the user sends a report back as unclear, rewrite it and re-submit with replaces.",
-  "- A work request may omit choices; then the screen shows a done button. With choices, the pressed choice is the decision as is. A choice has kind completed (default) or withdrawn (with reason).",
-  "- Never ask the user for a secret in a comment; say where to put it.",
-  "- cards may be omitted when there is none. Everything else about cards, notation, terms and replaces is the same as action_create.",
-  NOTATION,
-  CARD_RULES,
+  "A reply comes back as a comment on the request. Never ask the user for a secret in a comment; say where to put it.",
+  example(REQUEST_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
 );
