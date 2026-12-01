@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { handleApi } from "../apps/api/src/api";
+import {
+  ACTION_CREATE_EXAMPLE,
+  ITEMS_DIFF,
+  REQUEST_CREATE_EXAMPLE,
+} from "../apps/api/src/mcp/examples";
 import { action, allow, refuse, setup } from "./helpers";
 import { ME, card, client } from "./mcp-client";
 
@@ -35,6 +40,15 @@ describe("POST /mcp: the tool list", () => {
     expect(
       (await tools())
         .filter((t) => t.description.length > 16_384)
+        .map((t) => t.name),
+    ).toEqual([]);
+  });
+
+  it("keeps every description within the 4,096 characters Claude Code passes to the model from the start", async () => {
+    const { tools } = client();
+    expect(
+      (await tools())
+        .filter((t) => t.description.length > 4096)
         .map((t) => t.name),
     ).toEqual([]);
   });
@@ -400,5 +414,46 @@ describe("the session from params._meta", () => {
     const r = await call("item_list", {});
     expect(r.isError).toBe(true);
     expect(r.text).toContain("params._meta");
+  });
+});
+
+describe("POST /mcp: examples in the tool list", () => {
+  it("puts the input example in the description of action_create and request_create", async () => {
+    const { tools } = client();
+    const list = await tools();
+    const description = (name: string) =>
+      list.find((t) => t.name === name)?.description ?? "";
+    expect(description("action_create")).toContain(
+      JSON.stringify(ACTION_CREATE_EXAMPLE),
+    );
+    expect(description("request_create")).toContain(
+      JSON.stringify(REQUEST_CREATE_EXAMPLE),
+    );
+  });
+
+  it("gives the diff property an example of changed lines placed one pair at a time", async () => {
+    const { tools } = client();
+    const diff = JSON.stringify(
+      (await tools()).find((t) => t.name === "action_create")?.inputSchema,
+    );
+    // 入力のスキーマを JSON にした文字列の中では、description の中の JSON の文字列が、もう一度エスケープされる。
+    expect(diff).toContain(
+      JSON.stringify(JSON.stringify(ITEMS_DIFF)).slice(1, -1),
+    );
+  });
+
+  it("keeps the notation and mermaid rules in the properties they apply to, not in the tool description", async () => {
+    const { tools } = client();
+    const list = await tools();
+    const created = list.find((t) => t.name === "action_create");
+    const schema = JSON.stringify(created?.inputSchema);
+    expect(created?.description).not.toContain(":tone");
+    expect(created?.description).not.toContain("classDef");
+    expect(schema).toContain("classDef");
+    for (const prop of ["on_ok", "on_ng"]) {
+      expect(created?.inputSchema.properties[prop]?.description).toContain(
+        ":tone[text]{name}",
+      );
+    }
   });
 });

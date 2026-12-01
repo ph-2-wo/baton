@@ -4,7 +4,14 @@ import {
   REASONS,
   TERM_LIMITS,
 } from "../../../../shared/model/limits";
-import { USER_LANGUAGE, line, object, string, type Json } from "./schema-parts";
+import {
+  NOTATION_SHORT,
+  USER_LANGUAGE,
+  line,
+  object,
+  string,
+  type Json,
+} from "./schema-parts";
 
 export const REPLACES_DESCRIPTION =
   "Set only when re-submitting. The old item is withdrawn and the new one registered together. Allowed when the old item is pending, or when the user pressed a withdrawn choice on the screen. Send only the cards that changed (with their key); cards you do not send are carried over from the previous version.";
@@ -41,7 +48,7 @@ export const order = {
 export const terms = {
   type: "array",
   maxItems: TERM_LIMITS.perRegistration,
-  description: `Glossary entries to add in the same write, at most ${TERM_LIMITS.perRegistration}. The same word cannot appear twice. If the registration is refused, nothing is added.`,
+  description: `Glossary entries to add in the same write, for words the user may not know; call term_list with those words first. At most ${TERM_LIMITS.perRegistration}. The same word cannot appear twice. If the registration is refused, nothing is added.`,
   items: object(
     {
       term: line(
@@ -49,7 +56,7 @@ export const terms = {
         { maxLength: TERM_LIMITS.termMax },
       ),
       body: string(
-        `Short explanation, at most ${TERM_LIMITS.bodyMax} characters. ${USER_LANGUAGE}`,
+        `Short explanation, at most ${TERM_LIMITS.bodyMax} characters. ${NOTATION_SHORT} ${USER_LANGUAGE}`,
         { minLength: 1, maxLength: TERM_LIMITS.bodyMax },
       ),
     },

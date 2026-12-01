@@ -3,6 +3,7 @@
 // 上限と列挙は、検証するスキーマと同じ shared/model/limits.ts の定数から作る。
 import {
   ACTION_CARD_LIMITS,
+  CARD_HEIGHT,
   CARD_LIMITS,
   CHOICE_LIMITS,
   IMAGE_LIMITS,
@@ -21,7 +22,14 @@ import {
   replaces,
   terms,
 } from "./schema-item";
-import { USER_LANGUAGE, card, line, object, string } from "./schema-parts";
+import {
+  NOTATION_SHORT,
+  USER_LANGUAGE,
+  card,
+  line,
+  object,
+  string,
+} from "./schema-parts";
 
 const TITLE = line(
   `What will be done (or what is asked), at most ${TITLE_MAX_LENGTH} characters. ${USER_LANGUAGE}`,
@@ -43,7 +51,7 @@ const SESSIONS = {
   minItems: 1,
   maxItems: 8,
   description:
-    "Read these sessions instead of the current one. Give the full id (a truncated id cannot be resolved). With several ids, each result gets a heading in the order given.",
+    "Read these sessions instead of the current one. Give the full id (a truncated id cannot be resolved). With several ids, each result gets a heading in the order given. An id from mcp__claude-code-remote__list_sessions starts with session_; replace that prefix with cse_.",
 };
 
 export const ITEM_LIST_INPUT = object({
@@ -73,23 +81,23 @@ export const ACTION_CREATE_INPUT = object(
     choices: choices(
       ["approved", "withdrawn"],
       ["key", "label", "kind"],
-      `Buttons on the screen, ${CHOICE_LIMITS.min} to ${CHOICE_LIMITS.max}. Required for a new action. On a re-submission, omit to carry over the previous ones. The pressed choice is recorded as the decision as is.`,
+      `Buttons on the screen, ${CHOICE_LIMITS.min} to ${CHOICE_LIMITS.max}. Required for a new action. On a re-submission, omit to carry over the previous ones. The pressed choice is recorded as the decision as is. Usual choices: ok (kind approved), a send-back choice (kind withdrawn, reason sent_back), a no choice (kind withdrawn, reason rejected). Mark at most one recommended.`,
     ),
     cards: {
       ...card(ACTION_CARD_LIMITS.max),
-      description: `Cards that give what the user needs to decide. At least one for a new action (at most ${ACTION_CARD_LIMITS.max}, a warning above ${ACTION_CARD_LIMITS.warn}). On a re-submission, only the changed cards.`,
+      description: `Cards that give the reasons and the evidence for the decision. At least one for a new action (at most ${ACTION_CARD_LIMITS.max}, a warning above ${ACTION_CARD_LIMITS.warn}). On a re-submission, only the changed cards. One topic per card. The first card gives the premise (what this is about and how things stand now) and then what the problem is. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
     },
     order,
     ok_forecast: FORECAST("How likely the user is to answer ok."),
     need_forecast: FORECAST(
-      "How likely it is that asking the user is needed at all.",
+      "How likely it is that asking the user is needed at all. Use low only when the answer is obvious without asking.",
     ),
     on_ok: string(
-      `The skill or procedure to use when the answer is ok. May use :tone and :icon notation. ${USER_LANGUAGE}`,
+      `The skill or procedure to use when the answer is ok. ${NOTATION_SHORT} ${USER_LANGUAGE}`,
       { minLength: 1 },
     ),
     on_ng: string(
-      `The skill or procedure to use when the answer is ng. May use :tone and :icon notation. ${USER_LANGUAGE}`,
+      `The skill or procedure to use when the answer is ng. ${NOTATION_SHORT} ${USER_LANGUAGE}`,
       { minLength: 1 },
     ),
     replaces: { ...replaces, description: REPLACES_DESCRIPTION },
@@ -110,20 +118,20 @@ export const REQUEST_CREATE_INPUT = object(
     type: {
       enum: ["work", "report"],
       description:
-        "work (default): the user does something outside the conversation. report: the user reads and confirms findings or finished work. On a re-submission, omit to keep the previous type.",
+        "work (default): the user does something outside the conversation. report: the user reads and confirms findings or finished work; if the user sends it back as unclear, rewrite it and re-submit with replaces. On a re-submission, omit to keep the previous type.",
     },
     question: QUESTION,
     choices: {
       ...choices(
         ["completed", "withdrawn"],
         ["key", "label"],
-        `Buttons on the screen, ${CHOICE_LIMITS.min} to ${CHOICE_LIMITS.max}. Required for a report. Omit for a work request without choices. Send null on a re-submission of a work request to remove them. On a re-submission, omit to carry over the previous ones.`,
+        `Buttons on the screen, ${CHOICE_LIMITS.min} to ${CHOICE_LIMITS.max}. Required for a report; the usual pair is a completed choice (understood) and a withdrawn choice with reason sent_back (unclear). Omit for a work request: the screen then shows a done button. With choices, the pressed choice is the decision as is. A choice has kind completed (default) or withdrawn (with reason). Send null on a re-submission of a work request to remove them. On a re-submission, omit to carry over the previous ones.`,
       ),
       type: ["array", "null"],
     },
     cards: {
       ...card(CARD_LIMITS.count),
-      description: `Cards (at most ${CARD_LIMITS.count}). May be omitted when there is none. On a re-submission, only the changed cards.`,
+      description: `Cards (at most ${CARD_LIMITS.count}). May be omitted when there is none. On a re-submission, only the changed cards. For a work request, give the steps (including the branch points on the screen the user will see, the URL to open, why it is needed and the evidence) and what to send back. A reply comes back as a comment on the request. One topic per card. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
     },
     order,
     replaces: { ...replaces, description: REPLACES_DESCRIPTION },
@@ -183,7 +191,7 @@ export const TERM_LIST_INPUT = object(
       ),
       minItems: 1,
       maxItems: TERM_LIMITS.perRegistration,
-      description: `The words to look up, 1 to ${TERM_LIMITS.perRegistration}. For each word, every explanation of the same word is returned, and up to ${TERM_LOOKUP_LIMITS.relatedPerWord} of words that contain it or that it contains; the rest are counted. Case is ignored.`,
+      description: `The words to look up, 1 to ${TERM_LIMITS.perRegistration}. For each word, every explanation of the same word is returned, and up to ${TERM_LOOKUP_LIMITS.relatedPerWord} of words that contain it or that it contains; the rest are counted. Case is ignored. Also list other spellings you can think of: a rephrasing that shares no characters with the word is not matched.`,
     },
   },
   ["terms"],
@@ -207,7 +215,7 @@ export const TERM_WRITE_INPUT = object(
         "edit, delete, restore: the id of the explanation (see term_list).",
     },
     body: string(
-      `add, edit: the explanation, at most ${TERM_LIMITS.bodyMax} characters. Notation :tone and :icon is allowed. ${USER_LANGUAGE}`,
+      `add, edit: the explanation, at most ${TERM_LIMITS.bodyMax} characters. ${NOTATION_SHORT} ${USER_LANGUAGE}`,
       { minLength: 1, maxLength: TERM_LIMITS.bodyMax },
     ),
   },
