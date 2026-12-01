@@ -60,13 +60,13 @@ const STOP: Tool = {
   description: lines(
     NOT_FOR_AGENT,
     "Returns what the user did on the screen and the agent has not received yet, and records it as received.",
-    "Without such a reply, returns a prompt to continue when no action is pending and no work is requested from the user, so that the agent submits its next step.",
+    "When no action is pending and no work is requested from the user, also returns a prompt to continue, so that the agent submits its next step. The prompt comes with such a reply every time; without one, it comes once per turn.",
     RESULT,
   ),
   inputSchema: object(
     {
       stop_hook_active: flagInput(
-        "The stop_hook_active field of the hook input. Unless it is false, the prompt to continue is not returned.",
+        "The stop_hook_active field of the hook input. It does not change the result.",
       ),
       agent: string(
         "The name of the agent harness that runs the session, for example codex. The hook definition sets it as a literal. With codex the prompt to continue and the screen's reply are returned as a block decision with a reason; with any other value, or without it, as additionalContext.",

@@ -1,15 +1,16 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { UserRequest } from "../../../../shared/model/actions";
 import { NOT_OBJECT, strict, text } from "../../../../shared/model/validation";
-import { readInboxAtStop } from "../../../../shared/store/turn";
+import { claimNudge, readInboxAtStop } from "../../../../shared/store/turn";
 import { mySession, parsed, type ToolContext } from "../mcp/args";
 import { isReport, itemNumber } from "../mcp/format";
 import { readPending } from "../turns";
-import { flag, isTrue, NOTHING, stopOutput } from "./output";
+import { flag, NOTHING, stopOutput } from "./output";
 import { inboxContext } from "./turn-text";
 
 const schema = strict(
   {
+    // 受けるだけで、判定には使わない（hook の定義が送ってくる）。
     stop_hook_active: flag(
       'stop_hook_active must be true or false, or the string "true" or "false"',
     ),
@@ -48,14 +49,12 @@ export async function stop(
   ctx: ToolContext,
   input: unknown,
 ): Promise<CallToolResult> {
-  const { stop_hook_active, agent, session_id } = parsed(schema, input);
+  const { agent, session_id } = parsed(schema, input);
   const sessionId = mySession(ctx, session_id);
+  const parts: string[] = [];
   const replies = inboxContext(await readInboxAtStop(ctx.env.DB, sessionId));
   if (replies !== undefined) {
-    return stopOutput(agent, replies);
-  }
-  if (isTrue(stop_hook_active)) {
-    return NOTHING;
+    parts.push(replies);
   }
   const { actions, requests, deferrals } = await readPending(
     ctx.env.DB,
@@ -63,8 +62,15 @@ export async function stop(
     false,
     ctx.env.UI_URL,
   );
-  if (actions.length > 0 || requests.some((q) => !isReport(q))) {
-    return NOTHING;
+  const nothingToDo = actions.length === 0 && requests.every(isReport);
+  // claimNudge は返事が無いときだけ呼ぶ。
+  // 返事と一緒の nudge で、turns.nudged_at を埋めないため。
+  if (
+    nothingToDo &&
+    (replies !== undefined ||
+      (await claimNudge(ctx.env.DB, sessionId, ctx.now())))
+  ) {
+    parts.push(nudge(requests.filter(isReport), deferrals.length));
   }
-  return stopOutput(agent, nudge(requests.filter(isReport), deferrals.length));
+  return parts.length === 0 ? NOTHING : stopOutput(agent, parts.join("\n\n"));
 }

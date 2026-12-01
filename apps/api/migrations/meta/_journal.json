@@ -8,6 +8,13 @@
       "when": 1795412875706,
       "tag": "0001_create_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796125724233,
+      "tag": "20261201114844_turns_nudged_at",
+      "breakpoints": true
     }
   ]
 }

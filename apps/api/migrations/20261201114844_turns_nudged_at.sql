@@ -1,0 +1,1 @@
+ALTER TABLE `turns` ADD `nudged_at` text;

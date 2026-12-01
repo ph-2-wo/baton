@@ -204,17 +204,40 @@ describe("user_prompt_submit: the turn and its context", () => {
 });
 
 describe("stop", () => {
-  it.each(["true", true])(
-    "returns {} when stop_hook_active is %j and nothing came from the screen",
+  it.each(["true", true, "false", false])(
+    "prompts for the next step even when stop_hook_active is %j, and returns {} at the next stop of the same turn",
     async (active) => {
       const { prompt, call } = hookClient();
       await prompt();
+      expect(await call("stop", { stop_hook_active: active })).toMatchObject({
+        json: { hookSpecificOutput: { hookEventName: "Stop" } },
+      });
       expect(await call("stop", { stop_hook_active: active })).toMatchObject({
         isError: false,
         json: {},
       });
     },
   );
+
+  it("prompts again at the stop of the next turn", async () => {
+    const { prompt, call } = hookClient();
+    await prompt();
+    await call("stop", { stop_hook_active: "false" });
+    await prompt();
+    expect(await call("stop", { stop_hook_active: "false" })).toMatchObject({
+      json: { hookSpecificOutput: { hookEventName: "Stop" } },
+    });
+  });
+
+  it("returns {} when the turn has no row, since there is no turn to count the prompt in", async () => {
+    const { t, prompt, call } = hookClient();
+    await prompt();
+    t.raw.exec("DELETE FROM turns");
+    expect(await call("stop", { stop_hook_active: "false" })).toMatchObject({
+      isError: false,
+      json: {},
+    });
+  });
 
   it("refuses a stop_hook_active that was not substituted, so the reply is not continued", async () => {
     const { prompt, call } = hookClient();
@@ -295,6 +318,31 @@ describe("stop: what the user did on the screen during the turn", () => {
     },
   );
 
+  it("hands the reply and the prompt to continue together when nothing is pending", async () => {
+    const { t, prompt, call, contextOf } = hookClient();
+    await prompt();
+    await t.register("a");
+    await t.choose(1, "ok");
+    const context = contextOf((await stop(call, false)).json) ?? "";
+    expect(context).toContain('- N1 a: "ok" (approved)');
+    expect(context).toContain("There are no pending next actions");
+    expect(context.indexOf(CHOICES)).toBeLessThan(
+      context.indexOf("There are no pending next actions"),
+    );
+  });
+
+  it("prompts once at the stop after a reply, and not at the one after that", async () => {
+    const { t, prompt, call, contextOf } = hookClient();
+    await prompt();
+    await t.register("a");
+    await t.choose(1, "ok");
+    await stop(call);
+    expect(contextOf((await stop(call)).json)).toContain(
+      "There are no pending next actions",
+    );
+    expect(await stop(call)).toMatchObject({ json: {} });
+  });
+
   it("hands only the reply, without the pending items or the prompt to continue", async () => {
     const { t, prompt, call, contextOf } = hookClient();
     await prompt();
@@ -314,7 +362,7 @@ describe("stop: what the user did on the screen during the turn", () => {
     await t.register("a");
     await t.choose(1, "ok");
     expect(contextOf((await stop(call)).json)).toContain(CHOICES);
-    expect(await stop(call)).toMatchObject({ json: {} });
+    expect(contextOf((await stop(call)).json) ?? "").not.toContain(CHOICES);
     expect(await prompt()).toMatchObject({ json: {} });
   });
 
@@ -346,12 +394,12 @@ describe("stop: what the user did on the screen during the turn", () => {
   });
 
   it("does not hand at a stop what the turn's start already handed", async () => {
-    const { t, prompt, call } = hookClient();
+    const { t, prompt, call, contextOf } = hookClient();
     await prompt();
     await t.register("a");
     await t.choose(1, "ok");
     await prompt();
-    expect(await stop(call)).toMatchObject({ json: {} });
+    expect(contextOf((await stop(call)).json) ?? "").not.toContain(CHOICES);
   });
 });
 

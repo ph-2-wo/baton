@@ -102,9 +102,22 @@ describe("stop: the output form of each agent", () => {
     },
   );
 
-  it("returns {} for codex when stop_hook_active is true and nothing came from the screen", async () => {
+  it("returns the reply and the prompt to continue in one reason for codex", async () => {
+    const r = await replied("codex");
+    const reason = (r.json as { reason: string }).reason;
+    expect(r.json).toMatchObject({ decision: "block" });
+    expect(reason).toContain('- N1 a: "ok" (approved)');
+    expect(reason).toContain("action_create");
+  });
+
+  it("prompts once for codex even when stop_hook_active is true, then returns {} in the same turn", async () => {
     const h = hookClient();
     await h.prompt();
+    const first = await h.call("stop", {
+      stop_hook_active: "true",
+      agent: "codex",
+    });
+    expect(first.json).toMatchObject({ decision: "block" });
     expect(
       await h.call("stop", { stop_hook_active: "true", agent: "codex" }),
     ).toMatchObject({ isError: false, json: {} });

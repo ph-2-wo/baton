@@ -38,6 +38,7 @@ export const turns = sqliteTable(
       .references(() => sessions.id),
     turn: integer().notNull(),
     started_at: text(),
+    nudged_at: text(),
   },
   (t) => [
     primaryKey({ columns: [t.session_id, t.turn] }),

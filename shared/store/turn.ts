@@ -1,7 +1,7 @@
 import { STALE_TURNS } from "../model/limits";
 import type { TurnRequest } from "../model/requests";
 import type { Inbox, TurnResponse } from "../model/responses";
-import { and, asc, eq, max, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, max, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import { firstRow, type Db } from "./db";
 import type { HistoryKind } from "./history";
@@ -54,6 +54,26 @@ export async function readInboxAtStop(
   const inbox = inboxReads(o, sessionId);
   const results = await runBatch(o, [...inbox, ...markRead(o, sessionId)]);
   return readInbox(db, sessionId, inbox, results);
+}
+
+// 条件つきの UPDATE 1 文なので、同じターンの Stop が並んで来ても、true を返すのは 1 つだけ。
+export async function claimNudge(
+  db: Db,
+  sessionId: string,
+  now: string,
+): Promise<boolean> {
+  const claimed = await orm(db)
+    .update(turns)
+    .set({ nudged_at: now })
+    .where(
+      and(
+        eq(turns.session_id, sessionId),
+        eq(turns.turn, currentTurn(sessionId)),
+        isNull(turns.nudged_at),
+      ),
+    )
+    .returning({ turn: turns.turn });
+  return claimed.length > 0;
 }
 
 const bumpTurn = (o: Orm, sessionId: string, req: TurnRequest, now: string) =>
