@@ -295,7 +295,7 @@ describe("stop: what the user did on the screen during the turn", () => {
     },
   );
 
-  it("hands only the reply, without the pending items or the prompt to continue", async () => {
+  it("hands the reply without the pending items, and without the prompt while an action is pending", async () => {
     const { t, prompt, call, contextOf } = hookClient();
     await prompt();
     await t.register("a");
@@ -307,6 +307,36 @@ describe("stop: what the user did on the screen during the turn", () => {
     expect(context).not.toContain("Read the contents with item_list.");
     expect(context).not.toContain("There are no pending next actions");
   });
+
+  it.each(["false", false])(
+    "hands the reply and then the prompt when nothing is pending and stop_hook_active is %j",
+    async (active) => {
+      const { t, prompt, call, contextOf } = hookClient();
+      await prompt();
+      await t.register("a");
+      await t.choose(1, "ok");
+      const r = await call("stop", { stop_hook_active: active });
+      const lines = contextOf(r.json)?.split("\n") ?? [];
+      expect(lines.slice(0, 2)).toEqual([CHOICES, '- N1 a: "ok" (approved)']);
+      expect(lines).toContain(
+        "There are no pending next actions and no work requested from the user.",
+      );
+    },
+  );
+
+  it.each(["true", true])(
+    "hands only the reply when nothing is pending and stop_hook_active is %j",
+    async (active) => {
+      const { t, prompt, call, contextOf } = hookClient();
+      await prompt();
+      await t.register("a");
+      await t.choose(1, "ok");
+      const r = await call("stop", { stop_hook_active: active });
+      const context = contextOf(r.json) ?? "";
+      expect(context).toContain('- N1 a: "ok" (approved)');
+      expect(context).not.toContain("There are no pending next actions");
+    },
+  );
 
   it("hands a reply once: not again at a later stop, nor at the next turn's start", async () => {
     const { t, prompt, call, contextOf } = hookClient();
