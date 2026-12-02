@@ -4,7 +4,7 @@ import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import { keepRow, useLiveLanes } from "./keptRows";
-import { countLeave, lastReadStart, leaveCount } from "./leaves";
+import { countLeave, lastReadStart, lastStay, leaveCount } from "./leaves";
 import {
   decisionRows,
   followRow,
@@ -60,6 +60,13 @@ function useCountHidden() {
   }, []);
 }
 
+// setQueryData だけの変化で leaveCount まで進めると、隠れているあいだに返った useChoice の応答で countLeave が打ち消される。
+const nextLeft = (
+  left: number,
+  read: { seq?: number; left?: number },
+  seq: number | undefined,
+) => (read.seq === seq ? left : Math.max(read.left ?? leaveCount(), left));
+
 // read.at は TanStack Query の dataUpdatedAt で、読み直した ScreenPayload が前と同じで lanes が変わらなくても変わる。
 // read.at を見るのは、そのときも、countLeave の後に、keepRow が残した行を外すため。
 // place.left は、読み込みが返ったときでなく始めたときの leaveCount にする。
@@ -84,7 +91,9 @@ function useFollowedPlace(
   if (place.lanes === lanes && place.readAt === read.at) {
     return [place.shown, place.at, setPlace] as const;
   }
-  const keep = (t: Tab) => t === tab && place.left === leaveCount();
+  // stayHere の後の setQueryData で place.left を進めないので、stayHere のときの leaveCount を lastStay から足す。
+  const left = Math.max(place.left, lastStay());
+  const keep = (t: Tab) => t === tab && left === leaveCount();
   const shown = {
     A: keep("A") ? keepRow(place.shown.A, lanes.A, place.at.A) : lanes.A,
     R: keep("R") ? keepRow(place.shown.R, lanes.R, place.at.R) : lanes.R,
@@ -99,7 +108,7 @@ function useFollowedPlace(
     shown,
     at,
     seq: read.seq,
-    left: read.seq === place.seq ? leaveCount() : (read.left ?? leaveCount()),
+    left: nextLeft(left, read, place.seq),
   });
   return [shown, at, setPlace] as const;
 }

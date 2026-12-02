@@ -9,6 +9,14 @@ export function countLeave() {
   count += 1;
 }
 
+let stayed = 0;
+
+export const lastStay = (): number => stayed;
+
+export function stayHere() {
+  stayed = count;
+}
+
 interface ReadStart {
   seq: number;
   left: number;

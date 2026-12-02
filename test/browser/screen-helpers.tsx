@@ -56,6 +56,10 @@ export const leavePage = () => {
   setVisibility("hidden");
 };
 
+export const showPage = () => {
+  setVisibility("visible");
+};
+
 export const returnToPage = () => {
   setVisibility("hidden");
   setVisibility("visible");
