@@ -1,12 +1,18 @@
 import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { serve, type ServerType } from "@hono/node-server";
+import {
+  serve,
+  type ServerType,
+  type WebSocketServerLike,
+} from "@hono/node-server";
 import { Hono } from "hono";
+import { WebSocketServer } from "ws";
+import type { ChangeFeed } from "../shared/changes";
 import { onError } from "../shared/http";
 import { createApi } from "../apps/api/src/api";
 import type { AppEnv as ApiAppEnv } from "../apps/api/src/bindings";
-import type { AppEnv as UiAppEnv } from "../apps/ui/src/bindings";
+import type { AppEnv as UiAppEnv, UiBindings } from "../apps/ui/src/bindings";
 import { createUi } from "../apps/ui/src/ui";
 import { handleUpload } from "../apps/upload/src/upload";
 import { applyMigrations } from "./apply-migrations";
@@ -16,6 +22,7 @@ import type { ImageBucket } from "../shared/image";
 import type { Db } from "../shared/store/db";
 import { hostOriginGuard } from "./host-origin-guard";
 import { readOrCreateKey } from "./key-file";
+import { nodeChangeFeed } from "./node-changes";
 import { HOST, type Settings } from "./settings";
 import { sqliteDb } from "./sqlite-db";
 import { uiListener } from "./ui-listener";
@@ -37,21 +44,47 @@ const noLog = () => {
 
 const origin = (port: number) => `http://${HOST}:${String(port)}`;
 
-function listen(
-  fetch: (request: Request) => Response | Promise<Response>,
-  port: number,
-): Promise<ServerType> {
+const socketServerLike = (sockets: WebSocketServer) =>
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ws の WebSocketServer の型は options.noServer を省けるので、WebSocketServerLike に合わない。
+  sockets as unknown as WebSocketServerLike;
+
+export interface Listening {
+  server: ServerType;
+  sockets: WebSocketServer | undefined;
+}
+
+// serve が渡した env のオブジェクトそのものに bindings を足すのは、local/node-changes.ts の nodeChangeFeed のため。
+export const withBindings =
+  (
+    fetch: (request: Request, env: object) => Response | Promise<Response>,
+    bindings: object,
+  ) =>
+  (request: Request, served: object) =>
+    fetch(request, Object.assign(served, bindings));
+
+export function listen({ fetch, port, sockets }: Listener): Promise<Listening> {
   return new Promise((resolve, reject) => {
-    const server = serve({ fetch, port, hostname: HOST });
+    const server = serve({
+      fetch,
+      port,
+      hostname: HOST,
+      ...(sockets === undefined
+        ? {}
+        : { websocket: { server: socketServerLike(sockets) } }),
+    });
     server.once("error", reject);
     server.once("listening", () => {
       server.off("error", reject);
-      resolve(server);
+      resolve({ server, sockets });
     });
   });
 }
 
-function close(server: ServerType): Promise<void> {
+// WebSocket を先に切るのは、upgrade した接続を closeAllConnections が切らず、切らないと server の close が終わらないため。
+export function close({ server, sockets }: Listening): Promise<void> {
+  for (const ws of sockets?.clients ?? []) {
+    ws.terminate();
+  }
   return new Promise((resolve) => {
     server.close(() => {
       resolve();
@@ -73,9 +106,11 @@ async function assertBuilt(distDir: string) {
   }
 }
 
-interface Listener {
-  fetch: (request: Request) => Response | Promise<Response>;
+export interface Listener {
+  fetch: (request: Request, env: object) => Response | Promise<Response>;
   port: number;
+  // WebSocket の接続要求を受ける listener だけが持つ。
+  sockets?: WebSocketServer;
 }
 
 interface Keys {
@@ -83,11 +118,16 @@ interface Keys {
   relay: string;
 }
 
+interface Resources {
+  db: Db;
+  media: ImageBucket;
+  changes: ChangeFeed;
+  keys: Keys;
+}
+
 function apiListener(
   settings: Settings,
-  db: Db,
-  media: ImageBucket,
-  keys: Keys,
+  { db, media, changes, keys }: Resources,
 ): Listener {
   const api = createApi({
     auth: hostOriginGuard<ApiAppEnv>({
@@ -98,6 +138,7 @@ function apiListener(
   const env = {
     DB: db,
     MEDIA: media,
+    CHANGES: changes,
     UI_URL: origin(settings.uiPort),
     IMAGE_UPLOAD_URL: origin(settings.uploadPort),
     IMAGE_UPLOAD_KEY: keys.upload,
@@ -111,30 +152,32 @@ function apiListener(
 function screenListener(
   settings: Settings,
   distDir: string,
-  db: Db,
-  media: ImageBucket,
-  keys: Keys,
+  { db, media, changes, keys }: Resources,
 ): Listener {
   const guard = { port: settings.uiPort, allowOwnOrigin: true };
   const ui = createUi({ auth: hostOriginGuard<UiAppEnv>(guard) });
-  const env = {
+  const env: UiBindings = {
     DB: db,
     MEDIA: media,
+    CHANGES: changes,
     ASSETS: fileAssets(distDir),
     IMAGE_RELAY_KEY: keys.relay,
   };
   const app = uiListener({
     distDir,
     guard: hostOriginGuard(guard),
-    ui: (request) => ui.fetch(request, env),
+    ui: withBindings((request, served) => ui.fetch(request, served), env),
   });
-  return { fetch: (request) => app.fetch(request), port: settings.uiPort };
+  return {
+    fetch: (request, served) => app.fetch(request, served),
+    port: settings.uiPort,
+    sockets: new WebSocketServer({ noServer: true }),
+  };
 }
 
 function uploadListener(
   settings: Settings,
-  media: ImageBucket,
-  keys: Keys,
+  { media, keys }: Resources,
 ): Listener {
   const app = new Hono()
     .onError(onError)
@@ -149,17 +192,23 @@ function uploadListener(
   return { fetch: (request) => app.fetch(request), port: settings.uploadPort };
 }
 
+// API と画面に同じ changes を渡すのは、API への書き込みを、画面に繋いだ WebSocket に送るため。
 function listenersOf(
   settings: Settings,
   distDir: string,
   db: Db,
   keys: Keys,
 ): Listener[] {
-  const media = fsImageBucket(join(settings.dataDir, "images"));
+  const resources: Resources = {
+    db,
+    media: fsImageBucket(join(settings.dataDir, "images")),
+    changes: nodeChangeFeed(),
+    keys,
+  };
   return [
-    apiListener(settings, db, media, keys),
-    screenListener(settings, distDir, db, media, keys),
-    uploadListener(settings, media, keys),
+    apiListener(settings, resources),
+    screenListener(settings, distDir, resources),
+    uploadListener(settings, resources),
   ];
 }
 
@@ -179,7 +228,7 @@ export async function startLocal(
   await mkdir(settings.dataDir, { recursive: true, mode: 0o700 });
 
   const raw = new DatabaseSync(join(settings.dataDir, "next-action.sqlite"));
-  const servers: ServerType[] = [];
+  const servers: Listening[] = [];
   // Running の stop は何回呼んでもよく、どの呼び出しも、listener とデータベースが閉じ終わるまで待つ。
   let stopping: Promise<void> | undefined;
   const stop = () =>
@@ -193,8 +242,8 @@ export async function startLocal(
     const applied = await applyMigrations(db, migrationsDir);
     log(applied ? "database: migrations applied" : "database: up to date");
     const keys = await readKeys(settings.dataDir);
-    for (const { fetch, port } of listenersOf(settings, distDir, db, keys)) {
-      servers.push(await listen(fetch, port));
+    for (const listener of listenersOf(settings, distDir, db, keys)) {
+      servers.push(await listen(listener));
     }
     log(`mcp: ${origin(settings.apiPort)}/mcp`);
     log(`ui: ${origin(settings.uiPort)}`);

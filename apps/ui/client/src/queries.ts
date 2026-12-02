@@ -27,6 +27,7 @@ import {
   type ItemKind,
 } from "./api";
 import { isHeld } from "./hold";
+import { keptCache } from "./keptRows";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,29 +69,49 @@ type Item = ScreenAction | ScreenRequest;
 
 type ItemUpdate = <T extends Item>(item: T) => T;
 
+function screenCache(qc: QueryClient, sessionId: string, scope: ScreenScope) {
+  const { queryKey: key } = screenQuery(sessionId, scope);
+  return {
+    readAction: (seq: number) =>
+      qc.getQueryData(key)?.actions.find((a) => a.seq === seq),
+    readRequest: (seq: number) =>
+      qc.getQueryData(key)?.requests.find((q) => q.seq === seq),
+    updateAction: (seq: number, f: (a: ScreenAction) => ScreenAction) =>
+      qc.setQueryData(key, (d) =>
+        d
+          ? { ...d, actions: d.actions.map((a) => (a.seq === seq ? f(a) : a)) }
+          : d,
+      ),
+    updateRequest: (seq: number, f: (q: ScreenRequest) => ScreenRequest) =>
+      qc.setQueryData(key, (d) =>
+        d
+          ? {
+              ...d,
+              requests: d.requests.map((q) => (q.seq === seq ? f(q) : q)),
+            }
+          : d,
+      ),
+  };
+}
+
+// screenQuery の中身に無い item は、keptCache（画面に残した行の item の表）を読み書きする。
 function useItemCache(sessionId: string, scope: ScreenScope) {
   const qc = useQueryClient();
   const { queryKey: key } = screenQuery(sessionId, scope);
+  const screen = screenCache(qc, sessionId, scope);
+  const kept = keptCache(qc, sessionId, scope);
+  const inAction = (seq: number) => (screen.readAction(seq) ? screen : kept);
+  const inRequest = (seq: number) => (screen.readRequest(seq) ? screen : kept);
   const updateAction = (seq: number, f: (a: ScreenAction) => ScreenAction) =>
-    qc.setQueryData(key, (d) =>
-      d
-        ? { ...d, actions: d.actions.map((a) => (a.seq === seq ? f(a) : a)) }
-        : d,
-    );
+    inAction(seq).updateAction(seq, f);
   const updateRequest = (seq: number, f: (q: ScreenRequest) => ScreenRequest) =>
-    qc.setQueryData(key, (d) =>
-      d
-        ? { ...d, requests: d.requests.map((q) => (q.seq === seq ? f(q) : q)) }
-        : d,
-    );
+    inRequest(seq).updateRequest(seq, f);
   const update = (ref: ItemRef, f: ItemUpdate) =>
     ref.kind === "action"
       ? updateAction(ref.seq, f)
       : updateRequest(ref.seq, f);
-  const readAction = (seq: number) =>
-    qc.getQueryData(key)?.actions.find((a) => a.seq === seq);
-  const readRequest = (seq: number) =>
-    qc.getQueryData(key)?.requests.find((q) => q.seq === seq);
+  const readAction = (seq: number) => inAction(seq).readAction(seq);
+  const readRequest = (seq: number) => inRequest(seq).readRequest(seq);
   const read = (ref: ItemRef): Item | undefined =>
     ref.kind === "action" ? readAction(ref.seq) : readRequest(ref.seq);
   // 進行中の refetch が、setQueryData で入れた値を mutation の前の screenQuery の data で上書きしないよう cancel する。

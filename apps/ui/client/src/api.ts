@@ -17,6 +17,7 @@ import type {
   ScreenScope,
 } from "../../../../shared/model/responses";
 import type { SessionSummary } from "../../../../shared/store/sessions";
+import { openSocket, type ChangeEvents } from "./changeSocket";
 
 export type ScreenPayload = ScreenData & {
   sessions: SessionSummary[];
@@ -84,15 +85,42 @@ async function call<T>(
   }
 }
 
+// GET の URL ごとに、ETag の付いた最後の 200 の本文を持つ。
+// query の data でなく本文を持つのは、304 のときに、楽観的更新で書き換えた data を返さないため。
+// Fetch の仕様は、If-None-Match を呼び出し側が付けた要求の 304 を、JavaScript にそのまま渡す。
+const lastBodies = new Map<string, { etag: string; text: string }>();
+
+const MAX_BODIES = 20;
+
+function rememberBody(url: string, body: { etag: string; text: string }) {
+  lastBodies.delete(url);
+  lastBodies.set(url, body);
+  for (const old of lastBodies.keys()) {
+    if (lastBodies.size <= MAX_BODIES) {
+      break;
+    }
+    lastBodies.delete(old);
+  }
+}
+
+// テストだけが呼ぶ関数。
+export const forgetBodies = () => {
+  lastBodies.clear();
+};
+
 async function send<T>(
   method: string,
   url: string,
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
+  const last = method === "GET" ? lastBodies.get(url) : undefined;
   const init: RequestInit = {
     method,
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(last === undefined ? {} : { "if-none-match": last.etag }),
+    },
   };
   if (signal !== undefined) {
     init.signal = signal;
@@ -100,19 +128,14 @@ async function send<T>(
   if (body !== undefined) {
     init.body = JSON.stringify(body);
   }
-  let res: Response;
-  try {
-    res = await fetch(url, init);
-  } catch (e) {
-    throw new NetworkError(e);
-  }
-  let data: unknown = {};
-  try {
-    data = await res.json();
-  } catch {
-    // body が JSON でないレスポンス（認証で拒まれたときのページなど）は、{} として読む。
-  }
-  if (!res.ok) {
+  const res = await fetched(url, init);
+  const { ok, data } = await received(res, last, (text) => {
+    const etag = res.headers.get("etag");
+    if (method === "GET" && etag !== null) {
+      rememberBody(url, { etag, text });
+    }
+  });
+  if (!ok) {
     throw new SendError(
       res.status,
       messageOf(data) ?? String(res.status),
@@ -121,6 +144,34 @@ async function send<T>(
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- レスポンスの body に T を付ける型アサーションで、形は apps/ui/src/ のルートが返すもので決まる。
   return data as T;
+}
+
+async function fetched(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    throw new NetworkError(e);
+  }
+}
+
+// 304 は、持っていた本文を、200 と同じに返す。
+// remember は、200 番台の本文だけを渡されて呼ばれる。
+async function received(
+  res: Response,
+  last: { text: string } | undefined,
+  remember: (text: string) => void,
+): Promise<{ ok: boolean; data: unknown }> {
+  const notModified = res.status === 304 && last !== undefined;
+  const text = notModified ? last.text : await res.text();
+  if (res.ok) {
+    remember(text);
+  }
+  try {
+    return { ok: res.ok || notModified, data: JSON.parse(text) };
+  } catch {
+    // body が JSON でないレスポンス（認証で拒まれたときのページなど）は、{} として読む。
+    return { ok: res.ok || notModified, data: {} };
+  }
 }
 
 // 時間切れを付けるのは、画面に戻ったときの読み直しが、走っている読み込みを待つため（TanStack Query の cancelRefetch: false）。
@@ -134,6 +185,11 @@ export const loadScreen = (sessionId: string, scope: ScreenScope) =>
     undefined,
     AbortSignal.timeout(LOAD_TIMEOUT_MS),
   );
+
+export type { ChangeEvents, ChangeSocket } from "./changeSocket";
+
+export const openChanges = (sessionId: string, on: ChangeEvents) =>
+  openSocket(`${sessionBase(sessionId)}/changes`, on);
 
 export const putChoice = (sessionId: string, seq: number, key: string | null) =>
   call<{ current: DecisionRow }>(

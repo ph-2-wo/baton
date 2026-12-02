@@ -39,6 +39,21 @@ export const shown = (kind: "action" | "request", seq: number) =>
 export const rail = () =>
   page.getByRole("slider", { name: "アクションと依頼" });
 
-// ブラウザのタブが前面に戻ったときの visibilitychange を出す関数は userEvent に無いので、dispatchEvent で出す。
-export const returnToPage = () =>
-  window.dispatchEvent(new Event("visibilitychange"));
+// ブラウザのタブが裏に回る・前面に戻る操作は userEvent に無いので、document.visibilityState を差し替えて visibilitychange を出す。
+// visibilitychange は document で起き、window へ伝わる。
+const setVisibility = (state: DocumentVisibilityState) => {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: () => state,
+  });
+  document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+};
+
+export const leavePage = () => {
+  setVisibility("hidden");
+};
+
+export const returnToPage = () => {
+  setVisibility("hidden");
+  setVisibility("visible");
+};

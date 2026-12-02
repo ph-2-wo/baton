@@ -4,9 +4,10 @@ import type { CommentTemplate } from "../model/responses";
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/sqlite-core";
 import { rowsOf, sessionExists, type Db, type Result } from "./db";
-import { orm, returnedRow, statementOf } from "./orm";
+import { orm, resultOf, runBatch, statementOf } from "./orm";
 import { notNull } from "./read-rows";
 import { commentTemplates } from "./schema";
+import { bumpVersions } from "./versions";
 
 const t = commentTemplates;
 
@@ -30,24 +31,34 @@ export async function addCommentTemplate(
        WHERE ${live} < ${COMMENT_TEMPLATE_MAX_COUNT}
        RETURNING ${column(t.id)}, ${column(t.body)}`,
   );
-  const [row] = rowsOf<CommentTemplate>(await db.query(statement));
+  const [inserted] = await db.transaction([
+    statement,
+    statementOf(bumpVersions(db, ["comment_templates"])),
+  ]);
+  const [row] = rowsOf<CommentTemplate>(inserted);
   return row
     ? { ok: true, value: row }
     : { ok: false, error: "too_many_comment_templates" };
 }
 
-const updateTemplate = (
+async function updateTemplate(
   db: Db,
   id: number,
   set: { body?: string; updated_at?: string; deleted_at?: string },
-) =>
-  returnedRow(
-    orm(db)
-      .update(t)
-      .set(set)
-      .where(and(eq(t.id, id), isNull(t.deleted_at)))
-      .returning({ updated_at: t.updated_at, deleted_at: t.deleted_at }),
-  );
+) {
+  const o = orm(db);
+  const update = o
+    .update(t)
+    .set(set)
+    .where(and(eq(t.id, id), isNull(t.deleted_at)))
+    .returning({ updated_at: t.updated_at, deleted_at: t.deleted_at });
+  const results = await runBatch(o, [
+    update,
+    bumpVersions(db, ["comment_templates"]),
+  ]);
+  const [row] = resultOf(results, update);
+  return row;
+}
 
 export async function editCommentTemplate(
   db: Db,

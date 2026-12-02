@@ -108,14 +108,6 @@ export function firstRow<T>(rows: readonly T[]): T {
   return row;
 }
 
-// present に渡すのは、必ず 1 行を返す文の行だけにする。
-export function present<T>(row: T | null): T {
-  if (row === null) {
-    throw new Error("expected a row");
-  }
-  return row;
-}
-
 export type Failure =
   | { ok: false; error: "session_not_found" }
   | { ok: false; error: "action_not_found" }

@@ -32,7 +32,8 @@ import {
   type Warning,
 } from "./registration";
 import { toChoice } from "./read-rows";
-import { insertTerms, userDeletedNotices } from "./terms";
+import { insertTerms, registeredResources, userDeletedNotices } from "./terms";
+import { bumpVersions } from "./versions";
 
 const pendingCount = (o: Orm, sessionId: string) =>
   o
@@ -167,6 +168,7 @@ async function writeAction(
       : [insertResumption(o, sessionId, req.resumes, now)]),
     ...insertTerms(db, sessionId, req.terms, now),
     ...rebuildPendingKeys(db, sessionId),
+    bumpVersions(db, registeredResources(sessionId, req.terms)),
     counted,
   ]);
   const { seq } = firstRow(resultOf(results, insert));

@@ -10,7 +10,8 @@ import type { Level } from "../../../../shared/model/limits";
 export type Forecast =
   { kind: "levels"; ok: Level; need: Level } | { kind: "report" } | null;
 
-export type Row =
+// gone は、keepRow が、読み直した並びに無い行を残したときに true。
+export type Row = (
   | {
       kind: "action";
       id: string;
@@ -43,7 +44,8 @@ export type Row =
       a: "";
       item: null;
       cards: Record<number, string>;
-    };
+    }
+) & { gone?: true };
 
 export const seqLabel = (seq: number): string => `N${seq}`;
 

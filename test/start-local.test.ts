@@ -9,6 +9,8 @@ import { readSettings, type Settings } from "../local/settings";
 import { startLocal, type Running } from "../local/start";
 import { imageKey, newImageId } from "../shared/image";
 import { importUploadKey, signUploadUrl } from "../shared/image-upload";
+import { CHANGED_MESSAGE } from "../shared/changes";
+import { wsConnection } from "./change-feed-contract";
 import { IMAGE_BYTES } from "./helpers";
 import { createTempDirectories } from "./temp-directories";
 
@@ -194,6 +196,48 @@ describe("startLocal", () => {
     expect(res.status).toBe(201);
     const bucket = fsImageBucket(join(settings.dataDir, "images"));
     expect(await bucket.has(imageKey("s1", imageId))).toBe(true);
+  });
+
+  it("sends a changed message to a screen connected on the UI port after a write on the API port", async () => {
+    const { settings, start } = await newSetup();
+    await start();
+    const ui = `127.0.0.1:${String(settings.uiPort)}`;
+    const c = await wsConnection(`ws://${ui}/sessions/s1/changes`, {
+      origin: `http://${ui}`,
+    });
+    assert(!("refused" in c), "the connection request was refused");
+    const res = await fetch(
+      `http://127.0.0.1:${String(settings.apiPort)}/hooks/mcp`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "x-next-action-session-id": "s1",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "user_prompt_submit", arguments: { cwd: "/w/r" } },
+        }),
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(await c.next()).toBe(CHANGED_MESSAGE);
+    await c.close();
+  });
+
+  it("stops while a screen is still connected on the UI port", async () => {
+    const { settings, start } = await newSetup();
+    const r = await start();
+    const ui = `127.0.0.1:${String(settings.uiPort)}`;
+    const c = await wsConnection(`ws://${ui}/sessions/s1/changes`, {
+      origin: `http://${ui}`,
+    });
+    assert(!("refused" in c), "the connection request was refused");
+    await r.stop();
+    await expect(get(settings.uiPort, "/favicon.png")).rejects.toThrow();
   });
 
   it("closes everything once when stop is called twice at the same time", async () => {

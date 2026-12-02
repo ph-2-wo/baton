@@ -4,6 +4,7 @@ import {
   deleteComment,
   deleteCommentTemplate,
   deleteTermBody,
+  forgetBodies,
   loadCardHistory,
   loadScreen,
   NetworkError,
@@ -40,8 +41,10 @@ beforeEach(() => {
   });
 });
 
+// テストごとに表を作り直し、data_versions の番号も 1 から振り直すので、前のテストの ETag と本文を忘れる。
 afterEach(() => {
   vi.unstubAllGlobals();
+  forgetBodies();
 });
 
 async function seedAction() {
@@ -84,6 +87,23 @@ describe("gateway: 一覧", () => {
     expect((await loadScreen(S, "all")).actions.map((a) => a.seq)).toEqual([
       1, 2,
     ]);
+  });
+
+  it("loadScreen は、変わっていなければ 304 を受けて前と同じ中身を返し、変わったら新しい中身を返す", async () => {
+    await seedAction();
+    const statuses: number[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      const res = await real(input, init);
+      statuses.push(res.status);
+      return res;
+    });
+    const first = await loadScreen(S, "open");
+    expect(await loadScreen(S, "open")).toEqual(first);
+    await t.register("二つめ");
+    const changed = await loadScreen(S, "open");
+    expect(changed.actions.map((a) => a.seq)).toEqual([1, 2]);
+    expect(statuses).toEqual([200, 304, 200]);
   });
 
   it("loadScreen は、無いセッションを読むと、SendError で状態コードと画面の口の文言が分かる", async () => {

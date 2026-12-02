@@ -11,10 +11,11 @@ import {
 } from "./db";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { HISTORY, itemExists, type HistoryKind } from "./history";
-import { orm, returnedRow, statementOf, type RowOf } from "./orm";
+import { orm, resultOf, runBatch, statementOf, type RowOf } from "./orm";
 import { notNull } from "./read-rows";
 import { itemCards, itemComments } from "./schema";
 import { itemIdOf, nextCommentId } from "./subqueries";
+import { bumpVersions } from "./versions";
 
 export type CommentTarget = "action" | "request";
 
@@ -80,11 +81,15 @@ async function insertComment(
 ): Promise<Result<Comment>> {
   const query = commentInsert(db, sessionId, target, seq, req, now);
   // Db に直に渡すのは、失敗を drizzle-orm の DrizzleQueryError に包ませず、isPkConflict に届けるため。
-  const insert = statementOf(query);
+  const statements = [
+    statementOf(query),
+    statementOf(bumpVersions(db, [{ session: sessionId }])),
+  ];
   for (let attempt = 0; ; attempt++) {
     try {
+      const [inserted] = await db.transaction(statements);
       const { comment_id, ...rest } = firstRow(
-        rowsOf<RowOf<typeof query>>(await db.query(insert)),
+        rowsOf<RowOf<typeof query>>(inserted),
       );
       return { ok: true, value: { comment_id, seq, ...rest } };
     } catch (e) {
@@ -115,28 +120,34 @@ async function isCardOf(
 }
 
 // updateComment が read_turn を NULL に戻すのは、inbox.ts の inboxReads に、書き換えた行をもう一度読ませるため。
-const updateComment = (
+async function updateComment(
   db: Db,
   sessionId: string,
   commentId: number,
   set: { text?: string; updated_at?: string; deleted_at?: string },
-) =>
-  returnedRow(
-    orm(db)
-      .update(itemComments)
-      .set({ ...set, read_turn: null })
-      .where(
-        and(
-          eq(itemComments.session_id, sessionId),
-          eq(itemComments.comment_id, commentId),
-          isNull(itemComments.deleted_at),
-        ),
-      )
-      .returning({
-        updated_at: itemComments.updated_at,
-        deleted_at: itemComments.deleted_at,
-      }),
-  );
+) {
+  const o = orm(db);
+  const update = o
+    .update(itemComments)
+    .set({ ...set, read_turn: null })
+    .where(
+      and(
+        eq(itemComments.session_id, sessionId),
+        eq(itemComments.comment_id, commentId),
+        isNull(itemComments.deleted_at),
+      ),
+    )
+    .returning({
+      updated_at: itemComments.updated_at,
+      deleted_at: itemComments.deleted_at,
+    });
+  const results = await runBatch(o, [
+    update,
+    bumpVersions(db, [{ session: sessionId }]),
+  ]);
+  const [row] = resultOf(results, update);
+  return row;
+}
 
 export async function editComment(
   db: Db,

@@ -13,6 +13,7 @@ import {
   pendingItemKeys,
   pendingItems,
 } from "./schema";
+import { bumpVersions } from "./versions";
 
 const qb = new QueryBuilder();
 
@@ -71,6 +72,7 @@ export function rebuildPendingKeys(db: Db, sessionId: string): Batched[] {
     // INSERT … SELECT に ON CONFLICT を付けるときは、SQLite の構文の曖昧さを避けるため、SELECT に WHERE が要る。
     // 出典は SQLite の UPSERT の Parsing Ambiguity。
     o.insert(k).select(source).onConflictDoNothing(),
+    bumpVersions(db, ["sessions"]),
   ];
 }
 

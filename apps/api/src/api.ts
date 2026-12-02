@@ -1,4 +1,5 @@
 import { Hono, type MiddlewareHandler } from "hono";
+import type { ChangeNotifier } from "../../../shared/changes";
 import { ApiError, onError } from "../../../shared/http";
 import type { ImageBucket } from "../../../shared/image";
 import type { Db } from "../../../shared/store/db";
@@ -35,6 +36,8 @@ const NO_IMAGES: ImageBucket = {
   get: () => Promise.resolve(null),
 };
 
+const NO_CHANGES: ChangeNotifier = { changed: () => Promise.resolve() };
+
 // テストだけが呼ぶ関数。
 export function handleApi(
   request: Request,
@@ -44,11 +47,13 @@ export function handleApi(
   uiUrl?: string,
   images: ImageBucket = NO_IMAGES,
   upload: Pick<ApiBindings, "IMAGE_UPLOAD_URL" | "IMAGE_UPLOAD_KEY"> = {},
+  changes: ChangeNotifier = NO_CHANGES,
 ): Promise<Response> {
   return Promise.resolve(
     createApi({ auth, now }).fetch(request, {
       DB: db,
       MEDIA: images,
+      CHANGES: changes,
       UI_URL: uiUrl,
       ...upload,
     }),

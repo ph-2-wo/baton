@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
-import type { ScreenPayload } from "./api";
 import type { CommentTarget } from "./CommentSheet";
 import type { CommentOpener } from "./RowView";
-import type { Row } from "./rows";
+import type { Row, Tab } from "./rows";
 
 const draftKey = ({ ref, cardId }: CommentTarget) =>
   `${ref.kind}:${ref.seq}:${cardId ?? "null"}`;
@@ -63,9 +62,14 @@ export function useReply(row: Row, wide: boolean) {
   };
 }
 
-export function replyItemOf(data: ScreenPayload, reply: CommentTarget | null) {
-  if (reply?.ref.kind === "action") {
-    return data.actions.find((a) => a.seq === reply.ref.seq);
-  }
-  return reply ? data.requests.find((q) => q.seq === reply.ref.seq) : undefined;
+// lanes から引くのは、画面に残した行（Row の gone）の item も、コメントの宛先にするため。
+export function replyItemOf(
+  lanes: Record<Tab, readonly Row[]>,
+  reply: CommentTarget | null,
+) {
+  const row =
+    reply === null
+      ? undefined
+      : [...lanes.A, ...lanes.R].find((r) => isAbout(reply, r));
+  return row?.kind === "empty" ? undefined : row?.item;
 }

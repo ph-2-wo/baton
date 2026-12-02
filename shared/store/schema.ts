@@ -3,6 +3,7 @@
 export {
   cards,
   commentTemplates,
+  dataVersions,
   sessions,
   terms,
   turns,

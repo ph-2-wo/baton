@@ -74,6 +74,17 @@ export const commentTemplates = sqliteTable(
   (t) => [check("comment_templates_body", sql`length(${t.body}) > 0`)],
 );
 
+// data_versions の行は消さない。
+// 消すと version が 1 から振り直しになり、apps/ui/src/data.ts が前に返した ETag と重なる。
+export const dataVersions = sqliteTable(
+  "data_versions",
+  {
+    resource: text().primaryKey(),
+    version: integer().notNull(),
+  },
+  (t) => [check("data_versions_version", sql`${t.version} >= 1`)],
+);
+
 export const terms = sqliteTable(
   "terms",
   {

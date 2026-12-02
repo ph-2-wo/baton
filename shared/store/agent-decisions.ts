@@ -12,6 +12,7 @@ import {
 } from "./history";
 import { insertAgentDecision, type AgentDecisionInsert } from "./decision-rows";
 import { orm, resultOf, runBatch } from "./orm";
+import { bumpVersions } from "./versions";
 
 async function decideAsAgent(
   db: Db,
@@ -28,6 +29,7 @@ async function decideAsAgent(
     const results = await runBatch(orm(db), [
       decision,
       ...rebuildPendingKeys(db, sessionId),
+      bumpVersions(db, [{ session: sessionId }]),
     ]);
     return {
       ok: true,

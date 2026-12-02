@@ -20,10 +20,11 @@ import {
   isNull,
 } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
-import { present, sessionExists, type Db, type Result } from "./db";
-import { orm, returnedRow, type Batched, type Orm } from "./orm";
+import { firstRow, sessionExists, type Db, type Result } from "./db";
+import { orm, resultOf, runBatch, type Batched, type Orm } from "./orm";
 import { notNull } from "./read-rows";
 import { sessions, terms } from "./schema";
+import { bumpVersions, type DataResource } from "./versions";
 
 const termInsert = (o: Orm, sessionId: string, t: TermInput, now: string) =>
   o
@@ -46,6 +47,13 @@ export function insertTerms(
   const o = orm(db);
   return (input ?? []).map((t) => termInsert(o, sessionId, t, now));
 }
+
+// insertTerms を足した batch の bumpVersions に渡す。
+export const registeredResources = (
+  sessionId: string,
+  input: readonly TermInput[] | undefined,
+): [DataResource, ...DataResource[]] =>
+  input?.length ? [{ session: sessionId }, "terms"] : [{ session: sessionId }];
 
 // userDeletedNotices は、登録の batch より前に呼ぶ。
 // insertTerms が足す terms の行は deleted_by が NULL で結果に入らないので、batch の外で先に読んでも結果は変わらない。
@@ -81,9 +89,10 @@ export async function saveTerm(
     return { ok: false, error: "session_not_found" };
   }
   const notices = await userDeletedNotices(db, [input]);
-  const { id } = present(
-    (await returnedRow(termInsert(orm(db), sessionId, input, now))) ?? null,
-  );
+  const o = orm(db);
+  const insert = termInsert(o, sessionId, input, now);
+  const results = await runBatch(o, [insert, bumpVersions(db, ["terms"])]);
+  const { id } = firstRow(resultOf(results, insert));
   return {
     ok: true,
     value: { id, term: input.term, updated_at: now, ...withNotices(notices) },
@@ -96,13 +105,14 @@ async function updateTerm(
   set: Partial<typeof terms.$inferInsert>,
   where: SQL | undefined,
 ): Promise<Result<{ term: string }>> {
-  const row = await returnedRow(
-    orm(db)
-      .update(terms)
-      .set(set)
-      .where(and(eq(terms.id, id), where))
-      .returning({ term: terms.term }),
-  );
+  const o = orm(db);
+  const update = o
+    .update(terms)
+    .set(set)
+    .where(and(eq(terms.id, id), where))
+    .returning({ term: terms.term });
+  const results = await runBatch(o, [update, bumpVersions(db, ["terms"])]);
+  const [row] = resultOf(results, update);
   return row === undefined
     ? { ok: false, error: "term_not_found" }
     : { ok: true, value: row };

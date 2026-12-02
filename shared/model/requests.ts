@@ -149,6 +149,7 @@ export type ErrorCode =
   | "too_many_comment_templates"
   | "route_not_found"
   | "method_not_allowed"
+  | "upgrade_required"
   | "forbidden_origin"
   | "forbidden_host";
 
