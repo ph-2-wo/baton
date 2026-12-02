@@ -15,6 +15,7 @@ import type {
 import type { SessionSummary } from "../../shared/store/sessions";
 import type * as Api from "../../apps/ui/client/src/api";
 import type { ItemKind, ScreenPayload } from "../../apps/ui/client/src/api";
+import { fakeChanges } from "./changes-fake";
 import { HOME, screenSession } from "./gateway-seed";
 
 type FakedFunction =
@@ -67,6 +68,10 @@ export interface FakeServer {
   crashing: Set<FakedFunction>;
   nextCommentId: number;
   nextTemplateId: number;
+  // openChanges を呼び、close していない画面。
+  // changesDown が false のあいだ、どの画面も繋がっている。
+  changeScreens: Set<Api.ChangeEvents>;
+  changesDown: boolean;
 }
 
 interface ServerSeed {
@@ -109,6 +114,8 @@ export const newServer = ({
   crashing: new Set(),
   nextCommentId: 1000,
   nextTemplateId: 2000,
+  changeScreens: new Set(),
+  changesDown: false,
 });
 
 export const fakeState: { server: FakeServer } = { server: newServer() };
@@ -290,6 +297,8 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
     SendError: original.SendError,
     NetworkError: original.NetworkError,
     sessionBase: original.sessionBase,
+    forgetBodies: original.forgetBodies,
+    openChanges: fakeChanges(server),
     // scope が open のときの shown の filter は、shared/store/selection.ts の pendingSelection に合わせる。
     loadScreen: async (sessionId, scope) => {
       await server().gates.get(sessionId);

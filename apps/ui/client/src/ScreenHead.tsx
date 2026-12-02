@@ -3,6 +3,7 @@ import {
   ClipboardList,
   ExternalLink,
   Flag,
+  ListX,
   RefreshCwOff,
   Replace,
   SignalHigh,
@@ -94,6 +95,14 @@ export function ScreenHead({
       </div>
       <div className="meta">
         <span className="id">{row.label}</span>
+        {row.gone && (
+          <ListX
+            className="gone"
+            strokeWidth={1.8}
+            role="img"
+            aria-label={t("screenHead.gone")}
+          />
+        )}
         {row.replaces && (
           <span
             className="fc"

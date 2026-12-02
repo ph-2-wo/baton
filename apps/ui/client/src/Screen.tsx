@@ -48,6 +48,7 @@ export function Screen({
       sessionId={sessionId}
       scope={scope}
       data={query.data}
+      readAt={query.dataUpdatedAt}
       error={query.isError ? query.error : null}
     />
   );
@@ -88,6 +89,7 @@ interface LoadedProps {
   sessionId: string;
   scope: ScreenScope;
   data: ScreenPayload;
+  readAt: number;
   error: Error | null;
 }
 
@@ -165,13 +167,14 @@ function usePageKeys(blocked: boolean, step: (by: number) => void) {
 }
 
 // eslint-disable-next-line max-lines-per-function -- 840px 以上と未満の画面の組み立てと、state を持つ hook の呼び出しで、分けると props の入れ物しか作れない
-function LoadedScreen({ sessionId, scope, data, error }: LoadedProps) {
+function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   const wide = useWide();
   const [scopeOpen, setScopeOpen] = useState(false);
   const scopeShown = scopeOpen && !wide;
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
-  const { lanes, tab, index, go, remember } = useScreenPlace(data, scope);
+  const place = useScreenPlace(data, readAt, scope);
+  const { lanes, tab, index, go, remember } = place;
   const row = itemAt(lanes[tab], index[tab]);
   const { reply, setReply, draft, setDraft, forgetDraft, openComment } =
     useReply(row, wide);

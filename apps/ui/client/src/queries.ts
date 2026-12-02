@@ -26,7 +26,8 @@ import {
   putDone,
   type ItemKind,
 } from "./api";
-import { isHeld } from "./hold";
+import { isHeld, useHeld } from "./hold";
+import { pollInterval } from "./liveState";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,7 +45,10 @@ export const screenQuery = (sessionId: string, scope: ScreenScope) =>
   });
 
 export const useScreen = (sessionId: string, scope: ScreenScope) =>
-  useQuery(screenQuery(sessionId, scope));
+  useQuery({
+    ...screenQuery(sessionId, scope),
+    refetchInterval: useHeld() ? false : pollInterval,
+  });
 
 export interface ItemRef {
   kind: ItemKind;

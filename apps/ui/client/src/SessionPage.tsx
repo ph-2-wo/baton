@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { ScreenScope } from "../../../../shared/model/responses";
+import { useChangeFeed } from "./changeFeed";
 import { LoadError, Loading, Screen } from "./Screen";
 import { useScreen } from "./queries";
 import { decisionRows, laneOpenCount, requestRows, urlScope } from "./rows";
@@ -10,6 +11,7 @@ export function SessionPage() {
   const { sessionId = "" } = useParams();
   const [params] = useSearchParams();
   const sidebar = useSidebarState();
+  useChangeFeed(sessionId);
   const asked = urlScope(params);
   return (
     <SidebarContext value={sidebar}>
