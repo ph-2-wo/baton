@@ -48,12 +48,21 @@ const socketServerLike = (sockets: WebSocketServer) =>
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ws の WebSocketServer の型は options.noServer を省けるので、WebSocketServerLike に合わない。
   sockets as unknown as WebSocketServerLike;
 
-interface Listening {
+export interface Listening {
   server: ServerType;
   sockets: WebSocketServer | undefined;
 }
 
-function listen({ fetch, port, sockets }: Listener): Promise<Listening> {
+// serve が渡した env のオブジェクトそのものに bindings を足すのは、local/node-changes.ts の nodeChangeFeed のため。
+export const withBindings =
+  (
+    fetch: (request: Request, env: object) => Response | Promise<Response>,
+    bindings: object,
+  ) =>
+  (request: Request, served: object) =>
+    fetch(request, Object.assign(served, bindings));
+
+export function listen({ fetch, port, sockets }: Listener): Promise<Listening> {
   return new Promise((resolve, reject) => {
     const server = serve({
       fetch,
@@ -72,7 +81,7 @@ function listen({ fetch, port, sockets }: Listener): Promise<Listening> {
 }
 
 // WebSocket を先に切るのは、upgrade した接続を closeAllConnections が切らず、切らないと server の close が終わらないため。
-function close({ server, sockets }: Listening): Promise<void> {
+export function close({ server, sockets }: Listening): Promise<void> {
   for (const ws of sockets?.clients ?? []) {
     ws.terminate();
   }
@@ -97,7 +106,7 @@ async function assertBuilt(distDir: string) {
   }
 }
 
-interface Listener {
+export interface Listener {
   fetch: (request: Request, env: object) => Response | Promise<Response>;
   port: number;
   // WebSocket の接続要求を受ける listener だけが持つ。
@@ -157,7 +166,7 @@ function screenListener(
   const app = uiListener({
     distDir,
     guard: hostOriginGuard(guard),
-    ui: (request, served) => ui.fetch(request, Object.assign(served, env)),
+    ui: withBindings((request, served) => ui.fetch(request, served), env),
   });
   return {
     fetch: (request, served) => app.fetch(request, served),

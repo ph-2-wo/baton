@@ -145,27 +145,6 @@ export function followRow(
   return itemAt(after, 0).id;
 }
 
-// id の行が after に無ければ、before の行を、前にあった行のうち after に残る最後の行の後ろに入れて返す。
-// 入れる行が無ければ、after そのものを返す。
-export function keepRow(
-  before: readonly Row[],
-  after: Row[],
-  id: string,
-): Row[] {
-  const at = before.findIndex((r) => r.id === id);
-  const kept = before[at];
-  if (kept?.item == null || after.some((r) => r.id === id)) {
-    return after;
-  }
-  const rows = after.filter((r) => r.item !== null);
-  const prev = before
-    .slice(0, at)
-    .findLast((r) => rows.some((x) => x.id === r.id));
-  const k =
-    prev === undefined ? 0 : rows.findIndex((r) => r.id === prev.id) + 1;
-  return [...rows.slice(0, k), { ...kept, gone: true }, ...rows.slice(k)];
-}
-
 export const rowIndex = (rows: readonly Row[], id: string): number =>
   Math.max(
     0,

@@ -93,6 +93,14 @@ interface LoadedProps {
   error: Error | null;
 }
 
+interface Holds {
+  reply: CommentTarget | null;
+  scopeOpen: boolean;
+  zoom: boolean;
+  term: OpenTerm | null;
+  wide: boolean;
+}
+
 // term に open の時点の bodies を写して持つのは、refetch で terms の body が変わっても、開いている TermSheet の中身を変えないため。
 function useScreenGlossary(data: ScreenPayload, sessionId: string) {
   const [term, setTerm] = useState<OpenTerm | null>(null);
@@ -113,20 +121,11 @@ function useScreenGlossary(data: ScreenPayload, sessionId: string) {
 }
 
 // draft を setHold の reason に足さないのは、draft は CommentSheet が開いているあいだだけ使い、"reply" で足りるため。
-function useScreenHolds({
-  reply,
-  scopeOpen,
-  zoom,
-  term,
-}: {
-  reply: CommentTarget | null;
-  scopeOpen: boolean;
-  zoom: boolean;
-  term: OpenTerm | null;
-}) {
+// wide のときに reply で止めないのは、840px 以上のコメントの欄はシートでなく、横に並べて開いたまま読むため。
+function useScreenHolds({ reply, scopeOpen, zoom, term, wide }: Holds) {
   useEffect(() => {
-    setHold("reply", reply !== null);
-  }, [reply]);
+    setHold("reply", reply !== null && !wide);
+  }, [reply, wide]);
   useEffect(() => {
     setHold("scope", scopeOpen);
   }, [scopeOpen]);
@@ -173,12 +172,12 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   const scopeShown = scopeOpen && !wide;
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
-  const place = useScreenPlace(data, readAt, scope);
+  const place = useScreenPlace(sessionId, data, readAt, scope);
   const { lanes, tab, index, go, remember } = place;
   const row = itemAt(lanes[tab], index[tab]);
   const { reply, setReply, draft, setDraft, forgetDraft, openComment } =
     useReply(row, wide);
-  useScreenHolds({ reply, scopeOpen: scopeShown, zoom, term });
+  useScreenHolds({ reply, scopeOpen: scopeShown, zoom, term, wide });
   const switchTab = (t: Tab) => {
     remember(t, itemAt(lanes[t], index[t]).id);
   };
@@ -186,7 +185,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
     go(tab, index[tab] + by);
   });
 
-  const replyItem = replyItemOf(data, reply);
+  const replyItem = replyItemOf(lanes, reply);
   const nA = laneOpenCount(lanes.A);
   const nR = laneOpenCount(lanes.R);
   const nOther = data.sessions.filter(

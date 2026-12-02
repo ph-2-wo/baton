@@ -3,10 +3,10 @@ import { useSearchParams, type SetURLSearchParams } from "react-router";
 import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
+import { keepRow, useLiveLanes } from "./keptRows";
 import {
   decisionRows,
   followRow,
-  keepRow,
   openingPlace,
   requestRows,
   rowIndex,
@@ -45,12 +45,17 @@ function placeParams(
   return next;
 }
 
-function useHiddenCount() {
-  const [count, setCount] = useState(0);
+// 画面が隠れた回数と、タブを替えた回数の和を返す。
+function useLeaveCount(tab: Tab) {
+  const [hidden, setHidden] = useState(0);
+  const [switched, setSwitched] = useState({ tab, count: 0 });
+  if (switched.tab !== tab) {
+    setSwitched({ tab, count: switched.count + 1 });
+  }
   useEffect(() => {
     const onChange = () => {
       if (document.visibilityState === "hidden") {
-        setCount((n) => n + 1);
+        setHidden((n) => n + 1);
       }
     };
     document.addEventListener("visibilitychange", onChange);
@@ -58,10 +63,10 @@ function useHiddenCount() {
       document.removeEventListener("visibilitychange", onChange);
     };
   }, []);
-  return count;
+  return hidden + switched.count + (switched.tab === tab ? 0 : 1);
 }
 
-// hidden は、画面が隠れた回数で、at を決めた後に画面が隠れたかを、place の hidden と比べて見分ける。
+// left は、画面が隠れた回数とタブを替えた回数の和で、at を決めた後に行を離れたかを、place の left と比べて見分ける。
 // readAt は TanStack Query の dataUpdatedAt で、読み直した中身が前と同じで lanes が変わらなくても変わる。
 // readAt を見るのは、そのときも、離れた後の残した行を外すため。
 // followRow と keepRow に、前に出していた並びが要るので、place には、出していた並び shown と、それを作った lanes を持つ。
@@ -72,18 +77,18 @@ function useFollowedPlace(
   opening: Opening,
   tab: Tab,
 ) {
-  const hidden = useHiddenCount();
+  const left = useLeaveCount(tab);
   const [place, setPlace] = useState(() => ({
     lanes,
     readAt,
     shown: lanes,
     at: opening.at,
-    hidden,
+    left,
   }));
   if (place.lanes === lanes && place.readAt === readAt) {
     return [place.shown, place.at, setPlace] as const;
   }
-  const keep = (t: Tab) => t === tab && place.hidden === hidden;
+  const keep = (t: Tab) => t === tab && place.left === left;
   const shown = {
     A: keep("A") ? keepRow(place.shown.A, lanes.A, place.at.A) : lanes.A,
     R: keep("R") ? keepRow(place.shown.R, lanes.R, place.at.R) : lanes.R,
@@ -92,7 +97,7 @@ function useFollowedPlace(
     A: followRow(place.shown.A, shown.A, place.at.A),
     R: followRow(place.shown.R, shown.R, place.at.R),
   };
-  setPlace({ lanes, readAt, shown, at, hidden });
+  setPlace({ lanes, readAt, shown, at, left });
   return [shown, at, setPlace] as const;
 }
 
@@ -128,6 +133,7 @@ function useUrlPlace(
 }
 
 export function useScreenPlace(
+  sessionId: string,
   data: ScreenPayload,
   readAt: number,
   scope: ScreenScope,
@@ -161,5 +167,6 @@ export function useScreenPlace(
     [shown, remember, setPlace],
   );
   const index = { A: rowIndex(shown.A, at.A), R: rowIndex(shown.R, at.R) };
-  return { lanes: shown, tab, index, go, remember };
+  const live = useLiveLanes(sessionId, scope, shown);
+  return { lanes: live, tab, index, go, remember };
 }

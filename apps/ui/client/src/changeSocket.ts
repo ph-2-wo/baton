@@ -10,9 +10,9 @@ export interface ChangeSocket {
 }
 
 export interface ChangeEvents {
-  open(): void;
-  message(text: string): void;
-  close(): void;
+  open: () => void;
+  message: (text: string) => void;
+  close: () => void;
 }
 
 // path は、この画面と同じ origin の path。
@@ -24,15 +24,18 @@ export function openSocket(path: string, on: ChangeEvents): ChangeSocket {
   const ws = new ReconnectingWebSocket(url.href, [], {
     maxEnqueuedMessages: 0,
   });
-  ws.addEventListener("open", () => {
-    on.open();
-  });
-  ws.addEventListener("message", (e) => {
-    on.message(typeof e.data === "string" ? e.data : "");
-  });
-  ws.addEventListener("close", () => {
-    on.close();
-  });
+  // partysocket の close は、listener を外さず、閉じ終えた後に close を出すので、close で signal を abort して外す。
+  const listening = new AbortController();
+  const options = { signal: listening.signal };
+  ws.addEventListener("open", on.open, options);
+  ws.addEventListener(
+    "message",
+    (e) => {
+      on.message(typeof e.data === "string" ? e.data : "");
+    },
+    options,
+  );
+  ws.addEventListener("close", on.close, options);
   return {
     send: (text) => {
       ws.send(text);
@@ -41,6 +44,7 @@ export function openSocket(path: string, on: ChangeEvents): ChangeSocket {
       ws.reconnect();
     },
     close: () => {
+      listening.abort();
       ws.close();
     },
   };

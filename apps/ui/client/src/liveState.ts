@@ -5,7 +5,6 @@ export interface LiveState {
 }
 
 // React の state にしないのは、connected が変わるたびに画面を描き直さないため。
-// refetchInterval の関数は、TanStack Query が query の更新のたびに呼び直すので、次の読み直しから新しい値を読む。
 let state: LiveState = { connected: false, unseen: false };
 
 export const liveState = (): LiveState => state;
@@ -17,7 +16,8 @@ export function setLiveState(patch: Partial<LiveState>) {
 // 値は契約でない。
 const POLL_MS = { connected: 30_000, disconnected: 3000 };
 
-// 画面が隠れているあいだは、TanStack Query が refetchInterval の読み直しをしない。
-// refetchIntervalInBackground を false のままにしているため。
+// 確かめの間隔のうち短い方で tick を刻み、切れたときに、次の確かめを長い方の間隔まで待たせない。
+export const POLL_TICK_MS = POLL_MS.disconnected;
+
 export const pollInterval = () =>
   state.connected ? POLL_MS.connected : POLL_MS.disconnected;

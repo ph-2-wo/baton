@@ -132,10 +132,10 @@ async function screenContents(raw: DatabaseSync): Promise<Map<string, string>> {
     ]);
     contents.set(resourceKey({ session: id }), JSON.stringify(scopes));
   }
-  contents.set("sessions", JSON.stringify(await listSessions(db)));
-  contents.set("terms", JSON.stringify(await listScreenTerms(db)));
+  contents.set(resourceKey("sessions"), JSON.stringify(await listSessions(db)));
+  contents.set(resourceKey("terms"), JSON.stringify(await listScreenTerms(db)));
   contents.set(
-    "comment_templates",
+    resourceKey("comment_templates"),
     JSON.stringify(await listCommentTemplates(db)),
   );
   return contents;

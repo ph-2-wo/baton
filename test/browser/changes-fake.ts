@@ -35,16 +35,18 @@ export function fakeChanges(
   return (_sessionId, on) => {
     const open = () => {
       queueMicrotask(() => {
-        if (!server().changesDown && server().changeScreens.has(on)) {
-          on.open();
+        if (server().changesDown || !server().changeScreens.has(on)) {
+          return;
         }
+        server().changeOpens += 1;
+        on.open();
       });
     };
     server().changeScreens.add(on);
     open();
     return {
       send: (text) => {
-        if (text !== PING || server().changesDown) {
+        if (text !== PING || server().changesDown || !server().pongs) {
           return;
         }
         queueMicrotask(() => {
@@ -58,8 +60,12 @@ export function fakeChanges(
         on.close();
         open();
       },
+      // partysocket の close と同じく、閉じ終えた後（次に作った接続が繋がった後）に close を出す。
       close: () => {
         server().changeScreens.delete(on);
+        setTimeout(() => {
+          on.close();
+        }, 0);
       },
     };
   };

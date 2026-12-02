@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from "react";
-
 // queries.ts の refetchOnWindowFocus が React の外から isHeld を呼ぶので、reasons を module の変数に置く。
 const reasons = new Set<string>();
 const listeners = new Set<() => void>();
@@ -27,5 +25,3 @@ export function subscribeHold(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
-
-export const useHeld = () => useSyncExternalStore(subscribeHold, isHeld);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { keepRow, type Row } from "../apps/ui/client/src/rows";
+import { keepRow } from "../apps/ui/client/src/keptRows";
+import type { Row } from "../apps/ui/client/src/rows";
 
 const EMPTY = { kind: "empty", id: "", item: null } as unknown as Row;
 const rows = (ids: string[]) =>

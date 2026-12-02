@@ -1,0 +1,129 @@
+import {
+  queryOptions,
+  skipToken,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
+import type {
+  ScreenAction,
+  ScreenRequest,
+  ScreenScope,
+} from "../../../../shared/model/responses";
+import type { Row, Tab } from "./rows";
+
+// id の行が after に無ければ、before の行を、前にあった行のうち after に残る最後の行の後ろに入れて返す。
+// 入れる行が無ければ、after そのものを返す。
+export function keepRow(
+  before: readonly Row[],
+  after: Row[],
+  id: string,
+): Row[] {
+  const at = before.findIndex((r) => r.id === id);
+  const kept = before[at];
+  if (kept?.item == null || after.some((r) => r.id === id)) {
+    return after;
+  }
+  const rows = after.filter((r) => r.item !== null);
+  const prev = before
+    .slice(0, at)
+    .findLast((r) => rows.some((x) => x.id === r.id));
+  const k =
+    prev === undefined ? 0 : rows.findIndex((r) => r.id === prev.id) + 1;
+  return [...rows.slice(0, k), { ...kept, gone: true }, ...rows.slice(k)];
+}
+
+// keepRow が残した行の item を、行の種類と seq ごとに持つ表。
+// 残した行の item は、読み直した screenQuery の中身に無いので、楽観的更新と応答の値はこの表に入る。
+interface KeptItems {
+  action: Readonly<Record<number, ScreenAction>>;
+  request: Readonly<Record<number, ScreenRequest>>;
+}
+
+const NO_KEPT_ITEMS: KeptItems = { action: {}, request: {} };
+
+// queryKey[0] を queries.ts の SCREEN_KEY にしない。
+// invalidateQueries の [SCREEN_KEY] に、queryFn の無いこの query を当てないため。
+const keptQuery = (sessionId: string, scope: ScreenScope) =>
+  queryOptions<KeptItems>({
+    queryKey: ["kept-rows", sessionId, scope],
+    queryFn: skipToken,
+    staleTime: Infinity,
+  });
+
+function liveRow(row: Row, kept: KeptItems): Row {
+  if (row.gone !== true || row.kind === "empty") {
+    return row;
+  }
+  if (row.kind === "action") {
+    const item = kept.action[row.item.seq];
+    return item ? { ...row, item } : row;
+  }
+  const item = kept.request[row.item.seq];
+  return item ? { ...row, item } : row;
+}
+
+function keptItemsOf(rows: readonly Row[], prev: KeptItems): KeptItems {
+  const next: {
+    action: Record<number, ScreenAction>;
+    request: Record<number, ScreenRequest>;
+  } = { action: {}, request: {} };
+  for (const r of rows) {
+    if (r.gone !== true || r.kind === "empty") {
+      continue;
+    }
+    if (r.kind === "action") {
+      next.action[r.item.seq] = prev.action[r.item.seq] ?? r.item;
+    } else {
+      next.request[r.item.seq] = prev.request[r.item.seq] ?? r.item;
+    }
+  }
+  return next;
+}
+
+const liveRows = (rows: Row[], kept: KeptItems) =>
+  rows.some((r) => r.gone) ? rows.map((r) => liveRow(r, kept)) : rows;
+
+// 残した行の item を keptQuery の表に入れ、表の item で出す。
+// 表に入れるのは effect なので、残した最初の render は、残す前の item で出す。
+export function useLiveLanes(
+  sessionId: string,
+  scope: ScreenScope,
+  shown: Record<Tab, Row[]>,
+) {
+  const qc = useQueryClient();
+  const { data: kept = NO_KEPT_ITEMS } = useQuery(keptQuery(sessionId, scope));
+  useEffect(() => {
+    qc.setQueryData(keptQuery(sessionId, scope).queryKey, (prev) =>
+      keptItemsOf([...shown.A, ...shown.R], prev ?? NO_KEPT_ITEMS),
+    );
+  }, [qc, sessionId, scope, shown]);
+  return useMemo(
+    () => ({ A: liveRows(shown.A, kept), R: liveRows(shown.R, kept) }),
+    [shown, kept],
+  );
+}
+
+// 表に無い item は読まず、書かない。
+export function keptCache(
+  qc: QueryClient,
+  sessionId: string,
+  scope: ScreenScope,
+) {
+  const { queryKey: key } = keptQuery(sessionId, scope);
+  return {
+    readAction: (seq: number) => qc.getQueryData(key)?.action[seq],
+    readRequest: (seq: number) => qc.getQueryData(key)?.request[seq],
+    updateAction: (seq: number, f: (a: ScreenAction) => ScreenAction) =>
+      qc.setQueryData(key, (k) => {
+        const a = k?.action[seq];
+        return k && a ? { ...k, action: { ...k.action, [seq]: f(a) } } : k;
+      }),
+    updateRequest: (seq: number, f: (q: ScreenRequest) => ScreenRequest) =>
+      qc.setQueryData(key, (k) => {
+        const q = k?.request[seq];
+        return k && q ? { ...k, request: { ...k.request, [seq]: f(q) } } : k;
+      }),
+  };
+}
