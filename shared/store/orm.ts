@@ -99,8 +99,3 @@ const bindValue = (p: unknown): Value => {
   }
   throw new Error("expected a string, a number or null to bind");
 };
-
-// drizzle-orm の型は RETURNING の行が必ずあるとするが、条件に合う行が無ければ undefined が返る。
-export const returnedRow = <T>(q: {
-  get(): Promise<T>;
-}): Promise<T | undefined> => q.get();

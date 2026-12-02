@@ -47,15 +47,16 @@ export type Outcome =
   | { ok: true; body: Record<string, unknown> }
   | { ok: false; status: number; body: Record<string, unknown> };
 
-// afterWrite は、written を通した関数を呼ぶたびに、その関数が ApiError で失敗したときも呼ぶ。
+// watch は、written を通した関数を包み、その関数が ApiError で失敗したときも包む。
 export function createAgent(
   db: Db,
   bucket: ImageBucket,
-  afterWrite: (method: string, label: string) => Promise<void>,
+  watch: (label: string, run: () => Promise<Outcome>) => Promise<Outcome>,
 ) {
   const bindings = (uiUrl?: string): ApiBindings => ({
     DB: db,
     MEDIA: bucket,
+    CHANGES: { changed: () => Promise.resolve() },
     ...(uiUrl === undefined ? {} : { UI_URL: uiUrl }),
   });
   const outcome = async (run: () => Promise<object>): Promise<Outcome> => {
@@ -68,11 +69,8 @@ export function createAgent(
       throw e;
     }
   };
-  const written = async (label: string, run: () => Promise<object>) => {
-    const out = await outcome(run);
-    await afterWrite("write", label);
-    return out;
-  };
+  const written = (label: string, run: () => Promise<object>) =>
+    watch(label, () => outcome(run));
   // seq を種類ごとに振っていた頃のセッションは、同じ seq にアクションと依頼の 2 件があるので、item_kind で選ぶ。
   const one = (kind: "action" | "request", seq: number, session: string) =>
     outcome(async () => {

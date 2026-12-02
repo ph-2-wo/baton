@@ -1,12 +1,6 @@
 import { expect } from "vitest";
 import { handleApi } from "../apps/api/src/api";
-import {
-  NOW,
-  allow,
-  type Auth,
-  expectSessionListInSyncWithSource,
-  setup,
-} from "./helpers";
+import { NOW, allow, type Auth, setup } from "./helpers";
 
 export const ME = "cse_01abc";
 export const OTHER = "cse_02def";
@@ -60,6 +54,7 @@ export function client(
       undefined,
       t.images.bucket,
       upload,
+      t.changes,
     );
     return {
       status: res.status,
@@ -72,13 +67,13 @@ export function client(
     args: unknown = {},
     as: string | null = session,
   ) => {
-    const r = await rpc("tools/call", { name, arguments: args }, allow, as);
-    const out = {
+    const r = await t.watch(`tools/call ${name}`, true, () =>
+      rpc("tools/call", { name, arguments: args }, allow, as),
+    );
+    return {
       isError: r.body.result?.isError === true,
       text: r.body.result?.content?.[0]?.text ?? "",
     };
-    await expectSessionListInSyncWithSource(t.raw);
-    return out;
   };
   // tools() で toHaveLength を見るのは、result.tools が空だと、戻り値の要素を見る assertion が何も確かめずに通るため。
   const tools = async () => {

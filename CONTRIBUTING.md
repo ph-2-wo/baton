@@ -62,6 +62,8 @@ drizzle-kit が出す表の作り直しは `PRAGMA foreign_keys=OFF` を前提�
 子の行に指されている親の表を消すと、`PRAGMA defer_foreign_keys = on` で外部キー制約の検査を遅らせても、トランザクションの終わりの検査で失敗する（[CREATE, ALTER and DROP TABLE commands](https://www.sqlite.org/foreignkeys.html#fk_schemacommands)）。
 なので、新しい表を先に作って行を写し、古い表は子から順に消してから、新しい表に名前を付け直す。
 アクションと依頼の未処理を変える書き込みを足すときは、`shared/store/history.ts` の `rebuildPendingKeys` のコメントの規則に従う。
+画面が読むデータ（セッションの中身・セッションの一覧・用語集・コメントの定型文）を変える書き込みを足すときは、同じ batch に `shared/store/versions.ts` の `bumpVersions` を足す。
+足し忘れは、`test/helpers.ts` の `setup()` が落とす。
 
 ## テスト
 
@@ -91,3 +93,5 @@ drizzle-kit が出す表の作り直しは `PRAGMA foreign_keys=OFF` を前提�
   `test/db-contract-sqlite.test.ts` が `local/sqlite-db.ts` に実行する。
 - `ImageBucket`: `test/image-bucket-contract.ts` の `describeImageBucketContract`。
   `test/image-bucket-contract-files.test.ts` が、`fakeBucket` と、ファイルシステムの実装（`local/fs-image-bucket.ts`）に実行する。
+- `ChangeFeed`: `test/change-feed-contract.ts` の `describeChangeFeedContract`。
+  `test/change-feed-node.test.ts` が、Node.js の実装（`local/node-changes.ts`）を、画面のアプリ（`createUi`）を通して実行する。

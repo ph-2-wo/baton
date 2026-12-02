@@ -33,11 +33,15 @@ export function hookClient(t = setup(), o: HookOptions = {}) {
       () => NOW,
       o.uiUrl,
       t.images.bucket,
+      {},
+      t.changes,
     );
     return (await res.json()) as RpcBody;
   };
   const call = async (name: string, args: unknown) => {
-    const r = await rpc("/hooks/mcp", "tools/call", { name, arguments: args });
+    const r = await t.watch(`hook ${name}`, true, () =>
+      rpc("/hooks/mcp", "tools/call", { name, arguments: args }),
+    );
     const text = r.result?.content?.[0]?.text ?? "";
     let json: unknown;
     try {

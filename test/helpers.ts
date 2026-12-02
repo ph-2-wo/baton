@@ -2,8 +2,12 @@ import type { DatabaseSync } from "node:sqlite";
 import type { MiddlewareHandler } from "hono";
 import { expect } from "vitest";
 import type { ImageBucket } from "../shared/image";
+import { listCommentTemplates } from "../shared/store/comment-templates";
 import type { Db } from "../shared/store/db";
+import { loadScreenData } from "../shared/store/screen-data";
 import { listSessions } from "../shared/store/sessions";
+import { listScreenTerms } from "../shared/store/terms";
+import { resourceKey } from "../shared/store/versions";
 import type { Assets } from "../apps/ui/src/bindings";
 import { handleRequest } from "../apps/ui/src/ui";
 import { createAgent, uploadImage } from "./agent";
@@ -116,6 +120,57 @@ export async function expectSessionListInSyncWithSource(raw: DatabaseSync) {
   );
 }
 
+// 画面が読むデータを、data_versions の resource ごとに文字列にする。
+async function screenContents(raw: DatabaseSync): Promise<Map<string, string>> {
+  const db = sqliteDb(raw);
+  const contents = new Map<string, string>();
+  const ids = raw.prepare("SELECT id FROM sessions ORDER BY id").all();
+  for (const { id } of ids as { id: string }[]) {
+    const scopes = await Promise.all([
+      loadScreenData(db, id, "open"),
+      loadScreenData(db, id, "all"),
+    ]);
+    contents.set(resourceKey({ session: id }), JSON.stringify(scopes));
+  }
+  contents.set("sessions", JSON.stringify(await listSessions(db)));
+  contents.set("terms", JSON.stringify(await listScreenTerms(db)));
+  contents.set(
+    "comment_templates",
+    JSON.stringify(await listCommentTemplates(db)),
+  );
+  return contents;
+}
+
+const versionsOf = (raw: DatabaseSync) =>
+  new Map(
+    (
+      raw.prepare("SELECT resource, version FROM data_versions").all() as {
+        resource: string;
+        version: number;
+      }[]
+    ).map((r) => [r.resource, r.version]),
+  );
+
+// 記録するのは changed が呼ばれた回数だけで、テストはこれを直に見ない。
+// setup() が、data_versions が上がった書き込みの後に、回数が増えたことを確かめる。
+function countingChanges() {
+  const feed = {
+    count: 0,
+    changed: () => {
+      feed.count += 1;
+      return Promise.resolve();
+    },
+    connect: () => Promise.resolve(new Response("connect", { status: 200 })),
+  };
+  return feed;
+}
+
+type Watch = <T>(
+  label: string,
+  notifies: boolean,
+  run: () => Promise<T>,
+) => Promise<T>;
+
 export function setup(
   raw: DatabaseSync = migratedDatabase(),
   wrap: (db: Db) => Db = (d) => d,
@@ -123,21 +178,52 @@ export function setup(
 ) {
   const db: Db = wrap(sqliteDb(raw));
   const images = fakeBucket();
-  // inSync は agent と ui の書き込みの後にだけ呼ばれ、upload と、テストが store の関数を直に呼んだ書き込みの後には呼ばれない。
-  const inSync = async (method: string, path: string) => {
+  const changes = countingChanges();
+  // watch が包むのは、agent・ui・test/mcp-client.ts・test/hook-client.ts の書き込みだけ。
+  // upload と、テストが store の関数を直に呼んだ書き込みは包まない。
+  // notifies は、書き込みを apps/api・apps/ui のアプリを通して呼ぶときに true にする。
+  const watch: Watch = async (label, notifies, run) => {
     if (!checkSync) {
-      return;
+      return run();
     }
+    const before = {
+      contents: await screenContents(raw),
+      versions: versionsOf(raw),
+      count: changes.count,
+    };
+    const out = await run();
+    const contents = await screenContents(raw);
+    const versions = versionsOf(raw);
     try {
       await expectSessionListInSyncWithSource(raw);
+      const changed = [...contents]
+        .filter(([k, v]) => before.contents.get(k) !== v)
+        .map(([k]) => k);
+      const stale = changed.filter(
+        (k) => (versions.get(k) ?? 0) <= (before.versions.get(k) ?? 0),
+      );
+      expect(stale, "data_versions not bumped for changed screen data").toEqual(
+        [],
+      );
+      // 知らせは、data_versions が上がったときでなく、画面が読むデータが変わったときに求める。
+      // 見つからない行への UPDATE のように、何も変えずに番号だけを上げて失敗を返す書き込みがあるため。
+      if (notifies && changed.length > 0) {
+        expect(
+          changes.count,
+          "changed() not called after the screen data changed",
+        ).toBeGreaterThan(before.count);
+      }
     } catch (e) {
       if (e instanceof Error) {
-        e.message = `after ${method} ${path}: ${e.message}`;
+        e.message = `after ${label}: ${e.message}`;
       }
       throw e;
     }
+    return out;
   };
-  const agent = createAgent(db, images.bucket, inSync);
+  const agent = createAgent(db, images.bucket, (label, run) =>
+    watch(`write ${label}`, false, run),
+  );
   const upload = (
     bytes: Uint8Array<ArrayBuffer>,
     contentType: string,
@@ -152,16 +238,19 @@ export function setup(
     if (body !== undefined) {
       init.body = JSON.stringify(body);
     }
-    const res = await handleRequest(
-      new Request(`${UI_ORIGIN}${path}`, init),
-      env(),
-      allow,
-      () => NOW,
-    );
-    const text = await res.text();
-    if (method !== "GET") {
-      await inSync(method, path);
-    }
+    const send = async () => {
+      const res = await handleRequest(
+        new Request(`${UI_ORIGIN}${path}`, init),
+        env(),
+        allow,
+        () => NOW,
+      );
+      return { res, text: await res.text() };
+    };
+    const { res, text } =
+      method === "GET"
+        ? await send()
+        : await watch(`${method} ${path}`, true, send);
     return {
       status: res.status,
       body: (res.headers.get("content-type")?.startsWith("application/json")
@@ -188,11 +277,18 @@ export function setup(
       ...extra,
     });
   const requestDetail = async (seq: number) => (await agent.request(seq)).body;
-  const env = () => ({ DB: db, ASSETS: fakeAssets(), MEDIA: images.bucket });
+  const env = () => ({
+    DB: db,
+    ASSETS: fakeAssets(),
+    MEDIA: images.bucket,
+    CHANGES: changes,
+  });
   return {
     raw,
     db,
     images,
+    changes,
+    watch,
     env,
     agent,
     upload,

@@ -46,13 +46,23 @@ function createMcpServer(e: McpEndpoint, ctx: ToolContext): McpServer {
   mcp.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: e.tools,
   }));
-  mcp.server.setRequestHandler(CallToolRequestSchema, (req) =>
-    e.call(
+  const reads = new Set(
+    e.tools
+      .filter((t) => t.annotations?.readOnlyHint === true)
+      .map((t) => t.name),
+  );
+  mcp.server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    const result = await e.call(
       { ...ctx, sessionId: ctx.sessionId ?? sessionFromMeta(req.params._meta) },
       req.params.name,
       req.params.arguments,
-    ),
-  );
+    );
+    // 結果を返す前に changed を待つのは、実行環境によっては、待たない Promise が応答の後に切られることがあるため。
+    if (result.isError !== true && !reads.has(req.params.name)) {
+      await ctx.env.CHANGES.changed();
+    }
+    return result;
+  });
   return mcp;
 }
 

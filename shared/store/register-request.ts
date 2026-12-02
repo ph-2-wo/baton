@@ -21,7 +21,8 @@ import {
   type Registration,
 } from "./registration";
 import { notNull, toRequestChoice } from "./read-rows";
-import { insertTerms, userDeletedNotices } from "./terms";
+import { insertTerms, registeredResources, userDeletedNotices } from "./terms";
+import { bumpVersions } from "./versions";
 
 export async function registerUserRequest(
   db: Db,
@@ -135,6 +136,7 @@ async function writeRequest(
     ...insertChoiceRows(db, "request", sessionId, r.choices),
     ...insertTerms(db, sessionId, req.terms, now),
     ...rebuildPendingKeys(db, sessionId),
+    bumpVersions(db, registeredResources(sessionId, req.terms)),
   ]);
   const { seq } = firstRow(resultOf(results, insert));
   return registered(db, "request", r, seq, plan, cardWarning(req.cards, plan));

@@ -4,6 +4,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { onError } from "../../../shared/http";
 import type { AppEnv, UiBindings } from "./bindings";
+import { notifyWrites, registerChanges } from "./changes";
 import { registerCommentTemplates } from "./comment-templates";
 import { registerCardComments, registerCommentEdits } from "./comments";
 import { registerData } from "./data";
@@ -40,12 +41,14 @@ export function createUi({
 
   // headers.ts の IMAGE_CACHE の private は、auth がこれより下のどのルートよりも先に登録されていることを前提にする。
   app.use(auth);
+  app.use(notifyWrites);
 
   registerPages(app);
   registerImages(app);
   registerImageRelay(app, outbound);
   checkPaths(app);
   registerData(app);
+  registerChanges(app);
   registerChoice(app, now);
   registerCardComments(app, now);
   registerCommentEdits(app, now);

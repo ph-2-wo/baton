@@ -10,6 +10,7 @@ import { orm, resultOf, runBatch, type Orm } from "./orm";
 import { notNull } from "./read-rows";
 import { pendingDeferrals, pendingItems, sessions, turns } from "./schema";
 import { currentTurn } from "./subqueries";
+import { bumpVersions } from "./versions";
 
 const qb = new QueryBuilder();
 
@@ -32,6 +33,7 @@ export async function startTurn(
     reads.deferrals,
     ...inbox,
     ...markRead(o, sessionId),
+    bumpVersions(db, [{ session: sessionId }, "sessions"]),
   ]);
   return turnResponse(
     firstRow(resultOf(results, turn)).turn,
@@ -52,7 +54,11 @@ export async function readInboxAtStop(
 ): Promise<Inbox> {
   const o = orm(db);
   const inbox = inboxReads(o, sessionId);
-  const results = await runBatch(o, [...inbox, ...markRead(o, sessionId)]);
+  const results = await runBatch(o, [
+    ...inbox,
+    ...markRead(o, sessionId),
+    bumpVersions(db, [{ session: sessionId }]),
+  ]);
   return readInbox(db, sessionId, inbox, results);
 }
 

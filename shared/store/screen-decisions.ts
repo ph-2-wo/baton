@@ -21,6 +21,7 @@ import { toRequestDecision } from "./read-requests";
 import { itemChoices, itemDecisions } from "./schema";
 import { choiceRows, oneSelection } from "./selection";
 import { currentTurn, itemIdOf } from "./subqueries";
+import { bumpVersions } from "./versions";
 
 const qb = new QueryBuilder();
 
@@ -64,6 +65,7 @@ async function writeUserRow<Q extends Batched>(
   const results = await runBatch(orm(db), [
     insert,
     ...rebuildPendingKeys(db, sessionId),
+    bumpVersions(db, [{ session: sessionId }]),
   ]);
   return resultOf(results, insert);
 }

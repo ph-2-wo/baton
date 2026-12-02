@@ -2,13 +2,17 @@ import { createMiddleware } from "hono/factory";
 import { ApiError, allow, pathIds } from "../../../shared/http";
 import type { UiApp } from "./bindings";
 
+export const isUpgrade = (header: string | undefined) =>
+  header?.toLowerCase() === "websocket";
+
 // sameOrigin を置くのは、ブラウザが、ほかの origin のページからのリクエストにも cookie を付けうるため。
 // Hono の CSRF Protection ミドルウェアは使わない。
 // Content-Type が application/json のリクエストを、Origin ヘッダーを検証せずに通すため。
 // apps/ui/client/src/api.ts は、書き込みを、同じ origin への fetch で、application/json で送る。
+// WebSocket の接続要求は GET でも照らすのは、ブラウザが、ほかの origin のページからの接続要求を CORS で止めないため。
 const sameOrigin = createMiddleware(async (c, next) => {
   if (
-    c.req.method !== "GET" &&
+    (c.req.method !== "GET" || isUpgrade(c.req.header("upgrade"))) &&
     c.req.header("origin") !== new URL(c.req.url).origin
   ) {
     throw new ApiError(
@@ -21,6 +25,7 @@ const sameOrigin = createMiddleware(async (c, next) => {
 });
 
 export const DATA = "/sessions/:session_id/data";
+export const CHANGES = "/sessions/:session_id/changes";
 export const CHOICE = "/sessions/:session_id/actions/:seq/choice";
 export const ACTION_COMMENTS = "/sessions/:session_id/actions/:seq/comments";
 export const COMMENT = "/sessions/:session_id/comments/:comment_id";
@@ -39,6 +44,7 @@ export const REQUEST_HISTORY =
 // Hono は登録した順に middleware と handler を実行するので、checkPaths はルートより先に呼ぶ。
 export function checkPaths(app: UiApp) {
   app.use(DATA, allow("GET"), pathIds());
+  app.use(CHANGES, allow("GET"), sameOrigin, pathIds());
   app.use(ACTION_HISTORY, allow("GET"), pathIds());
   app.use(REQUEST_HISTORY, allow("GET"), pathIds());
   app.use(CHOICE, allow("PUT"), sameOrigin, pathIds());

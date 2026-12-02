@@ -27,6 +27,7 @@ import {
   pendingDeferrals,
 } from "./schema";
 import { currentTurn, itemIdOf, nextDeferralSeq } from "./subqueries";
+import { bumpVersions } from "./versions";
 
 const qb = new QueryBuilder();
 
@@ -77,7 +78,10 @@ export async function registerDeferral(
     .returning({ seq: deferrals.seq });
   for (let attempt = 0; ; attempt++) {
     try {
-      const results = await runBatch(o, [insert]);
+      const results = await runBatch(o, [
+        insert,
+        bumpVersions(db, [{ session: sessionId }]),
+      ]);
       return { ok: true, value: firstRow(resultOf(results, insert)).seq };
     } catch (e) {
       if (attempt === 0 && isPkConflict(e, "deferrals")) {
@@ -182,6 +186,7 @@ async function writeDeferral(
         decision,
         insert,
         ...rebuildPendingKeys(db, sessionId),
+        bumpVersions(db, [{ session: sessionId }]),
       ]);
       return {
         ok: true,
@@ -223,9 +228,11 @@ export async function withdrawDeferral(
     return { ok: false, error: "already_decided" };
   }
   try {
-    const rows = rowsOf<{ decided_turn: number }>(
-      await db.query(insertWithdrawal(db, sessionId, seq, req, now)),
-    );
+    const [inserted] = await db.transaction([
+      insertWithdrawal(db, sessionId, seq, req, now),
+      statementOf(bumpVersions(db, [{ session: sessionId }])),
+    ]);
+    const rows = rowsOf<{ decided_turn: number }>(inserted);
     return { ok: true, value: firstRow(rows).decided_turn };
   } catch (e) {
     if (isPkConflict(e, "deferral_decisions")) {
