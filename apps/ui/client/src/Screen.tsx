@@ -154,7 +154,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
   const place = useScreenPlace(sessionId, data, readAt, scope);
-  const { lanes, tab, index, go, remember } = place;
+  const { lanes, tab, index, go, remember, dropKept } = place;
   const row = itemAt(lanes[tab], index[tab]);
   const { reply, setReply, draft, setDraft, forgetDraft, openComment } =
     useReply(row, wide);
@@ -165,6 +165,9 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   usePageKeys((reply !== null && !wide) || scopeShown || zoom, (by) => {
     go(tab, index[tab] + by);
   });
+  const dropGone = () => {
+    dropKept(tab);
+  };
 
   const replyItem = replyItemOf(lanes, reply);
   const nA = laneOpenCount(lanes.A);
@@ -238,6 +241,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
             }}
             onTab={switchTab}
             onComment={openRowComment}
+            onDropGone={dropGone}
             lanes={lanesEl}
             sheets={sheets}
             commentOpen={reply !== null}
@@ -249,6 +253,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
               sessionId={sessionId}
               error={error}
               row={row}
+              onDropGone={dropGone}
             />
             {lanesEl}
             {sheets}

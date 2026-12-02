@@ -39,6 +39,9 @@ export const shown = (kind: "action" | "request", seq: number) =>
 export const rail = () =>
   page.getByRole("slider", { name: "アクションと依頼" });
 
+export const goneMark = () =>
+  page.getByRole("button", { name: "並びから外れたこの行を外す" });
+
 // ブラウザのタブが裏に回る・前面に戻る操作は userEvent に無いので、document.visibilityState を差し替えて visibilitychange を出す。
 // visibilitychange は document で起き、window へ伝わる。
 const setVisibility = (state: DocumentVisibilityState) => {

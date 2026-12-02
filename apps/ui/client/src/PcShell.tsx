@@ -126,6 +126,7 @@ interface WideScreenProps {
   onGo: (i: number) => void;
   onTab: (t: Tab) => void;
   onComment: (() => void) | undefined;
+  onDropGone: () => void;
   lanes: ReactNode;
   sheets: ReactNode;
   commentOpen: boolean;
@@ -224,6 +225,7 @@ export function WideScreen(p: WideScreenProps) {
           sessionId={p.sessionId}
           error={p.error}
           row={p.row}
+          onDropGone={p.onDropGone}
           tools={
             <Tools
               session={p.data}

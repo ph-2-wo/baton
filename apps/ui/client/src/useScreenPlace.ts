@@ -101,6 +101,27 @@ function useFollowedPlace(
   return [shown, at, setPlace] as const;
 }
 
+function useDropKept(
+  lanes: Lanes,
+  shown: Lanes,
+  at: Record<Tab, string>,
+  setPlace: ReturnType<typeof useFollowedPlace>[2],
+  rememberIn: (rows: readonly Row[], t: Tab, id: string) => void,
+) {
+  return useCallback(
+    (t: Tab) => {
+      const id = followRow(shown[t], lanes[t], at[t]);
+      setPlace((p) => ({
+        ...p,
+        shown: { ...p.shown, [t]: lanes[t] },
+        at: { ...p.at, [t]: id },
+      }));
+      rememberIn(lanes[t], t, id);
+    },
+    [lanes, shown, at, setPlace, rememberIn],
+  );
+}
+
 // remember が URL に書くまで opening.tab を使うのは、opening.tab のタブを最初の render から開いた状態で作るため。
 function useUrlPlace(
   opening: Opening & { lanes: Lanes },
@@ -166,7 +187,8 @@ export function useScreenPlace(
     },
     [shown, remember, setPlace],
   );
+  const dropKept = useDropKept(lanes, shown, at, setPlace, rememberIn);
   const index = { A: rowIndex(shown.A, at.A), R: rowIndex(shown.R, at.R) };
   const live = useLiveLanes(sessionId, scope, shown);
-  return { lanes: live, tab, index, go, remember };
+  return { lanes: live, tab, index, go, remember, dropKept };
 }

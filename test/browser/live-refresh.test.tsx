@@ -5,6 +5,7 @@ import { dropChanges, notifyChanged, restoreChanges } from "./changes-fake";
 import { fakeState, newServer, settleOnServer } from "./gateway-fake";
 import { action, request } from "./gateway-seed";
 import {
+  goneMark,
   leavePage,
   openScreen,
   rail,
@@ -21,7 +22,6 @@ const onRow = async (id: string, title: string) => {
     .element(rail())
     .toHaveAttribute("aria-valuetext", `${id} ${title}`);
 };
-const goneMark = () => page.getByRole("img", { name: "並びから外れた行" });
 const commentButton = () =>
   page
     .getByRole("tablist", { name: "表示するもの" })

@@ -164,8 +164,16 @@ body {
   width: 14px;
   height: 14px;
 }
-.meta svg.gone {
+.meta .gone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -8px;
+  padding: 8px;
+  border: 0;
+  background: none;
   color: var(--del);
+  cursor: pointer;
 }
 .meta .fc {
   display: inline-flex;

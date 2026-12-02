@@ -12,6 +12,7 @@ const head = (over: Partial<Extract<Row, { kind: "action" }>>) =>
       session={{ workspace: "r", agent: null, place: null }}
       sessionId="cse_abcd"
       error={null}
+      onDropGone={vi.fn<() => void>()}
       row={
         {
           kind: "action",

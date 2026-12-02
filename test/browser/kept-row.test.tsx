@@ -17,7 +17,7 @@ import {
   open as openWide,
   resize,
 } from "./pc-helpers";
-import { openScreen, rail, shown } from "./screen-helpers";
+import { goneMark, openScreen, rail, shown } from "./screen-helpers";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
@@ -28,7 +28,6 @@ const onRow = async (id: string, title: string) => {
     .element(rail())
     .toHaveAttribute("aria-valuetext", `${id} ${title}`);
 };
-const goneMark = () => page.getByRole("img", { name: "並びから外れた行" });
 const choice = (name: string) => page.getByRole("button", { name });
 
 const twoChoices = (seq: number) =>
@@ -110,6 +109,36 @@ describe("残した行での操作", () => {
     expect(savedChoice(fakeState.server, 10)).toBe("no");
   });
 
+  it.each([
+    {
+      name: "決めること",
+      at: "at=N10",
+      kind: "action",
+      seq: 10,
+      next: 11,
+      search: "?scope=open&at=N11",
+    },
+    {
+      name: "お願い",
+      at: "tab=requests&at=N5",
+      kind: "request",
+      seq: 5,
+      next: 6,
+      search: "?scope=open&tab=requests&at=N6",
+    },
+  ] as const)(
+    "$name のタブで、残した行の印を押すと、その行を外し、残る次の行へ移って URL に残す",
+    async ({ at, kind, seq, next, search }) => {
+      const router = await openScreen(`/sessions/s1?scope=open&${at}`);
+      settleOnServer(fakeState.server, kind, seq);
+      notifyChanged(fakeState.server);
+      await userEvent.click(goneMark());
+      await expect.element(shown(kind, next)).toBeInViewport({ ratio: 0.5 });
+      await expect.element(shown(kind, seq)).not.toBeInTheDocument();
+      expect(router.state.location.search).toBe(search);
+    },
+  );
+
   it("タブを替えた後の読み直しで、残した行を外し、戻ると残る次の行にいる", async () => {
     await keptN10();
     await userEvent.click(page.getByRole("tab", { name: "お願い" }));
@@ -122,6 +151,20 @@ describe("残した行での操作", () => {
     await userEvent.click(page.getByRole("tab", { name: "決めること" }));
     await onRow("N11", "Action 11");
     await expect.element(shown("action", 10)).not.toBeInTheDocument();
+  });
+});
+
+describe("840px 以上の画面", () => {
+  it("残した行の印を押すと、その行を外し、残る次の行へ移って URL に残す", async () => {
+    await resize(GRID_WINDOW);
+    const router = await openWide("/sessions/s1?scope=open&at=N10");
+    await expect.element(shown("action", 10)).toBeInViewport({ ratio: 0.5 });
+    settleOnServer(fakeState.server, "action", 10);
+    notifyChanged(fakeState.server);
+    await userEvent.click(goneMark());
+    await expect.element(shown("action", 11)).toBeInViewport({ ratio: 0.5 });
+    await expect.element(shown("action", 10)).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe("?scope=open&at=N11");
   });
 });
 
