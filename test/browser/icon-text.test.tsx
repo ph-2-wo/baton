@@ -50,6 +50,35 @@ describe("上の枠の見込み・出し直し", () => {
       .toBeVisible();
     await expect.element(page.getByText("N1", { exact: true })).toBeVisible();
   });
+
+  it("並びから外れた行の印は、縦横 44px の範囲で押せ、その範囲は隣の番号と見込みの印に重ならない", async () => {
+    await head({
+      gone: true,
+      forecast: { kind: "levels", ok: "high", need: "low" },
+    });
+    const mark = page
+      .getByRole("button", { name: "並びから外れたこの行を外す" })
+      .element();
+    const hit = (x: number, y: number) =>
+      document.elementFromPoint(x, y)?.closest("button") === mark;
+    const r = mark.getBoundingClientRect();
+    const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
+    expect([
+      hit(cx - 21, cy),
+      hit(cx + 21, cy),
+      hit(cx, cy - 21),
+      hit(cx, cy + 21),
+    ]).toEqual([true, true, true, true]);
+    for (const neighbor of [
+      page.getByText("N12", { exact: true }),
+      page.getByRole("img", { name: "ok 高" }),
+    ]) {
+      const n = neighbor.element().getBoundingClientRect();
+      expect(hit(n.x + n.width / 2, n.y + n.height / 2)).toBe(false);
+      expect(hit(n.right - 1, cy)).toBe(false);
+      expect(hit(n.left + 1, cy)).toBe(false);
+    }
+  });
 });
 
 describe("コードのコピー", () => {
