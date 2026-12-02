@@ -5,6 +5,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import { Rail } from "./Rail";
@@ -22,6 +23,26 @@ interface LaneProps {
   scope: ScreenScope;
   onGo: (index: number) => void;
   onComment: CommentOpener;
+  // afterFocus を渡すと、render の後に index の行へ focus を移してから呼ぶ。
+  afterFocus?: (() => void) | undefined;
+}
+
+// preventScroll にするのは、Embla が scrollTo で動かす .track の位置を、focus のスクロールで崩さないため。
+function useRowFocus(
+  laneRef: RefObject<HTMLDivElement | null>,
+  index: number,
+  afterFocus: (() => void) | undefined,
+) {
+  useEffect(() => {
+    if (!afterFocus) {
+      return;
+    }
+    const rows = laneRef.current?.querySelectorAll<HTMLElement>(
+      ":scope > .track > .row",
+    );
+    rows?.[index]?.focus({ preventScroll: true });
+    afterFocus();
+  }, [laneRef, index, afterFocus]);
 }
 
 function useLaneCarousel(index: number) {
@@ -75,8 +96,10 @@ export function Lane({
   scope,
   onGo,
   onComment,
+  afterFocus,
 }: LaneProps) {
   const { setRef, laneRef } = useLaneCarousel(index);
+  useRowFocus(laneRef, index, afterFocus);
   useVerticalSwipe(laneRef, (step) => {
     onGo(index + step);
   });

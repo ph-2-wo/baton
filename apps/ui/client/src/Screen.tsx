@@ -165,8 +165,10 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   usePageKeys((reply !== null && !wide) || scopeShown || zoom, (by) => {
     go(tab, index[tab] + by);
   });
+  const [focusRow, setFocusRow] = useState(false);
   const dropGone = () => {
     dropKept(tab);
+    setFocusRow(true);
   };
 
   const replyItem = replyItemOf(lanes, reply);
@@ -194,6 +196,13 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
         go(t, i);
       }}
       onComment={openComment}
+      afterFocus={
+        focusRow && t === tab
+          ? () => {
+              setFocusRow(false);
+            }
+          : undefined
+      }
     />
   ));
   const sheets = (

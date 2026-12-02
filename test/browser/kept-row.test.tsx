@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { notifyChanged } from "./changes-fake";
 import {
@@ -42,6 +42,8 @@ const rowComment = () =>
     .getByRole("tablist", { name: "表示するもの" })
     .getByRole("button", { name: "コメント" });
 const commentBox = () => page.getByRole("textbox", { name: "コメント" });
+const focusedHas = (l: Locator) =>
+  l.element().closest(".row") === document.activeElement;
 
 const twoChoices = (seq: number) =>
   action(seq, {
@@ -142,6 +144,7 @@ describe("残した行での操作", () => {
       await expect.element(shown(kind, next)).toBeInViewport({ ratio: 0.5 });
       await expect.element(shown(kind, seq)).not.toBeInTheDocument();
       expect(router.state.location.search).toBe(search);
+      expect(focusedHas(shown(kind, next))).toBe(true);
     },
   );
 
@@ -260,6 +263,7 @@ describe("840px 以上の画面", () => {
     await expect.element(shown("action", 11)).toBeInViewport({ ratio: 0.5 });
     await expect.element(shown("action", 10)).not.toBeInTheDocument();
     expect(router.state.location.search).toBe("?scope=open&at=N11");
+    expect(focusedHas(shown("action", 11))).toBe(true);
   });
 });
 
