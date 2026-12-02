@@ -164,6 +164,9 @@ body {
   width: 14px;
   height: 14px;
 }
+.meta svg.gone {
+  color: var(--del);
+}
 .meta .fc {
   display: inline-flex;
   align-items: center;
