@@ -19,10 +19,11 @@ import { ScreenHead } from "./ScreenHead";
 import { TabBar } from "./TabBar";
 import { useText } from "./text";
 import { TermSheet, type OpenTerm } from "./TermSheet";
+import { usePageKeys } from "./usePageKeys";
 import { replyItemOf, useReply } from "./useReply";
 import { useScreenPlace } from "./useScreenPlace";
 import { useZoomViewer } from "./useZoomViewer";
-import { inEditable, useWide } from "./wide";
+import { useWide } from "./wide";
 
 export function Message({ text }: { text: string }) {
   return <p className="message">{text}</p>;
@@ -143,26 +144,6 @@ function useScreenHolds({ reply, scopeOpen, zoom, term, wide }: Holds) {
     },
     [],
   );
-}
-
-function usePageKeys(blocked: boolean, step: (by: number) => void) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (blocked || inEditable(e)) {
-        return;
-      }
-      if (e.key === "PageDown") {
-        step(1);
-      }
-      if (e.key === "PageUp") {
-        step(-1);
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-    };
-  });
 }
 
 // eslint-disable-next-line max-lines-per-function -- 840px 以上と未満の画面の組み立てと、state を持つ hook の呼び出しで、分けると props の入れ物しか作れない
