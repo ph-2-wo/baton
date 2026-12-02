@@ -28,6 +28,7 @@ import {
 } from "./api";
 import { isHeld } from "./hold";
 import { keptCache } from "./keptRows";
+import { readCountingLeaves } from "./leaves";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +42,10 @@ export const SCREEN_KEY = "screen";
 export const screenQuery = (sessionId: string, scope: ScreenScope) =>
   queryOptions({
     queryKey: [SCREEN_KEY, sessionId, scope],
-    queryFn: () => loadScreen(sessionId, scope),
+    queryFn: ({ signal }) =>
+      readCountingLeaves(sessionId, scope, signal, () =>
+        loadScreen(sessionId, scope),
+      ),
   });
 
 export const useScreen = (sessionId: string, scope: ScreenScope) =>

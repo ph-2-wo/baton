@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { dropChanges, notifyChanged, restoreChanges } from "./changes-fake";
-import { fakeState, newServer, settleOnServer } from "./gateway-fake";
-import { action, request } from "./gateway-seed";
+import {
+  fakeState,
+  holdLoadReply,
+  newServer,
+  settleOnServer,
+} from "./gateway-fake";
+import { action, HOME, request } from "./gateway-seed";
 import {
   goneMark,
   leavePage,
@@ -128,6 +133,26 @@ describe("読み直しで今いる行が並びから外れたとき", () => {
     await openScreen("/sessions/s1?scope=open&at=N10");
     settleOnServer(fakeState.server, "action", 10);
     returnToPage();
+    await onRow("N11", "Action 11");
+    await expect.element(goneMark()).not.toBeInTheDocument();
+  });
+
+  it("隠れる前に読んだ中身が戻った後に届いても、その後の読み直しで外れた行は残さず、次の行へ移る", async () => {
+    await openScreen("/sessions/s1?scope=open&at=N10");
+    await onRow("N10", "Action 10");
+    const release = holdLoadReply(fakeState.server, HOME);
+    const before = fakeState.server.loads;
+    notifyChanged(fakeState.server);
+    await vi.waitFor(() => {
+      expect(fakeState.server.loads).toBeGreaterThan(before);
+    });
+    settleOnServer(fakeState.server, "action", 10);
+    returnToPage();
+    release();
+    await vi.waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
+    notifyChanged(fakeState.server);
     await onRow("N11", "Action 11");
     await expect.element(goneMark()).not.toBeInTheDocument();
   });
