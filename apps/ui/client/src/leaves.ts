@@ -1,4 +1,6 @@
 import type { ScreenScope } from "../../../../shared/model/responses";
+import type { ItemKind } from "./api";
+import { itemRowId } from "./rows";
 
 // count を React の state にしないのは、screenQuery の queryFn が、読み込みを始めたときの値を読むため。
 let count = 0;
@@ -30,6 +32,46 @@ const readKey = (sessionId: string, scope: ScreenScope) =>
 
 export const lastReadStart = (sessionId: string, scope: ScreenScope) =>
   readStarts.get(readKey(sessionId, scope));
+
+// pressed を React の state にしないのは、書く useChoice・useDone へ、useScreenPlace の state を渡す道が無いため。
+const pressed = new Map<string, Set<string>>();
+const NONE: ReadonlySet<string> = new Set();
+
+// putChoice・putDone の応答を待たずに呼ぶ。
+// useChangeFeed が受けた通知で始まる screenQuery の refetch が、putChoice・putDone の応答より先に返りうるため。
+// 返す関数は、この呼び出しが pressedRows に id を足したときだけ、その id を外す。
+export function pressRow(
+  sessionId: string,
+  scope: ScreenScope,
+  kind: ItemKind,
+  seq: number,
+): () => void {
+  stayHere();
+  const key = readKey(sessionId, scope);
+  const id = itemRowId(kind, seq);
+  const rows = pressed.get(key) ?? new Set();
+  const added = !rows.has(id);
+  pressed.set(key, rows.add(id));
+  return () => {
+    if (added) {
+      pressed.get(key)?.delete(id);
+    }
+  };
+}
+
+export const pressedRows = (
+  sessionId: string,
+  scope: ScreenScope,
+): ReadonlySet<string> => pressed.get(readKey(sessionId, scope)) ?? NONE;
+
+export function forgetPressed(sessionId: string, scope: ScreenScope) {
+  pressed.delete(readKey(sessionId, scope));
+}
+
+export function countHide() {
+  countLeave();
+  pressed.clear();
+}
 
 export async function readCountingLeaves<T>(
   sessionId: string,

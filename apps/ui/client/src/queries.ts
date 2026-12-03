@@ -28,7 +28,7 @@ import {
 } from "./api";
 import { isHeld } from "./hold";
 import { keptCache } from "./keptRows";
-import { readCountingLeaves, stayHere } from "./leaves";
+import { pressRow, readCountingLeaves, stayHere } from "./leaves";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -139,7 +139,7 @@ export function useChoice(sessionId: string, scope: ScreenScope, seq: number) {
     mutationFn: (choice: Choice | null) =>
       putChoice(sessionId, seq, choice?.key ?? null),
     onMutate: async (choice) => {
-      stayHere();
+      const unpress = pressRow(sessionId, scope, "action", seq);
       await cache.settle();
       const prev = cache.readAction(seq)?.current ?? null;
       setCurrent({
@@ -152,9 +152,12 @@ export function useChoice(sessionId: string, scope: ScreenScope, seq: number) {
         decided_at: new Date().toISOString(),
         decided_turn: prev?.decided_turn ?? 0,
       });
-      return { prev };
+      return { prev, unpress };
     },
-    onError: (_e, _v, ctx) => setCurrent(ctx?.prev ?? null),
+    onError: (_e, _v, ctx) => {
+      ctx?.unpress();
+      setCurrent(ctx?.prev ?? null);
+    },
     // 進行中の refetch が mutation の前の current を返しうるので、setCurrent の前に settle で cancel する。
     onSuccess: async (r) => {
       await cache.settle();
@@ -185,7 +188,7 @@ export function useDone(sessionId: string, scope: ScreenScope, seq: number) {
     mutationFn: (v: { done: boolean; choice?: RequestChoice }) =>
       putDone(sessionId, seq, v.done, v.choice?.key),
     onMutate: async ({ done, choice }) => {
-      stayHere();
+      const unpress = pressRow(sessionId, scope, "request", seq);
       await cache.settle();
       const prev = cache.readRequest(seq)?.current ?? null;
       setCurrent({
@@ -196,9 +199,12 @@ export function useDone(sessionId: string, scope: ScreenScope, seq: number) {
         decided_at: new Date().toISOString(),
         decided_turn: prev?.decided_turn ?? 0,
       });
-      return { prev };
+      return { prev, unpress };
     },
-    onError: (_e, _v, ctx) => setCurrent(ctx?.prev ?? null),
+    onError: (_e, _v, ctx) => {
+      ctx?.unpress();
+      setCurrent(ctx?.prev ?? null);
+    },
     // 進行中の refetch が mutation の前の current を返しうるので、setCurrent の前に settle で cancel する。
     onSuccess: async (r) => {
       await cache.settle();
