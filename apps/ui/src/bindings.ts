@@ -1,11 +1,18 @@
 import type { Context, Hono } from "hono";
 import type { ChangeFeed } from "../../../shared/changes";
+import type { FileOpenWay, OpenerOs } from "../../../shared/file-path";
 import type { PathIds } from "../../../shared/http";
 import type { ImageBucket } from "../../../shared/image";
 import type { Db } from "../../../shared/store/db";
 
 export interface Assets {
   indexHtml(): Promise<string>;
+}
+
+// open は、path がその OS の絶対パスでないときと、path にファイルもディレクトリも無いときに "missing" を返す。
+export interface FileOpener {
+  os: OpenerOs;
+  open(path: string, how: FileOpenWay): Promise<"opened" | "missing">;
 }
 
 export interface UiBindings {
@@ -16,6 +23,8 @@ export interface UiBindings {
   MAPS_EMBED_KEY?: string;
   // /images/relay/... のパスの署名に使う secret なので、リポジトリに commit するファイルには書かない。
   IMAGE_RELAY_KEY?: string;
+  // 画面を開くブラウザと同じ PC で動く実行環境だけが渡す。
+  FILE_OPENER?: FileOpener;
 }
 
 export type AppEnv = { Bindings: UiBindings } & PathIds;

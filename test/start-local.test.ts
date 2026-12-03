@@ -168,6 +168,23 @@ describe("startLocal", () => {
     expect(await res.json()).toMatchObject({ error: "forbidden_origin" });
   });
 
+  it("has the file openings route on the UI port on this OS, for its own origin only", async () => {
+    const { settings, start } = await newSetup();
+    await start();
+    const ui = `http://127.0.0.1:${String(settings.uiPort)}`;
+    const open = (headers: Record<string, string>) =>
+      fetch(`${ui}/sessions/s1/file-openings`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ path: "/etc/hosts", how: "open" }),
+      });
+    const refused = await open({});
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: "forbidden_origin" });
+    const own = await open({ origin: ui });
+    expect(await own.json()).toMatchObject({ error: "session_not_found" });
+  });
+
   it("stores an image put to the upload port with a URL signed by the key in the data directory", async () => {
     const { settings, start } = await newSetup();
     await start();

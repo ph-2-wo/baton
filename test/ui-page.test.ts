@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapsKeyMeta, withMapsKey } from "../apps/ui/src/page";
+import { headMeta, withHead } from "../apps/ui/src/page";
 import { handleRequest } from "../apps/ui/src/ui";
 import {
   IMAGE_BYTES,
@@ -84,24 +84,26 @@ describe("page", () => {
   });
 
   it("writes the Maps Embed key into a meta that cannot break out of its attribute", () => {
-    expect(mapsKeyMeta("AIza-x_1")).toBe(
+    expect(headMeta("maps-embed-key", "AIza-x_1")).toBe(
       '<meta name="maps-embed-key" content="AIza-x_1">',
     );
-    expect(mapsKeyMeta('a"><script>&')).toBe(
+    expect(headMeta("maps-embed-key", 'a"><script>&')).toBe(
       '<meta name="maps-embed-key" content="a&quot;&gt;&lt;script&gt;&amp;">',
     );
   });
 
   it("puts the key before the first </head> whatever its case, keeps $ in the key as it is, and returns a body without </head> as it is", () => {
-    expect(withMapsKey("<head></HEAD><head></head>", "k")).toBe(
+    expect(
+      withHead("<head></HEAD><head></head>", headMeta("maps-embed-key", "k")),
+    ).toBe(
       '<head><meta name="maps-embed-key" content="k"></HEAD><head></head>',
     );
-    expect(withMapsKey("<head></head>", "$&$1$`")).toBe(
-      '<head><meta name="maps-embed-key" content="$&amp;$1$`"></head>',
-    );
-    expect(withMapsKey("<body>no head</body>", "k")).toBe(
-      "<body>no head</body>",
-    );
+    expect(
+      withHead("<head></head>", headMeta("maps-embed-key", "$&$1$`")),
+    ).toBe('<head><meta name="maps-embed-key" content="$&amp;$1$`"></head>');
+    expect(
+      withHead("<body>no head</body>", headMeta("maps-embed-key", "k")),
+    ).toBe("<body>no head</body>");
   });
 
   it("returns a message page for an unknown session, a wrong scope, writing to the page and other paths", async () => {

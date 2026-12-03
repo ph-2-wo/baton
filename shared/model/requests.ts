@@ -1,4 +1,5 @@
 // apps/ui/client のバンドルからも読むので、zod を読まない。
+import type { FileOpenWay } from "../file-path";
 import type { Choice, RequestChoice, RequestType } from "./actions";
 import type { CardInput } from "./card";
 import type { Level, Reason } from "./limits";
@@ -130,6 +131,10 @@ export interface DoneRequest {
   done: boolean;
   choice_key?: string | undefined;
 }
+export interface FileOpeningRequest {
+  path: string;
+  how: FileOpenWay;
+}
 
 export type ErrorCode =
   | "invalid_value"
@@ -151,7 +156,9 @@ export type ErrorCode =
   | "method_not_allowed"
   | "upgrade_required"
   | "forbidden_origin"
-  | "forbidden_host";
+  | "forbidden_host"
+  | "file_not_linked"
+  | "file_not_found";
 
 export interface ErrorResponse {
   error: ErrorCode;

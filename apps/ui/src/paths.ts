@@ -37,6 +37,7 @@ export const TERM_BODY_RESTORATION =
 export const DONE = "/sessions/:session_id/user-requests/:seq/done";
 export const REQUEST_COMMENTS =
   "/sessions/:session_id/user-requests/:seq/comments";
+export const FILE_OPENINGS = "/sessions/:session_id/file-openings";
 export const ACTION_HISTORY = "/sessions/:session_id/actions/:seq/card-history";
 export const REQUEST_HISTORY =
   "/sessions/:session_id/user-requests/:seq/card-history";
@@ -61,4 +62,5 @@ export function checkPaths(app: UiApp) {
   app.use(TERM_BODY_RESTORATION, allow("POST"), sameOrigin, pathIds());
   app.use(DONE, allow("PUT"), sameOrigin, pathIds());
   app.use(REQUEST_COMMENTS, allow("POST"), sameOrigin, pathIds());
+  app.use(FILE_OPENINGS, allow("POST"), sameOrigin, pathIds());
 }

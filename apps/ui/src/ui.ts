@@ -9,6 +9,7 @@ import { registerCommentTemplates } from "./comment-templates";
 import { registerCardComments, registerCommentEdits } from "./comments";
 import { registerData } from "./data";
 import { registerChoice, registerDone } from "./decisions";
+import { registerFileOpenings } from "./files";
 import { securityHeaders } from "./headers";
 import { registerImageRelay, registerImages } from "./images";
 import { renderMessage } from "./message";
@@ -55,6 +56,7 @@ export function createUi({
   registerCommentTemplates(app, now);
   registerTermBodies(app, now);
   registerDone(app, now);
+  registerFileOpenings(app);
   return app;
 }
 
