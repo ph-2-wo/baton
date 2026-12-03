@@ -19,10 +19,11 @@ import { ScreenHead } from "./ScreenHead";
 import { TabBar } from "./TabBar";
 import { useText } from "./text";
 import { TermSheet, type OpenTerm } from "./TermSheet";
+import { usePageKeys } from "./usePageKeys";
 import { replyItemOf, useReply } from "./useReply";
 import { useScreenPlace } from "./useScreenPlace";
 import { useZoomViewer } from "./useZoomViewer";
-import { inEditable, useWide } from "./wide";
+import { useWide } from "./wide";
 
 export function Message({ text }: { text: string }) {
   return <p className="message">{text}</p>;
@@ -145,26 +146,6 @@ function useScreenHolds({ reply, scopeOpen, zoom, term, wide }: Holds) {
   );
 }
 
-function usePageKeys(blocked: boolean, step: (by: number) => void) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (blocked || inEditable(e)) {
-        return;
-      }
-      if (e.key === "PageDown") {
-        step(1);
-      }
-      if (e.key === "PageUp") {
-        step(-1);
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-    };
-  });
-}
-
 // eslint-disable-next-line max-lines-per-function -- 840px 以上と未満の画面の組み立てと、state を持つ hook の呼び出しで、分けると props の入れ物しか作れない
 function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   const wide = useWide();
@@ -173,7 +154,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   const { zoom, openZoom } = useZoomViewer();
   const { glossary, term, setTerm } = useScreenGlossary(data, sessionId);
   const place = useScreenPlace(sessionId, data, readAt, scope);
-  const { lanes, tab, index, go, remember } = place;
+  const { lanes, tab, index, go, remember, dropKept } = place;
   const row = itemAt(lanes[tab], index[tab]);
   const { reply, setReply, draft, setDraft, forgetDraft, openComment } =
     useReply(row, wide);
@@ -184,6 +165,11 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
   usePageKeys((reply !== null && !wide) || scopeShown || zoom, (by) => {
     go(tab, index[tab] + by);
   });
+  const [focusRow, setFocusRow] = useState(false);
+  const dropGone = () => {
+    dropKept(tab);
+    setFocusRow(true);
+  };
 
   const replyItem = replyItemOf(lanes, reply);
   const nA = laneOpenCount(lanes.A);
@@ -210,6 +196,13 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
         go(t, i);
       }}
       onComment={openComment}
+      afterFocus={
+        focusRow && t === tab
+          ? () => {
+              setFocusRow(false);
+            }
+          : undefined
+      }
     />
   ));
   const sheets = (
@@ -257,6 +250,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
             }}
             onTab={switchTab}
             onComment={openRowComment}
+            onDropGone={dropGone}
             lanes={lanesEl}
             sheets={sheets}
             commentOpen={reply !== null}
@@ -268,6 +262,7 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
               sessionId={sessionId}
               error={error}
               row={row}
+              onDropGone={dropGone}
             />
             {lanesEl}
             {sheets}

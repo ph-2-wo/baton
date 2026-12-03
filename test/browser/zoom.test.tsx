@@ -231,7 +231,7 @@ describe("全画面が開いているあいだの PageDown", () => {
       .element(rail())
       .toHaveAttribute("aria-valuetext", "N9 Action 9");
     // 全画面の DOM は、閉じたときすぐ消える。
-    // Screen.tsx の usePageKeys が、閉じた状態の keydown の listener を付け直すのは、その後の描画の後。
+    // usePageKeys が、閉じた状態の keydown の listener を付け直すのは、その後の描画の後。
     // 閉じたことを示す要素は無い。
     await vi.waitFor(async () => {
       if (rail().element().getAttribute("aria-valuetext") === "N9 Action 9") {

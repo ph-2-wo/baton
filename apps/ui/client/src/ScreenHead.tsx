@@ -68,12 +68,14 @@ export function ScreenHead({
   sessionId,
   error,
   row,
+  onDropGone,
   tools,
 }: {
   session: Pick<ScreenData, "workspace" | "agent" | "place">;
   sessionId: string;
   error: Error | null;
   row: Row;
+  onDropGone: () => void;
   tools?: ReactNode;
 }) {
   const t = useText();
@@ -96,12 +98,14 @@ export function ScreenHead({
       <div className="meta">
         <span className="id">{row.label}</span>
         {row.gone && (
-          <ListX
+          <button
+            type="button"
             className="gone"
-            strokeWidth={1.8}
-            role="img"
             aria-label={t("screenHead.gone")}
-          />
+            onClick={onDropGone}
+          >
+            <ListX strokeWidth={1.8} aria-hidden="true" />
+          </button>
         )}
         {row.replaces && (
           <span

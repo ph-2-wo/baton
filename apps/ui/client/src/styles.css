@@ -164,6 +164,22 @@ body {
   width: 14px;
   height: 14px;
 }
+/* 押せる範囲（.gone::before）の 44px の幅を、左右の margin と .meta の gap の中に収めるのは、.id と .fc に重ねないため。 */
+.meta .gone {
+  position: relative;
+  display: flex;
+  margin: 0 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--del);
+  cursor: pointer;
+}
+.meta .gone::before {
+  content: "";
+  position: absolute;
+  inset: -15px;
+}
 .meta .fc {
   display: inline-flex;
   align-items: center;

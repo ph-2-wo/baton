@@ -4,6 +4,7 @@ import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import { keepRow, useLiveLanes } from "./keptRows";
+import { countLeave, lastReadStart, lastStay, leaveCount } from "./leaves";
 import {
   decisionRows,
   followRow,
@@ -45,17 +46,11 @@ function placeParams(
   return next;
 }
 
-// 画面が隠れた回数と、タブを替えた回数の和を返す。
-function useLeaveCount(tab: Tab) {
-  const [hidden, setHidden] = useState(0);
-  const [switched, setSwitched] = useState({ tab, count: 0 });
-  if (switched.tab !== tab) {
-    setSwitched({ tab, count: switched.count + 1 });
-  }
+function useCountHidden() {
   useEffect(() => {
     const onChange = () => {
       if (document.visibilityState === "hidden") {
-        setHidden((n) => n + 1);
+        countLeave();
       }
     };
     document.addEventListener("visibilitychange", onChange);
@@ -63,32 +58,42 @@ function useLeaveCount(tab: Tab) {
       document.removeEventListener("visibilitychange", onChange);
     };
   }, []);
-  return hidden + switched.count + (switched.tab === tab ? 0 : 1);
 }
 
-// left は、画面が隠れた回数とタブを替えた回数の和で、at を決めた後に行を離れたかを、place の left と比べて見分ける。
-// readAt は TanStack Query の dataUpdatedAt で、読み直した中身が前と同じで lanes が変わらなくても変わる。
-// readAt を見るのは、そのときも、離れた後の残した行を外すため。
-// followRow と keepRow に、前に出していた並びが要るので、place には、出していた並び shown と、それを作った lanes を持つ。
+// setQueryData だけの変化で leaveCount まで進めると、隠れているあいだに返った useChoice の応答で countLeave が打ち消される。
+const nextLeft = (
+  left: number,
+  read: { seq?: number; left?: number },
+  seq: number | undefined,
+) => (read.seq === seq ? left : Math.max(read.left ?? leaveCount(), left));
+
+// read.at は TanStack Query の dataUpdatedAt で、読み直した ScreenPayload が前と同じで lanes が変わらなくても変わる。
+// read.at を見るのは、そのときも、countLeave の後に、keepRow が残した行を外すため。
+// place.left は、読み込みが返ったときでなく始めたときの leaveCount にする。
+// countLeave の前に始めた読み込みを、countLeave の後の読み込みとしないため。
+// followRow と keepRow に、前に出していた並びが要るので、place に shown と lanes を持つ。
 // refetch で lanes が変わったら、古い at で render しないよう、effect でなく render の中で at を置き直す。
 function useFollowedPlace(
   lanes: Lanes,
-  readAt: number,
+  read: { at: number; seq?: number; left?: number },
   opening: Opening,
   tab: Tab,
 ) {
-  const left = useLeaveCount(tab);
+  useCountHidden();
   const [place, setPlace] = useState(() => ({
     lanes,
-    readAt,
+    readAt: read.at,
     shown: lanes,
     at: opening.at,
-    left,
+    seq: read.seq,
+    left: read.left ?? leaveCount(),
   }));
-  if (place.lanes === lanes && place.readAt === readAt) {
+  if (place.lanes === lanes && place.readAt === read.at) {
     return [place.shown, place.at, setPlace] as const;
   }
-  const keep = (t: Tab) => t === tab && place.left === left;
+  // stayHere の後の setQueryData で place.left を進めないので、stayHere のときの leaveCount を lastStay から足す。
+  const left = Math.max(place.left, lastStay());
+  const keep = (t: Tab) => t === tab && left === leaveCount();
   const shown = {
     A: keep("A") ? keepRow(place.shown.A, lanes.A, place.at.A) : lanes.A,
     R: keep("R") ? keepRow(place.shown.R, lanes.R, place.at.R) : lanes.R,
@@ -97,8 +102,36 @@ function useFollowedPlace(
     A: followRow(place.shown.A, shown.A, place.at.A),
     R: followRow(place.shown.R, shown.R, place.at.R),
   };
-  setPlace({ lanes, readAt, shown, at, left });
+  setPlace({
+    lanes,
+    readAt: read.at,
+    shown,
+    at,
+    seq: read.seq,
+    left: nextLeft(left, read, place.seq),
+  });
   return [shown, at, setPlace] as const;
+}
+
+function useDropKept(
+  lanes: Lanes,
+  shown: Lanes,
+  at: Record<Tab, string>,
+  setPlace: ReturnType<typeof useFollowedPlace>[2],
+  rememberIn: (rows: readonly Row[], t: Tab, id: string) => void,
+) {
+  return useCallback(
+    (t: Tab) => {
+      const id = followRow(shown[t], lanes[t], at[t]);
+      setPlace((p) => ({
+        ...p,
+        shown: { ...p.shown, [t]: lanes[t] },
+        at: { ...p.at, [t]: id },
+      }));
+      rememberIn(lanes[t], t, id);
+    },
+    [lanes, shown, at, setPlace, rememberIn],
+  );
 }
 
 // remember が URL に書くまで opening.tab を使うのは、opening.tab のタブを最初の render から開いた状態で作るため。
@@ -111,9 +144,12 @@ function useUrlPlace(
   const tab: Tab = written ? urlTab(params) : opening.tab;
   const rememberIn = useCallback(
     (rows: readonly Row[], t: Tab, id: string) => {
+      if (t !== tab) {
+        countLeave();
+      }
       setParams((p) => placeParams(p, t, rows, id), { replace: true });
     },
-    [setParams],
+    [tab, setParams],
   );
   // placed を見てから setWritten するのは、setParams が router を通り、params が変わるのが後の render になるため。
   const placed = params.has("tab") || params.has("at");
@@ -149,7 +185,8 @@ export function useScreenPlace(
     lanes,
   }));
   const { tab, rememberIn } = useUrlPlace(opening, params, setParams);
-  const [shown, at, setPlace] = useFollowedPlace(lanes, readAt, opening, tab);
+  const read = { at: readAt, ...lastReadStart(sessionId, scope) };
+  const [shown, at, setPlace] = useFollowedPlace(lanes, read, opening, tab);
   const remember = useCallback(
     (t: Tab, id: string) => {
       rememberIn(shown[t], t, id);
@@ -166,7 +203,8 @@ export function useScreenPlace(
     },
     [shown, remember, setPlace],
   );
+  const dropKept = useDropKept(lanes, shown, at, setPlace, rememberIn);
   const index = { A: rowIndex(shown.A, at.A), R: rowIndex(shown.R, at.R) };
   const live = useLiveLanes(sessionId, scope, shown);
-  return { lanes: live, tab, index, go, remember };
+  return { lanes: live, tab, index, go, remember, dropKept };
 }

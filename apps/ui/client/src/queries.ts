@@ -28,6 +28,7 @@ import {
 } from "./api";
 import { isHeld } from "./hold";
 import { keptCache } from "./keptRows";
+import { readCountingLeaves, stayHere } from "./leaves";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +42,10 @@ export const SCREEN_KEY = "screen";
 export const screenQuery = (sessionId: string, scope: ScreenScope) =>
   queryOptions({
     queryKey: [SCREEN_KEY, sessionId, scope],
-    queryFn: () => loadScreen(sessionId, scope),
+    queryFn: ({ signal }) =>
+      readCountingLeaves(sessionId, scope, signal, () =>
+        loadScreen(sessionId, scope),
+      ),
   });
 
 export const useScreen = (sessionId: string, scope: ScreenScope) =>
@@ -135,6 +139,7 @@ export function useChoice(sessionId: string, scope: ScreenScope, seq: number) {
     mutationFn: (choice: Choice | null) =>
       putChoice(sessionId, seq, choice?.key ?? null),
     onMutate: async (choice) => {
+      stayHere();
       await cache.settle();
       const prev = cache.readAction(seq)?.current ?? null;
       setCurrent({
@@ -180,6 +185,7 @@ export function useDone(sessionId: string, scope: ScreenScope, seq: number) {
     mutationFn: (v: { done: boolean; choice?: RequestChoice }) =>
       putDone(sessionId, seq, v.done, v.choice?.key),
     onMutate: async ({ done, choice }) => {
+      stayHere();
       await cache.settle();
       const prev = cache.readRequest(seq)?.current ?? null;
       setCurrent({
@@ -214,6 +220,7 @@ export function useCommentWrites(sessionId: string, scope: ScreenScope) {
     mutationFn: (v: { ref: ItemRef; text: string; cardId: number | null }) =>
       postComment(sessionId, v.ref.kind, v.ref.seq, v.text, v.cardId),
     onMutate: async (v) => {
+      stayHere();
       await cache.settle();
       const id = --tempId;
       const c: Comment = {

@@ -238,6 +238,7 @@ describe("カードの外にある、エージェントが書いた見出し", (
         session={{ workspace: "r", agent: null, place: null }}
         sessionId="cse_abcd"
         error={null}
+        onDropGone={noop}
         row={
           {
             kind: "action",

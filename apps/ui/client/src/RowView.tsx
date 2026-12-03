@@ -60,7 +60,7 @@ export function RowView(props: RowProps) {
   const t = useText();
   if (props.row.kind === "empty") {
     return (
-      <section className="row empty-row">
+      <section className="row empty-row" tabIndex={-1}>
         <div className="deck">
           <ProductMark
             className="empty"
@@ -233,7 +233,7 @@ function ItemRowView({
     wide && height > 0 ? deckMode(height) : undefined;
   useDeckKeys(current && mode === "carousel", deckRef);
   return (
-    <section className="row" ref={rowRef} data-deck={mode}>
+    <section className="row" ref={rowRef} data-deck={mode} tabIndex={-1}>
       <Deck
         ref={deckRef}
         start={start}

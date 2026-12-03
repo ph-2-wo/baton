@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { notifyChanged } from "./changes-fake";
 import {
   fakeState,
+  holdWrites,
   newServer,
   savedChoice,
   savedTexts,
@@ -17,7 +18,14 @@ import {
   open as openWide,
   resize,
 } from "./pc-helpers";
-import { openScreen, rail, shown } from "./screen-helpers";
+import {
+  goneMark,
+  leavePage,
+  openScreen,
+  rail,
+  showPage,
+  shown,
+} from "./screen-helpers";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
@@ -28,8 +36,14 @@ const onRow = async (id: string, title: string) => {
     .element(rail())
     .toHaveAttribute("aria-valuetext", `${id} ${title}`);
 };
-const goneMark = () => page.getByRole("img", { name: "並びから外れた行" });
 const choice = (name: string) => page.getByRole("button", { name });
+const rowComment = () =>
+  page
+    .getByRole("tablist", { name: "表示するもの" })
+    .getByRole("button", { name: "コメント" });
+const commentBox = () => page.getByRole("textbox", { name: "コメント" });
+const focusedHas = (l: Locator) =>
+  l.element().closest(".row") === document.activeElement;
 
 const twoChoices = (seq: number) =>
   action(seq, {
@@ -74,15 +88,8 @@ async function keptN10() {
 describe("残した行での操作", () => {
   it("残した行にコメントを書くと、その行のコメントに出る", async () => {
     await keptN10();
-    await userEvent.click(
-      page
-        .getByRole("tablist", { name: "表示するもの" })
-        .getByRole("button", { name: "コメント" }),
-    );
-    await userEvent.fill(
-      page.getByRole("textbox", { name: "コメント" }),
-      "残した行へのコメント",
-    );
+    await userEvent.click(rowComment());
+    await userEvent.fill(commentBox(), "残した行へのコメント");
     await userEvent.click(page.getByRole("button", { name: "送る" }));
     await expect
       .element(page.getByRole("button", { name: /残した行へのコメント/u }))
@@ -110,6 +117,126 @@ describe("残した行での操作", () => {
     expect(savedChoice(fakeState.server, 10)).toBe("no");
   });
 
+  it.each([
+    {
+      name: "決めること",
+      at: "at=N10",
+      kind: "action",
+      seq: 10,
+      next: 11,
+      search: "?scope=open&at=N11",
+    },
+    {
+      name: "お願い",
+      at: "tab=requests&at=N5",
+      kind: "request",
+      seq: 5,
+      next: 6,
+      search: "?scope=open&tab=requests&at=N6",
+    },
+  ] as const)(
+    "$name のタブで、残した行の印を押すと、その行を外し、残る次の行へ移って URL に残す",
+    async ({ at, kind, seq, next, search }) => {
+      const router = await openScreen(`/sessions/s1?scope=open&${at}`);
+      settleOnServer(fakeState.server, kind, seq);
+      notifyChanged(fakeState.server);
+      await userEvent.click(goneMark());
+      await expect.element(shown(kind, next)).toBeInViewport({ ratio: 0.5 });
+      await expect.element(shown(kind, seq)).not.toBeInTheDocument();
+      expect(router.state.location.search).toBe(search);
+      expect(focusedHas(shown(kind, next))).toBe(true);
+    },
+  );
+
+  it.each([
+    {
+      name: "選択肢",
+      at: "at=N10",
+      write: "putChoice",
+      press: () => choice("A10 を進める"),
+      kind: "action",
+      seq: 10,
+      next: 11,
+    },
+    {
+      name: "やった",
+      at: "tab=requests&at=N5",
+      write: "putDone",
+      press: () =>
+        page.getByRole("button", { name: "やった", exact: true }).first(),
+      kind: "request",
+      seq: 5,
+      next: 6,
+    },
+  ] as const)(
+    "$name を押してすぐ画面が隠れ、隠れているあいだに応答が返ると、戻った後の読み直しで押した行を外し、残る次の行へ移る",
+    async ({ at, write, press, kind, seq, next }) => {
+      await openScreen(`/sessions/s1?scope=open&${at}`);
+      const release = holdWrites(fakeState.server, [write]);
+      await userEvent.click(press());
+      leavePage();
+      release();
+      await vi.waitFor(() => {
+        expect(queryClient.isMutating()).toBe(0);
+      });
+      showPage();
+      await expect.element(shown(kind, next)).toBeInViewport({ ratio: 0.5 });
+      await expect.element(shown(kind, seq)).not.toBeInTheDocument();
+      await expect.element(goneMark()).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    {
+      name: "選択肢",
+      at: "at=N10",
+      tabs: ["お願い", "決めること"],
+      kind: "action",
+      seq: 10,
+      act: () => userEvent.click(choice("A10 を進める")),
+    },
+    {
+      name: "やった",
+      at: "tab=requests&at=N5",
+      tabs: ["決めること", "お願い"],
+      kind: "request",
+      seq: 5,
+      act: () =>
+        userEvent.click(
+          page.getByRole("button", { name: "やった", exact: true }).first(),
+        ),
+    },
+    {
+      name: "コメント",
+      at: "at=N10",
+      tabs: ["お願い", "決めること"],
+      kind: "action",
+      seq: 10,
+      act: async () => {
+        await userEvent.click(rowComment());
+        await userEvent.fill(commentBox(), "送ったコメント");
+        await userEvent.click(page.getByRole("button", { name: "送る" }));
+        await userEvent.keyboard("{Escape}");
+        settleOnServer(fakeState.server, "action", 10);
+      },
+    },
+  ] as const)(
+    "タブを替えて戻ってから $name を送った行は、送った後の読み直しで外れても残す",
+    async ({ at, tabs, kind, seq, act }) => {
+      await openScreen(`/sessions/s1?scope=open&${at}`);
+      for (const name of tabs) {
+        await userEvent.click(page.getByRole("tab", { name }));
+      }
+      await act();
+      await vi.waitFor(() => {
+        expect(queryClient.isMutating()).toBe(0);
+      });
+      notifyChanged(fakeState.server);
+      await expect.element(goneMark()).toBeVisible();
+      await expect.element(shown(kind, seq)).toBeVisible();
+    },
+  );
+
   it("タブを替えた後の読み直しで、残した行を外し、戻ると残る次の行にいる", async () => {
     await keptN10();
     await userEvent.click(page.getByRole("tab", { name: "お願い" }));
@@ -122,6 +249,21 @@ describe("残した行での操作", () => {
     await userEvent.click(page.getByRole("tab", { name: "決めること" }));
     await onRow("N11", "Action 11");
     await expect.element(shown("action", 10)).not.toBeInTheDocument();
+  });
+});
+
+describe("840px 以上の画面", () => {
+  it("残した行の印を押すと、その行を外し、残る次の行へ移って URL に残す", async () => {
+    await resize(GRID_WINDOW);
+    const router = await openWide("/sessions/s1?scope=open&at=N10");
+    await expect.element(shown("action", 10)).toBeInViewport({ ratio: 0.5 });
+    settleOnServer(fakeState.server, "action", 10);
+    notifyChanged(fakeState.server);
+    await userEvent.click(goneMark());
+    await expect.element(shown("action", 11)).toBeInViewport({ ratio: 0.5 });
+    await expect.element(shown("action", 10)).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe("?scope=open&at=N11");
+    expect(focusedHas(shown("action", 11))).toBe(true);
   });
 });
 
