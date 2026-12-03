@@ -96,9 +96,15 @@ export function localFileOpener(
         if (hasCode(e, "ENOENT") || hasCode(e, "ENOTDIR")) {
           return "missing";
         }
-        throw e;
+        console.error("file opener: cannot read", path, e);
+        return "failed";
       }
-      await launch(openCommand(os, how, { path, directory }));
+      try {
+        await launch(openCommand(os, how, { path, directory }));
+      } catch (e) {
+        console.error("file opener: cannot start", e);
+        return "failed";
+      }
       return "opened";
     },
   };

@@ -158,7 +158,8 @@ export type ErrorCode =
   | "forbidden_origin"
   | "forbidden_host"
   | "file_not_linked"
-  | "file_not_found";
+  | "file_not_found"
+  | "file_open_failed";
 
 export interface ErrorResponse {
   error: ErrorCode;

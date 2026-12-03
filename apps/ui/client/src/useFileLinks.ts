@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react";
 import type { FileOpenWay, FileRef } from "../../../../shared/file-path";
 import { runsOnUserComputer } from "../../../../shared/model/place";
-import { postFileOpening } from "./api";
 import type { FileLinksValue } from "./FileLink";
+import { SendError, postFileOpening } from "./api";
 import {
   isEditor,
   openerOs,
   saveChoice,
   savedChoice,
+  serverOnUserComputer,
   type FileOpenChoice,
 } from "./fileOpening";
 import { failureKind, type FailureKind } from "./failureKind";
 import { setHold } from "./hold";
 
+type FileOpenFailure = FailureKind | "unopenable";
+
 export interface FileTarget {
   file: FileRef;
-  failure: FailureKind | null;
+  failure: FileOpenFailure | null;
 }
+
+const openFailure = (e: unknown): FileOpenFailure =>
+  e instanceof SendError && e.code === "file_open_failed"
+    ? "unopenable"
+    : failureKind(e, ["file_not_found"]);
 
 type SetTarget = (t: FileTarget | null) => void;
 
@@ -31,7 +39,7 @@ function useServerOpening(sessionId: string, setTarget: SetTarget) {
       await postFileOpening(sessionId, { path: file.path, how });
       setTarget(null);
     } catch (e) {
-      setTarget({ file, failure: failureKind(e, ["file_not_found"]) });
+      setTarget({ file, failure: openFailure(e) });
     } finally {
       setBusy(false);
     }
@@ -51,12 +59,13 @@ function useSheetHold(open: boolean) {
 export function useFileLinks(sessionId: string, place: string | null) {
   const [choice, setChoice] = useState(savedChoice);
   const [os] = useState(openerOs);
+  const [serverHere] = useState(serverOnUserComputer);
   const [target, setTarget] = useState<FileTarget | null>(null);
   const server = useServerOpening(sessionId, setTarget);
   useSheetHold(target !== null);
 
   const value: FileLinksValue = {
-    onUserComputer: runsOnUserComputer(place),
+    onUserComputer: runsOnUserComputer(place, serverHere),
     choice,
     os,
     show: (file) => {

@@ -4,11 +4,17 @@ import { handleRequest } from "../apps/ui/src/ui";
 import type { FileOpenWay } from "../shared/file-path";
 import { NOW, S, UI_ORIGIN, allow, setup, text } from "./helpers";
 
-function fakeOpener(files: readonly string[]) {
+function fakeOpener(
+  files: readonly string[],
+  unopenable: readonly string[] = [],
+) {
   const opened: { path: string; how: FileOpenWay }[] = [];
   const opener: FileOpener = {
     os: "mac",
     open: (path, how) => {
+      if (unopenable.includes(path)) {
+        return Promise.resolve("failed");
+      }
       if (!files.includes(path)) {
         return Promise.resolve("missing");
       }
@@ -22,7 +28,8 @@ function fakeOpener(files: readonly string[]) {
 const CARD_FILE = "/home/u/a.ts";
 const ON_OK_FILE = "/home/u/b.ts";
 
-async function seededWithLinks(place = "local") {
+// 社内の hook は、PC のセッションでも place に cloud を送る。
+async function seededWithLinks(place = "cloud") {
   const t = setup();
   await t.agent.turn({ workspace: "o/r", agent: "claude-code", place });
   await t.register("ファイルを見る", {
@@ -36,7 +43,11 @@ async function post(
   t: ReturnType<typeof setup>,
   opener: FileOpener | undefined,
   body: unknown,
-  init: { session?: string; origin?: string | null } = {},
+  init: {
+    session?: string;
+    origin?: string | null;
+    onUserComputer?: boolean;
+  } = {},
 ) {
   const origin = init.origin === undefined ? UI_ORIGIN : init.origin;
   const res = await handleRequest(
@@ -45,7 +56,13 @@ async function post(
       headers: origin === null ? {} : { origin },
       body: JSON.stringify(body),
     }),
-    { ...t.env(), ...(opener ? { FILE_OPENER: opener } : {}) },
+    {
+      ...t.env(),
+      ...(init.onUserComputer === false
+        ? {}
+        : { ON_USER_COMPUTER: true as const }),
+      ...(opener ? { FILE_OPENER: opener } : {}),
+    },
     allow,
     () => NOW,
   );
@@ -85,14 +102,30 @@ describe("file openings", () => {
     expect(opened).toEqual([]);
   });
 
-  it("refuses a path linked from the cards of a session that does not run on the user's computer", async () => {
-    const t = await seededWithLinks("cloud");
+  it("on a server that does not run on the user's computer, opens a path only for a session whose place is local", async () => {
+    const body = { path: CARD_FILE, how: "open" };
+    const cloud = await seededWithLinks("cloud");
     const { opener, opened } = fakeOpener([CARD_FILE]);
-    expect(await post(t, opener, { path: CARD_FILE, how: "open" })).toEqual({
+    expect(await post(cloud, opener, body, { onUserComputer: false })).toEqual({
       status: 403,
       error: "file_not_linked",
     });
     expect(opened).toEqual([]);
+    const local = await seededWithLinks("local");
+    expect(await post(local, opener, body, { onUserComputer: false })).toEqual({
+      status: 204,
+      error: undefined,
+    });
+    expect(opened).toEqual([{ path: CARD_FILE, how: "open" }]);
+  });
+
+  it("answers file_open_failed when the command to open the path cannot start", async () => {
+    const t = await seededWithLinks();
+    const { opener } = fakeOpener([CARD_FILE], [CARD_FILE]);
+    expect(await post(t, opener, { path: CARD_FILE, how: "reveal" })).toEqual({
+      status: 500,
+      error: "file_open_failed",
+    });
   });
 
   it("answers file_not_found when nothing is at the linked path", async () => {
@@ -147,17 +180,17 @@ describe("file openings", () => {
     });
   });
 
-  it("names the OS of the file opener in a meta of the page", async () => {
+  it("tells the page in metas that it runs on the user's computer and the OS of the file opener", async () => {
     const t = await seededWithLinks();
     const { opener } = fakeOpener([]);
     const res = await handleRequest(
       new Request(`${UI_ORIGIN}/sessions/${S}`),
-      { ...t.env(), FILE_OPENER: opener },
+      { ...t.env(), ON_USER_COMPUTER: true, FILE_OPENER: opener },
       allow,
       () => NOW,
     );
-    expect(await res.text()).toContain(
-      '<meta name="file-opener" content="mac">',
-    );
+    const page = await res.text();
+    expect(page).toContain('<meta name="on-user-computer" content="true">');
+    expect(page).toContain('<meta name="file-opener" content="mac">');
   });
 });

@@ -34,6 +34,7 @@ export async function linkedFilePath(
   db: Db,
   sessionId: string,
   path: string,
+  serverOnUserComputer: boolean,
 ): Promise<Result<string>> {
   const session = await orm(db)
     .select({ place: sessions.place })
@@ -44,7 +45,7 @@ export async function linkedFilePath(
     return { ok: false, error: "session_not_found" };
   }
   const linked =
-    runsOnUserComputer(session.place) &&
+    runsOnUserComputer(session.place, serverOnUserComputer) &&
     (await markdownOfSession(db, sessionId)).some((m) =>
       filePathsIn(m).includes(path),
     );

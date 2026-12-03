@@ -69,6 +69,7 @@ async function sessionPage(c: UiContext) {
   const opener = c.env.FILE_OPENER;
   const tags =
     (key ? headMeta("maps-embed-key", key) : "") +
+    (c.env.ON_USER_COMPUTER ? headMeta("on-user-computer", "true") : "") +
     (opener ? headMeta("file-opener", opener.os) : "");
   return html(c, 200, withHead(index, tags));
 }

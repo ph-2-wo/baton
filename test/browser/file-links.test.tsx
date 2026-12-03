@@ -39,15 +39,18 @@ const seed = (place: string) => {
   fakeState.server.place = place;
 };
 
-const setOpener = (os: string | null) => {
-  document.querySelector('meta[name="file-opener"]')?.remove();
-  if (os === null) {
+const setMeta = (name: string, content: string | null) => {
+  document.querySelector(`meta[name="${CSS.escape(name)}"]`)?.remove();
+  if (content === null) {
     return;
   }
   const meta = document.createElement("meta");
-  meta.name = "file-opener";
-  meta.content = os;
+  meta.name = name;
+  meta.content = content;
   document.head.append(meta);
+};
+const setOpener = (os: string | null) => {
+  setMeta("file-opener", os);
 };
 
 async function closeSheet() {
@@ -60,6 +63,7 @@ async function closeSheet() {
 beforeEach(() => {
   localStorage.clear();
   setOpener(null);
+  setMeta("on-user-computer", null);
   seed("local");
 });
 
@@ -67,6 +71,7 @@ afterEach(() => {
   queryClient.clear();
   localStorage.clear();
   setOpener(null);
+  setMeta("on-user-computer", null);
 });
 
 describe("PC で動くセッションのファイルのリンク", () => {
@@ -75,6 +80,13 @@ describe("PC で動くセッションのファイルのリンク", () => {
     await openScreen("/sessions/s1");
     await expect.element(link()).toBeVisible();
     expect(ways().query()).toBeNull();
+  });
+
+  it("サーバーがユーザーの PC で動くときは、place が cloud のセッションでも、開き方を選ぶ所を出す", async () => {
+    seed("cloud");
+    setMeta("on-user-computer", "true");
+    await openScreen("/sessions/s1");
+    await expect.element(ways()).toBeVisible();
   });
 
   it("初めて押すと、エディタを選ぶシートが開き、エディタはその行で開く URL を持つ", async () => {
@@ -157,6 +169,25 @@ describe("PC で動くセッションのファイルのリンク", () => {
     await closeSheet();
     await userEvent.click(link());
     await expect.element(notFound()).toBeVisible();
+  });
+
+  it("サーバーが開くコマンドを起動できないと、この PC では開けなかったことを出す", async () => {
+    setOpener("linux");
+    fakeState.server.failingWith.set("postFileOpening", {
+      status: 500,
+      code: "file_open_failed",
+    });
+    await openScreen("/sessions/s1");
+    await userEvent.click(link());
+    await userEvent.click(way("フォルダを開く"));
+    await expect
+      .element(
+        sheet().getByText(
+          "この PC では開けませんでした。パスをコピーして開いてください",
+        ),
+      )
+      .toBeVisible();
+    await expect.element(way("パスをコピー")).toBeVisible();
   });
 
   it("パスをコピーすると、行の番号を付けずにパスを写す", async () => {

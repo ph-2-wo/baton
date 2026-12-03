@@ -174,6 +174,8 @@ export const ja = {
       network: "開けませんでした。もう一度押してください",
       gone: "このパスにファイルが見つかりませんでした",
       unknown: "開けませんでした",
+      unopenable:
+        "この PC では開けませんでした。パスをコピーして開いてください",
     },
   },
   answerCards: {

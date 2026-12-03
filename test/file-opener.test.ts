@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   localFileOpener,
   openCommand,
@@ -9,6 +9,10 @@ import {
 import { createTempDirectories } from "./temp-directories";
 
 const newDirectory = createTempDirectories();
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function fakeLauncher() {
   const launched: OpenCommand[] = [];
@@ -98,5 +102,20 @@ describe("localFileOpener", () => {
       expect(await opener?.open(path, "open")).toBe("missing");
     }
     expect(fake.launched).toEqual([]);
+  });
+
+  it("answers failed when the command cannot start", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {
+      // 起動の失敗を残す console.error を、テストの出力に出さない。
+    });
+    const root = await newDirectory();
+    const file = join(root, "a.ts");
+    await writeFile(file, "");
+    const opener = localFileOpener("linux", () =>
+      Promise.reject(
+        Object.assign(new Error("spawn xdg-open ENOENT"), { code: "ENOENT" }),
+      ),
+    );
+    expect(await opener?.open(file, "reveal")).toBe("failed");
   });
 });

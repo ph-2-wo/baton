@@ -33,6 +33,11 @@ export function editorUrl(editor: Editor, file: FileRef): string {
 
 export const fileUrl = (file: FileRef) => `file://${encodedPath(file.path)}`;
 
+export const serverOnUserComputer = () =>
+  document
+    .querySelector('meta[name="on-user-computer"]')
+    ?.getAttribute("content") === "true";
+
 export function openerOs(): OpenerOs | undefined {
   const os = document
     .querySelector('meta[name="file-opener"]')

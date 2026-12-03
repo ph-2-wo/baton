@@ -164,6 +164,7 @@ function screenListener(
     CHANGES: changes,
     ASSETS: fileAssets(distDir),
     IMAGE_RELAY_KEY: keys.relay,
+    ON_USER_COMPUTER: true,
     ...(opener === undefined ? {} : { FILE_OPENER: opener }),
   };
   const app = uiListener({

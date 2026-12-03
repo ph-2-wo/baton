@@ -11,12 +11,25 @@ export function registerFileOpenings(app: UiApp) {
       throw new ApiError(404, "route_not_found", "route not found");
     }
     const { path, how } = c.req.valid("json");
-    const r = await linkedFilePath(c.env.DB, c.var.sessionId, path);
+    const r = await linkedFilePath(
+      c.env.DB,
+      c.var.sessionId,
+      path,
+      c.env.ON_USER_COMPUTER === true,
+    );
     if (!r.ok) {
       throw failure(r);
     }
-    if ((await opener.open(r.value, how)) === "missing") {
+    const opened = await opener.open(r.value, how);
+    if (opened === "missing") {
       throw new ApiError(404, "file_not_found", "no file at path");
+    }
+    if (opened === "failed") {
+      throw new ApiError(
+        500,
+        "file_open_failed",
+        "the command to open the path could not start on this computer",
+      );
     }
     return c.body(null, 204);
   });

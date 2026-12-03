@@ -10,9 +10,13 @@ export interface Assets {
 }
 
 // open は、path がその OS の絶対パスでないときと、path にファイルもディレクトリも無いときに "missing" を返す。
+// 開くコマンドを起動できなかったときは "failed" を返す。
 export interface FileOpener {
   os: OpenerOs;
-  open(path: string, how: FileOpenWay): Promise<"opened" | "missing">;
+  open(
+    path: string,
+    how: FileOpenWay,
+  ): Promise<"opened" | "missing" | "failed">;
 }
 
 export interface UiBindings {
@@ -23,7 +27,9 @@ export interface UiBindings {
   MAPS_EMBED_KEY?: string;
   // /images/relay/... のパスの署名に使う secret なので、リポジトリに commit するファイルには書かない。
   IMAGE_RELAY_KEY?: string;
-  // 画面を開くブラウザと同じ PC で動く実行環境だけが渡す。
+  // 画面を開くブラウザと同じ PC で動く実行環境だけが true を渡す。
+  ON_USER_COMPUTER?: true;
+  // ON_USER_COMPUTER を渡す実行環境が、開くコマンドを知る OS で動くときだけ渡す。
   FILE_OPENER?: FileOpener;
 }
 
