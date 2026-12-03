@@ -2,6 +2,7 @@
 // apps/ui/client/src/notation.ts と findBadNotation は、同じ judgeDirective で判定する。
 import type { TextDirective } from "mdast-util-directive";
 import { toString } from "mdast-util-to-string";
+import { findBadBareUrl } from "./bare-url";
 import { parseMarkdown, type MarkdownRoot } from "./markdown";
 import { TONES, type Tone } from "./tone";
 
@@ -104,6 +105,7 @@ export interface BadNotation {
   source: string;
   reason: string;
   escape: boolean;
+  keepEnd?: true;
 }
 
 type Node = MarkdownRoot | MarkdownRoot["children"][number];
@@ -232,7 +234,13 @@ function badAt(
 }
 
 export function findBadNotation(body: string): BadNotation | undefined {
-  return firstBad(parseMarkdown(body), body);
+  const root = parseMarkdown(body);
+  const bad = firstBad(root, body);
+  if (bad) {
+    return bad;
+  }
+  const url = findBadBareUrl(root, body);
+  return url && { ...url, escape: false, keepEnd: true };
 }
 
 // findNotationInLine に渡す文字列は Markdown として render せず \: の \ も残るので、前に \ があっても返す。

@@ -33,10 +33,17 @@ export const textCardBody = cardText.superRefine((body, ctx) => {
 });
 
 const NOTATION_EXCERPT = 40;
-const excerpt = (s: string) =>
-  charLength(s) > NOTATION_EXCERPT
-    ? `${Array.from(s).slice(0, NOTATION_EXCERPT).join("")}…`
-    : s;
+function excerpt(s: string, keepEnd: boolean): string {
+  const chars = Array.from(s);
+  if (chars.length <= NOTATION_EXCERPT) {
+    return s;
+  }
+  if (!keepEnd) {
+    return `${chars.slice(0, NOTATION_EXCERPT).join("")}…`;
+  }
+  const half = NOTATION_EXCERPT / 2;
+  return `${chars.slice(0, half).join("")}…${chars.slice(-half).join("")}`;
+}
 
 const NOTATION_ADVICE =
   "to show it as plain text, escape the colon as \\:; to show it as code, wrap it in ``` fences";
@@ -46,7 +53,7 @@ export function checkNotation(source: string, ctx: z.RefinementCtx) {
   if (bad) {
     ctx.addIssue({
       code: "custom",
-      message: `{field} has ${excerpt(bad.source)}: ${bad.reason}${bad.escape ? `; ${NOTATION_ADVICE}` : ""}`,
+      message: `{field} has ${excerpt(bad.source, bad.keepEnd === true)}: ${bad.reason}${bad.escape ? `; ${NOTATION_ADVICE}` : ""}`,
     });
   }
 }

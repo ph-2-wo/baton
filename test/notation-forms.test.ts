@@ -281,3 +281,125 @@ describe("link reference definitions in a body", () => {
     }
   });
 });
+
+describe("bare URLs in a body", () => {
+  const U = "https://example.com/docs";
+  const FIX = "wrap only the URL in < and >, or write it as [text](url)";
+  const NON_ASCII =
+    "a bare URL becomes a link up to the next space or <, so one with non-ASCII characters is not accepted";
+  const ANGLE =
+    "a < before a URL makes a link only when a > closes it and the URL starts with a scheme such as https:// and has no spaces";
+  const at = "cards[0].parts[0].body";
+
+  it.each([
+    ["Japanese text right after it", `詳しくは ${U}です`, `${U}です`],
+    ["a full-width bracket after it", `WCAG（${U}）で、次`, `${U}）で、次`],
+    ["a Japanese full stop after it", `詳しくは ${U}。次へ`, `${U}。次へ`],
+    ["Japanese text after an ASCII colon", `${U}:説明`, `${U}:説明`],
+    ["an emoji after it", `${U}🎉`, `${U}🎉`],
+    ["a zero-width space after it", `${U}\u{200B}です`, `${U}\u{200B}です`],
+    [
+      "a Japanese path with text after it",
+      "https://ja.wikipedia.org/wiki/日本を見る",
+      "https://ja.wikipedia.org/wiki/日本を見る",
+    ],
+    [
+      "a Japanese path ended by a space",
+      "https://ja.wikipedia.org/wiki/日本 を見る",
+      "https://ja.wikipedia.org/wiki/日本",
+    ],
+    [
+      "a Japanese domain ended by a space",
+      "https://日本語.jp を見る",
+      "https://日本語.jp",
+    ],
+    [
+      "Japanese text in the text of a tone",
+      `:tone[${U}です]{problem}`,
+      `${U}です`,
+    ],
+    ["Japanese text in a table cell", `| a |\n| - |\n| ${U}です |`, `${U}です`],
+  ])(
+    "rejects a bare URL with %s, quoting it and telling how to fix it",
+    (_name, body, quote) => {
+      expect(result(textBody(body))).toEqual({
+        field: at,
+        message: `${at} has ${quote}: ${NON_ASCII}; ${FIX}`,
+      });
+    },
+  );
+
+  it("tells to add https:// to a bare URL that starts with www.", () => {
+    expect(result(textBody("www.example.com/xです"))).toEqual({
+      field: at,
+      message: `${at} has www.example.com/xです: ${NON_ASCII}; write https:// before www., then ${FIX}`,
+    });
+  });
+
+  it("rejects a bare URL right after a < that did not make a link", () => {
+    expect(result(textBody("<https://example.com/a b>です"))).toEqual({
+      field: at,
+      message: `${at} has <https://example.com/a: ${ANGLE}; ${FIX}`,
+    });
+    expect(result(textBody("see <https://example.com/a and more"))).toEqual({
+      field: at,
+      message: `${at} has <https://example.com/a: ${ANGLE}; ${FIX}`,
+    });
+    expect(result(textBody("<www.example.com/x>です"))).toEqual({
+      field: at,
+      message: `${at} has <www.example.com/x>です: ${ANGLE}; write https:// before www., then ${FIX}`,
+    });
+  });
+
+  it("quotes both ends of a long bare URL", () => {
+    const body = `${U}/aaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbです。次の文に続く`;
+    const r = textBody(body);
+    const message = r.ok ? "" : r.message;
+    expect(message).toBe(
+      `${at} has https://example.com/…/bbbbbbbbbbです。次の文に続く: ${NON_ASCII}; ${FIX}`,
+    );
+  });
+
+  it("rejects a bare URL with non-ASCII characters in on_ok, on_ng and a term's body", () => {
+    const body = `${U}です`;
+    expect(action({ on_ok: body })).toMatchObject({
+      ok: false,
+      field: "on_ok",
+    });
+    expect(action({ on_ng: body })).toMatchObject({
+      ok: false,
+      field: "on_ng",
+    });
+    expect(parseTermRequest({ term: "t", body })).toMatchObject({
+      ok: false,
+      field: "body",
+    });
+  });
+
+  it("accepts ASCII bare URLs, URLs in <> or [](), and URLs in code", () => {
+    for (const body of [
+      `詳しくは ${U} です。`,
+      `詳しくは ${U}\n次の行`,
+      `see ${U}.`,
+      `${U}: 説明`,
+      `(${U}) です`,
+      "https://example.com/%E6%97%A5%E6%9C%AC です",
+      "https://xn--wgv71a119e.jp/ です",
+      "https://en.wikipedia.org/wiki/Foo_(bar) を見る",
+      "説明 'www.example.com/a' を見る",
+      "連絡はfoo@example.comまで",
+      `<${U}>です`,
+      "<https://ja.wikipedia.org/wiki/日本>を見る",
+      "（<https://example.com/docs>）で、次",
+      "<foo@example.com>まで",
+      "\\<https://example.com/a と書く",
+      "[日本の記事](https://ja.wikipedia.org/wiki/日本)を見る",
+      `[文書](${U})です`,
+      `[${U}](${U})です`,
+      `\`${U}\`です`,
+      `\`\`\`\n${U}です\n\`\`\``,
+    ]) {
+      expect(textBody(body).ok, body).toBe(true);
+    }
+  });
+});
