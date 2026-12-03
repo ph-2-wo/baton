@@ -59,6 +59,10 @@ const isAbsoluteOn = (os: OpenerOs, path: string) =>
     ? /^[A-Za-z]:[\\/]/u.test(path) && !path.includes('"')
     : posix.isAbsolute(path);
 
+// mac の open は、.app のように名前に拡張子のあるディレクトリを、Finder で開かずに起動することがある。
+const launchesOnOpen = (os: OpenerOs, path: string, directory: boolean) =>
+  !directory || (os === "mac" && posix.extname(path) !== "");
+
 export type Launch = (c: OpenCommand) => Promise<void>;
 
 const launchDetached: Launch = (c) =>
@@ -99,13 +103,15 @@ export function localFileOpener(
         console.error("file opener: cannot read", path, e);
         return "failed";
       }
+      const way =
+        how === "open" && launchesOnOpen(os, path, directory) ? "reveal" : how;
       try {
-        await launch(openCommand(os, how, { path, directory }));
+        await launch(openCommand(os, way, { path, directory }));
       } catch (e) {
         console.error("file opener: cannot start", e);
         return "failed";
       }
-      return "opened";
+      return way;
     },
   };
 }

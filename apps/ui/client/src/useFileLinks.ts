@@ -28,7 +28,27 @@ const openFailure = (e: unknown): FileOpenFailure =>
 
 type SetTarget = (t: FileTarget | null) => void;
 
-function useServerOpening(sessionId: string, setTarget: SetTarget) {
+function useRevealedPath() {
+  const [path, setPath] = useState<string | null>(null);
+  useEffect(() => {
+    if (path === null) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPath(null);
+    }, 4000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [path]);
+  return [path, setPath] as const;
+}
+
+function useServerOpening(
+  sessionId: string,
+  setTarget: SetTarget,
+  setRevealed: (path: string) => void,
+) {
   const [busy, setBusy] = useState(false);
   const open = async (file: FileRef, how: FileOpenWay) => {
     if (busy) {
@@ -36,8 +56,11 @@ function useServerOpening(sessionId: string, setTarget: SetTarget) {
     }
     setBusy(true);
     try {
-      await postFileOpening(sessionId, { path: file.path, how });
+      const opened = await postFileOpening(sessionId, { path: file.path, how });
       setTarget(null);
+      if (opened.how !== how) {
+        setRevealed(file.path);
+      }
     } catch (e) {
       setTarget({ file, failure: openFailure(e) });
     } finally {
@@ -61,13 +84,15 @@ export function useFileLinks(sessionId: string, place: string | null) {
   const [os] = useState(openerOs);
   const [serverHere] = useState(serverOnUserComputer);
   const [target, setTarget] = useState<FileTarget | null>(null);
-  const server = useServerOpening(sessionId, setTarget);
+  const [revealedPath, setRevealed] = useRevealedPath();
+  const server = useServerOpening(sessionId, setTarget, setRevealed);
   useSheetHold(target !== null);
 
   const value: FileLinksValue = {
     onUserComputer: runsOnUserComputer(place, serverHere),
     choice,
     os,
+    revealedPath,
     show: (file) => {
       setTarget({ file, failure: null });
     },

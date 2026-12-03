@@ -85,9 +85,34 @@ describe("localFileOpener", () => {
     await writeFile(join(dir, "a.ts"), "");
     const fake = fakeLauncher();
     const opener = localFileOpener("linux", fake.launch);
-    expect(await opener?.open(join(dir, "a.ts"), "reveal")).toBe("opened");
-    expect(await opener?.open(dir, "reveal")).toBe("opened");
+    expect(await opener?.open(join(dir, "a.ts"), "reveal")).toBe("reveal");
+    expect(await opener?.open(dir, "reveal")).toBe("reveal");
     expect(fake.launched.map((c) => c.args)).toEqual([[dir], [dir]]);
+  });
+
+  it("shows a file in its folder instead of opening it with the default app", async () => {
+    const root = await newDirectory();
+    const file = join(root, "run.sh");
+    await writeFile(file, "");
+    const fake = fakeLauncher();
+    const opener = localFileOpener("darwin", fake.launch);
+    expect(await opener?.open(file, "open")).toBe("reveal");
+    expect(fake.launched).toEqual([
+      { command: "open", args: ["-R", file], verbatim: false },
+    ]);
+  });
+
+  it("on mac, shows a directory with an extension, like an app bundle, instead of opening it", async () => {
+    const root = await newDirectory();
+    const bundle = join(root, "x.app");
+    const plain = join(root, "src");
+    await mkdir(bundle);
+    await mkdir(plain);
+    const fake = fakeLauncher();
+    const opener = localFileOpener("darwin", fake.launch);
+    expect(await opener?.open(bundle, "open")).toBe("reveal");
+    expect(await opener?.open(plain, "open")).toBe("open");
+    expect(fake.launched.map((c) => c.args)).toEqual([["-R", bundle], [plain]]);
   });
 
   it("opens nothing for a path that is missing, relative, or for another OS", async () => {

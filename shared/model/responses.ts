@@ -9,6 +9,7 @@ import type {
   UserRequest,
   UserRequestDetail,
 } from "./actions";
+import type { FileOpenWay } from "../file-path";
 import type { CardContent } from "./card";
 import type { Reason } from "./limits";
 import type { UserDeletedNotice } from "./requests";
@@ -137,4 +138,8 @@ export interface CardHistory {
   seqs: number[];
   cards: { key: string; card_ids: (number | null)[] }[];
   contents: { card_id: number; label?: string; content: CardContent }[];
+}
+
+export interface FileOpened {
+  how: FileOpenWay;
 }

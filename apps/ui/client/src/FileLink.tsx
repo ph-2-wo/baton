@@ -18,6 +18,7 @@ export interface FileLinksValue {
   onUserComputer: boolean;
   choice: FileOpenChoice | null;
   os: OpenerOs | undefined;
+  revealedPath: string | null;
   show: (file: FileRef) => void;
   openOnServer: (file: FileRef, how: FileOpenWay) => void;
 }
@@ -26,6 +27,7 @@ export const FileLinksContext = createContext<FileLinksValue>({
   onUserComputer: false,
   choice: null,
   os: undefined,
+  revealedPath: null,
   show: () => {
     // onUserComputer が false なので、Markdown.tsx は FileLink を render せず、show は呼ばれない。
   },
@@ -42,7 +44,8 @@ export function FileLink({
   children: ReactNode;
 }) {
   const t = useText();
-  const { choice, os, show, openOnServer } = useContext(FileLinksContext);
+  const { choice, os, revealedPath, show, openOnServer } =
+    useContext(FileLinksContext);
   const editor = choice !== null && isEditor(choice) ? choice : undefined;
   const way =
     choice === null || isEditor(choice) || os === undefined
@@ -78,6 +81,11 @@ export function FileLink({
       >
         <ChevronDown strokeWidth={1.8} aria-hidden="true" />
       </button>
+      {revealedPath === file.path && (
+        <span className="fnote" role="status" lang={LANG}>
+          {t("fileLink.revealed")}
+        </span>
+      )}
     </span>
   );
 }

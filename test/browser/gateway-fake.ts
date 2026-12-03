@@ -34,7 +34,7 @@ type FakedFunction =
   | "postFileOpening";
 
 export interface FakeServer {
-  place: string | null;
+  place?: string | null;
   openedFiles: Parameters<typeof Api.postFileOpening>[1][];
   actions: ScreenAction[];
   requests: ScreenRequest[];
@@ -104,7 +104,6 @@ export const newServer = ({
   brokenImages = [],
   imageSizes = {},
 }: ServerSeed = {}): FakeServer => ({
-  place: screenSession.place,
   openedFiles: [],
   actions,
   requests,
@@ -335,7 +334,7 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
         }
         return {
           ...screenSession,
-          place: server().place,
+          place: server().place ?? screenSession.place,
           actions: shown(own.actions),
           requests: shown(own.requests),
           sessions: server().sessions,
@@ -493,6 +492,9 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
         return { id, term: target.term };
       }),
     postFileOpening: (_sessionId, body) =>
-      answer("postFileOpening", () => server().openedFiles.push(body)),
+      answer("postFileOpening", () => {
+        server().openedFiles.push(body);
+        return { how: "reveal" as const };
+      }),
   };
 };

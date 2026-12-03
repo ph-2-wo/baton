@@ -155,6 +155,7 @@ export const ja = {
   },
   fileLink: {
     ways: "開き方を選ぶ",
+    revealed: "フォルダで表示しました",
   },
   fileSheet: {
     label: "ファイルの開き方",

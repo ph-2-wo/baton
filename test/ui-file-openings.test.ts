@@ -7,6 +7,7 @@ import { NOW, S, UI_ORIGIN, allow, setup, text } from "./helpers";
 function fakeOpener(
   files: readonly string[],
   unopenable: readonly string[] = [],
+  usedWay?: FileOpenWay,
 ) {
   const opened: { path: string; how: FileOpenWay }[] = [];
   const opener: FileOpener = {
@@ -19,7 +20,7 @@ function fakeOpener(
         return Promise.resolve("missing");
       }
       opened.push({ path, how });
-      return Promise.resolve("opened");
+      return Promise.resolve(usedWay ?? how);
     },
   };
   return { opener, opened };
@@ -66,12 +67,8 @@ async function post(
     allow,
     () => NOW,
   );
-  const raw = await res.text();
-  return {
-    status: res.status,
-    error:
-      raw === "" ? undefined : (JSON.parse(raw) as { error: string }).error,
-  };
+  const answer = (await res.json()) as { error?: string; how?: string };
+  return { status: res.status, error: answer.error, how: answer.how };
 }
 
 describe("file openings", () => {
@@ -79,12 +76,12 @@ describe("file openings", () => {
     const t = await seededWithLinks();
     const { opener, opened } = fakeOpener([CARD_FILE, ON_OK_FILE]);
     expect(await post(t, opener, { path: CARD_FILE, how: "reveal" })).toEqual({
-      status: 204,
-      error: undefined,
+      status: 200,
+      how: "reveal",
     });
     expect(await post(t, opener, { path: ON_OK_FILE, how: "open" })).toEqual({
-      status: 204,
-      error: undefined,
+      status: 200,
+      how: "open",
     });
     expect(opened).toEqual([
       { path: CARD_FILE, how: "reveal" },
@@ -113,8 +110,18 @@ describe("file openings", () => {
     expect(opened).toEqual([]);
     const local = await seededWithLinks("local");
     expect(await post(local, opener, body, { onUserComputer: false })).toEqual({
-      status: 204,
-      error: undefined,
+      status: 200,
+      how: "open",
+    });
+    expect(opened).toEqual([{ path: CARD_FILE, how: "open" }]);
+  });
+
+  it("answers the way the file opener used, when it differs from the way asked", async () => {
+    const t = await seededWithLinks();
+    const { opener, opened } = fakeOpener([CARD_FILE], [], "reveal");
+    expect(await post(t, opener, { path: CARD_FILE, how: "open" })).toEqual({
+      status: 200,
+      how: "reveal",
     });
     expect(opened).toEqual([{ path: CARD_FILE, how: "open" }]);
   });

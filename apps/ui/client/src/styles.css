@@ -1083,6 +1083,12 @@ a:focus-visible {
   display: inline-flex;
   vertical-align: -0.17em;
 }
+.md .fnote {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .md .fways svg {
   width: 1.08em;
   height: 1.08em;

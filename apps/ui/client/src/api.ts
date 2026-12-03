@@ -14,6 +14,7 @@ import type {
 import type {
   CardHistory,
   CommentTemplate,
+  FileOpened,
   ScreenData,
   ScreenScope,
 } from "../../../../shared/model/responses";
@@ -294,4 +295,4 @@ export const deleteCommentTemplate = (sessionId: string, id: number) =>
   );
 
 export const postFileOpening = (sessionId: string, body: FileOpeningRequest) =>
-  call<unknown>("POST", `${sessionBase(sessionId)}/file-openings`, body);
+  call<FileOpened>("POST", `${sessionBase(sessionId)}/file-openings`, body);

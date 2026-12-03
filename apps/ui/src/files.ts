@@ -1,5 +1,6 @@
-import { ApiError, failure, jsonBody } from "../../../shared/http";
+import { ApiError, failure, json, jsonBody } from "../../../shared/http";
 import { fileOpeningRequestSchema } from "../../../shared/model/file-opening-schema";
+import type { FileOpened } from "../../../shared/model/responses";
 import { linkedFilePath } from "../../../shared/store/file-paths";
 import type { UiApp } from "./bindings";
 import { FILE_OPENINGS } from "./paths";
@@ -31,6 +32,6 @@ export function registerFileOpenings(app: UiApp) {
         "the command to open the path could not start on this computer",
       );
     }
-    return c.body(null, 204);
+    return json(c, 200, { how: opened } satisfies FileOpened);
   });
 }

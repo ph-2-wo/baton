@@ -9,14 +9,15 @@ export interface Assets {
   indexHtml(): Promise<string>;
 }
 
-// open は、path がその OS の絶対パスでないときと、path にファイルもディレクトリも無いときに "missing" を返す。
+// open は、開いたときは、実際に使った開き方を返す。
+// path がその OS の絶対パスでないときと、path にファイルもディレクトリも無いときは "missing" を返す。
 // 開くコマンドを起動できなかったときは "failed" を返す。
 export interface FileOpener {
   os: OpenerOs;
   open(
     path: string,
     how: FileOpenWay,
-  ): Promise<"opened" | "missing" | "failed">;
+  ): Promise<FileOpenWay | "missing" | "failed">;
 }
 
 export interface UiBindings {

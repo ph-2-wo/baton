@@ -18,6 +18,8 @@ const ways = () => page.getByRole("button", { name: "開き方を選ぶ" });
 const sheet = () => page.getByRole("dialog", { name: "a b.ts:12" });
 const option = (name: string) => sheet().getByRole("link", { name });
 const way = (name: string) => sheet().getByRole("button", { name });
+const revealedNote = () =>
+  page.getByRole("status").getByText("フォルダで表示しました");
 const notFound = () =>
   sheet().getByText("このパスにファイルが見つかりませんでした");
 
@@ -154,6 +156,18 @@ describe("PC で動くセッションのファイルのリンク", () => {
       ]);
     });
     expect(sheet().query()).toBeNull();
+    expect(revealedNote().query()).toBeNull();
+  });
+
+  it("既定のアプリで開くを選んでも、サーバーがファイルをフォルダで表示したら、そのことをリンクの横に出す", async () => {
+    setOpener("mac");
+    await openScreen("/sessions/s1");
+    await userEvent.click(link());
+    await expect.element(way("既定のアプリで開く")).toBeVisible();
+    await userEvent.click(way("既定のアプリで開く"));
+    await expect.element(sheet()).not.toBeInTheDocument();
+    await expect.element(revealedNote()).toBeVisible();
+    expect(fakeState.server.openedFiles).toEqual([{ path: PATH, how: "open" }]);
   });
 
   it("サーバーにファイルが無いと、シートを開いて、見つからなかったことを出す", async () => {
