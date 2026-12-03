@@ -33,13 +33,14 @@ const readKey = (sessionId: string, scope: ScreenScope) =>
 export const lastReadStart = (sessionId: string, scope: ScreenScope) =>
   readStarts.get(readKey(sessionId, scope));
 
+type PressSeqsByRowId = Map<string, Set<number>>;
+
 // pressed を React の state にしないのは、書く useChoice・useDone へ、useScreenPlace の state を渡す道が無いため。
-const pressed = new Map<string, Set<string>>();
-const NONE: ReadonlySet<string> = new Set();
+const pressed = new Map<string, PressSeqsByRowId>();
+let pressSeq = 0;
 
 // putChoice・putDone の応答を待たずに呼ぶ。
 // useChangeFeed が受けた通知で始まる screenQuery の refetch が、putChoice・putDone の応答より先に返りうるため。
-// 返す関数は、この呼び出しが pressedRows に id を足したときだけ、その id を外す。
 export function pressRow(
   sessionId: string,
   scope: ScreenScope,
@@ -49,11 +50,15 @@ export function pressRow(
   stayHere();
   const key = readKey(sessionId, scope);
   const id = itemRowId(kind, seq);
-  const rows = pressed.get(key) ?? new Set();
-  const added = !rows.has(id);
-  pressed.set(key, rows.add(id));
+  const rows: PressSeqsByRowId =
+    pressed.get(key) ?? new Map<string, Set<number>>();
+  const n = ++pressSeq;
+  rows.set(id, (rows.get(id) ?? new Set()).add(n));
+  pressed.set(key, rows);
   return () => {
-    if (added) {
+    const presses = pressed.get(key)?.get(id);
+    presses?.delete(n);
+    if (presses?.size === 0) {
       pressed.get(key)?.delete(id);
     }
   };
@@ -62,7 +67,8 @@ export function pressRow(
 export const pressedRows = (
   sessionId: string,
   scope: ScreenScope,
-): ReadonlySet<string> => pressed.get(readKey(sessionId, scope)) ?? NONE;
+): ReadonlySet<string> =>
+  new Set(pressed.get(readKey(sessionId, scope))?.keys());
 
 export function forgetPressed(sessionId: string, scope: ScreenScope) {
   pressed.delete(readKey(sessionId, scope));
