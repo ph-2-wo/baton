@@ -10,7 +10,11 @@ export interface FileRef {
 export const FILE_OPEN_WAYS = ["reveal", "open"] as const;
 export type FileOpenWay = (typeof FILE_OPEN_WAYS)[number];
 
-export type OpenerOs = "mac" | "windows" | "linux";
+const OPENER_OSES = ["mac", "windows", "linux"] as const;
+export type OpenerOs = (typeof OPENER_OSES)[number];
+
+export const isOpenerOs = (v: unknown): v is OpenerOs =>
+  OPENER_OSES.some((os) => os === v);
 
 const WINDOWS_ABSOLUTE = /^[A-Za-z]:[\\/]/u;
 const LINE_SUFFIX = /:(\d+)(?::(\d+))?$/u;

@@ -119,7 +119,7 @@ export function Pressable({
     }
     // Pressable の host が入れ子のとき、内側の host で起きた click イベントは、外側の host の onClick にも bubble する。
     if (
-      target.closest("a, .gl") ||
+      target.closest("a, .gl, .flink") ||
       target.closest(".xk") !== e.currentTarget ||
       (window.getSelection()?.toString() ?? "") !== ""
     ) {

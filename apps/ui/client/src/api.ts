@@ -6,6 +6,7 @@ import type {
 } from "../../../../shared/model/actions";
 import type {
   ErrorCode,
+  FileOpeningRequest,
   ScreenTerm,
   TermBodyDeleted,
   TermBodyRestored,
@@ -291,3 +292,6 @@ export const deleteCommentTemplate = (sessionId: string, id: number) =>
     "DELETE",
     `${sessionBase(sessionId)}/comment-templates/${id}`,
   );
+
+export const postFileOpening = (sessionId: string, body: FileOpeningRequest) =>
+  call<unknown>("POST", `${sessionBase(sessionId)}/file-openings`, body);
