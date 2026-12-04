@@ -6,6 +6,7 @@ import type {
 } from "../../../../shared/model/responses";
 import { itemAt } from "../../../../shared/diff";
 import type { Level } from "../../../../shared/model/limits";
+import type { ItemKind } from "./api";
 
 export type Forecast =
   { kind: "levels"; ok: Level; need: Level } | { kind: "report" } | null;
@@ -49,6 +50,9 @@ export type Row = (
 
 export const seqLabel = (seq: number): string => `N${seq}`;
 
+export const itemRowId = (kind: ItemKind, seq: number): string =>
+  `${kind}-${seq}`;
+
 const EMPTY: Row = {
   kind: "empty",
   id: "",
@@ -63,7 +67,7 @@ const EMPTY: Row = {
 
 const actionRow = (a: ScreenAction): Row => ({
   kind: "action",
-  id: `action-${a.seq}`,
+  id: itemRowId("action", a.seq),
   label: seqLabel(a.seq),
   replaces: a.replaces_seq === null ? "" : seqLabel(a.replaces_seq),
   forecast: { kind: "levels", ok: a.ok_forecast, need: a.need_forecast },
@@ -75,7 +79,7 @@ const actionRow = (a: ScreenAction): Row => ({
 
 const requestRow = (q: ScreenRequest): Row => ({
   kind: "request",
-  id: `request-${q.seq}`,
+  id: itemRowId("request", q.seq),
   label: seqLabel(q.seq),
   replaces: q.replaces_seq === null ? "" : seqLabel(q.replaces_seq),
   forecast: q.type === "report" ? { kind: "report" } : null,

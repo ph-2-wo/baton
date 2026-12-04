@@ -11,15 +11,9 @@ import type {
   ScreenRequest,
   ScreenScope,
 } from "../../../../shared/model/responses";
-import type { Row, Tab } from "./rows";
+import { itemRowId, type Row, type Tab } from "./rows";
 
-// id の行が after に無ければ、before の行を、前にあった行のうち after に残る最後の行の後ろに入れて返す。
-// 入れる行が無ければ、after そのものを返す。
-export function keepRow(
-  before: readonly Row[],
-  after: Row[],
-  id: string,
-): Row[] {
+function keepRow(before: readonly Row[], after: Row[], id: string): Row[] {
   const at = before.findIndex((r) => r.id === id);
   const kept = before[at];
   if (kept?.item == null || after.some((r) => r.id === id)) {
@@ -33,6 +27,21 @@ export function keepRow(
     prev === undefined ? 0 : rows.findIndex((r) => r.id === prev.id) + 1;
   return [...rows.slice(0, k), { ...kept, gone: true }, ...rows.slice(k)];
 }
+
+export const keepRows = (
+  before: readonly Row[],
+  after: Row[],
+  ids: Iterable<string>,
+): Row[] => [...ids].reduce((rows, id) => keepRow(before, rows, id), after);
+
+export const replacedIds = (rows: readonly Row[]): ReadonlySet<string> =>
+  new Set(
+    rows.flatMap((r) =>
+      r.kind === "empty" || r.item.replaces_seq === null
+        ? []
+        : [itemRowId(r.kind, r.item.replaces_seq)],
+    ),
+  );
 
 // keepRow が残した行の item を、行の種類と seq ごとに持つ表。
 // 残した行の item は、読み直した screenQuery の中身に無いので、楽観的更新と応答の値はこの表に入る。
