@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { notifyChanged } from "./changes-fake";
 import {
@@ -72,7 +73,10 @@ beforeEach(() => {
   });
 });
 
+// vitest-browser-react は次のテストの beforeEach で unmount するので、clear() の前に cleanup で unmount する。
+// clear() の後に前のテストの Screen が描き直されると、前のテストの FakeServer から読んだ中身が cache に残る。
 afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   await resize(NARROW);
 });
