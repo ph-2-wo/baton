@@ -91,42 +91,41 @@ export interface PartPair {
 export const PART_PAIRS: PartPair[] = [
   {
     show: "a change to a file or an interface",
-    avoid:
-      'write "saveItem now validates tags too and saves them" in a text part',
+    avoid: 'write "saveItem now validates tags too and saves them"',
     instead: "use a diff part",
     part: DIFF_PART,
   },
   {
     show: "a procedure, a flow or how things connect",
     avoid:
-      'write "reserve the stock, then pay; if the payment fails, release the reservation" in a text part',
+      'write "reserve the stock, then pay; if the payment fails, release the reservation"',
     instead: "use a mermaid part",
     part: MERMAID_PART,
   },
   {
     show: "numbers to compare",
     avoid:
-      'write "p95 is 1200ms now, 180ms with the cache, and the target is 300ms" in a text part',
+      'write "p95 is 1200ms now, 180ms with the cache, and the target is 300ms"',
     instead: "use a quantity part",
     part: QUANTITY_PART,
   },
   {
     show: "a source that backs what you say",
-    avoid: "write only the URL in a text part",
+    avoid: "write only the URL",
     instead:
       "quote the lines that support your point, then put the link, in one text part",
     part: QUOTE_PART,
   },
   {
     show: "a screen or an output",
-    avoid: "describe the screen in a text part",
+    avoid: "describe the screen in words",
     instead:
       "use an image part; upload a local file with image_upload_create, or give source_url for an image on the web",
     part: IMAGE_PART,
   },
   {
     show: "a place or a route",
-    avoid: "write only the address in a text part",
+    avoid: "write only the address",
     instead: "use a map part",
     part: MAP_PART,
   },

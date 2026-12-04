@@ -45,13 +45,23 @@ describe("POST /mcp: the tool list", () => {
     ).toEqual([]);
   });
 
-  it("keeps the part guide and the part rules within the 4,096 characters Claude Code passes to the model from the start", async () => {
+  it("keeps everything before the example within the 4,096 characters Claude Code passes to the model from the start", async () => {
     const { tools } = client();
     const late = (await tools())
       .filter((t) => ["action_create", "request_create"].includes(t.name))
       .filter((t) => t.description.indexOf("Example.") + 1 > 4096)
       .map((t) => t.name);
     expect(late).toEqual([]);
+    expect(
+      (await tools())
+        .filter((t) => ["action_create", "request_create"].includes(t.name))
+        .filter(
+          (t) =>
+            t.description.indexOf("Example.") <
+            t.description.indexOf("Result:"),
+        )
+        .map((t) => t.name),
+    ).toEqual([]);
   });
 
   it("describes every top-level input property of every tool", async () => {

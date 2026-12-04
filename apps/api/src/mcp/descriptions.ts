@@ -30,7 +30,7 @@ const PARTS_GUIDE = lines(
   "Choose the card parts by what you want to show. In a text part, give the key points and what the other parts show. The pairs below are examples side by side; their order is not a priority.",
   ...PART_PAIRS.map(
     (pair) =>
-      `- When you want to show ${pair.show}\n  - Avoid: ${pair.avoid}\n  - Instead: ${pair.instead}: ${JSON.stringify(pair.part)}`,
+      `- To show ${pair.show}\n  - Avoid: ${pair.avoid}\n  - Instead: ${pair.instead}: ${JSON.stringify(pair.part)}`,
   ),
 );
 
@@ -71,13 +71,13 @@ export const ITEM_GET_DESCRIPTION = lines(
 
 export const ACTION_CREATE_DESCRIPTION = lines(
   "Register one action: something you will do that needs the user's approval, shown on the user's screen as cards with buttons. It also re-submits an action (replaces) and brings a deferral back (resumes). Register everything you can submit now in one turn.",
-  "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. Every text value is shown to the user, so write it in the language the user writes in. How to write each value is in its property description.",
+  "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. Every text value is shown to the user, so write it in the language the user writes in.",
   `- A new action needs choices (2 to 4 buttons) and at least one card. At most ${PENDING_LIMITS.max} actions can be pending in a session. After ${STALE_TURNS} turns without a decision the hook reminds you.`,
   PARTS_GUIDE,
   PART_RULES,
-  example(ACTION_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
+  example(ACTION_CREATE_EXAMPLE),
 );
 
 export const REQUEST_CREATE_DESCRIPTION = lines(
@@ -85,9 +85,9 @@ export const REQUEST_CREATE_DESCRIPTION = lines(
   "A reply comes back as a comment on the request. Never ask the user for a secret in a comment; say where to put it.",
   PARTS_GUIDE,
   PART_RULES,
-  example(REQUEST_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
+  example(REQUEST_CREATE_EXAMPLE),
 );
 
 export const DEFERRAL_CREATE_DESCRIPTION = lines(
