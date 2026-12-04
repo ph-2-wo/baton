@@ -12,7 +12,7 @@ import {
 } from "./gateway-seed";
 import {
   CAROUSEL_WINDOW,
-  expectCardAtStart,
+  expectOnScrollSnap,
   expectCardStays,
   lastCard,
   NARROW,
@@ -77,17 +77,29 @@ describe("マウスの範囲選択", () => {
     await userEvent.tripleClick(text);
     expect(selected()).not.toBe("");
     await userEvent.wheel(text, { delta: { x: 200 }, times: 3 });
-    await expectCardAtStart(2);
+    await expectOnScrollSnap(await settledCard());
   });
 });
 
-describe("トラックパッドの大きな横スワイプ", () => {
-  it("pointer: fine の 840px 以上では、1回の大きな横スワイプで最後のカードまで送る", async () => {
+describe("トラックパッドの横スワイプ", () => {
+  it("1回の大きな横スワイプで、最後のカードまで送る", async () => {
     seedPcServer();
     await resize(CAROUSEL_WINDOW);
     await open();
-    expect(matchMedia("(pointer: fine)").matches).toBe(true);
-    await userEvent.wheel(shownCard(1, 1), { delta: { x: 300 }, times: 20 });
-    expect(await settledCard()).toBe(lastCard());
+    expect(await settledAfterWheel(300, 20)).toBe(lastCard());
+  });
+
+  it("横スワイプで進み、カードの頭で止まる", async () => {
+    seedPcServer();
+    await resize(CAROUSEL_WINDOW);
+    await open();
+    const stopped = await settledAfterWheel(100, 4);
+    expect(stopped).toBeGreaterThan(1);
+    await expectOnScrollSnap(stopped);
   });
 });
+
+async function settledAfterWheel(x: number, times: number) {
+  await userEvent.wheel(shownCard(1, 1), { delta: { x }, times });
+  return settledCard();
+}

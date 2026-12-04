@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import {
   CAROUSEL_WINDOW,
+  expectCardAtStart,
+  expectOnScrollSnap,
   lastCard,
   NARROW,
   open,
   resize,
   seedPcServer,
+  settled,
   settledCard,
   shownCard,
 } from "./pc-helpers";
+import { drag, swipe } from "./touch";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
@@ -26,11 +29,31 @@ afterEach(async () => {
 });
 
 describe("pointer: coarse の 840px 以上", () => {
-  it("1回の大きな横スワイプでも、最後のカードまでは送らない", async () => {
+  it("指で強く払うと、2枚以上進み、カードの頭で止まる", async () => {
     await resize(CAROUSEL_WINDOW);
     await open();
     expect(matchMedia("(pointer: coarse)").matches).toBe(true);
-    await userEvent.wheel(shownCard(1, 1), { delta: { x: 300 }, times: 20 });
-    expect(await settledCard()).toBeLessThan(lastCard());
+    await swipe(shownCard(1, 1).element(), { x: -900, y: 0 });
+    const stopped = await settledCard();
+    expect(stopped).toBeGreaterThanOrEqual(3);
+    await expectOnScrollSnap(stopped);
+  });
+
+  it("指で最後のカードを越えて払っても、最後のカードの端で止まる", async () => {
+    await resize(CAROUSEL_WINDOW);
+    await open();
+    await swipe(shownCard(1, 1).element(), { x: -900, y: 0 });
+    await settledCard();
+    await swipe(shownCard(1, lastCard() - 1).element(), { x: -900, y: 0 });
+    expect(await settledCard()).toBe(lastCard());
+    await expectOnScrollSnap(lastCard());
+  });
+
+  it("カードの半分に満たない幅をゆっくり引いて離すと、元のカードに戻る", async () => {
+    await resize(CAROUSEL_WINDOW);
+    await open();
+    await drag(shownCard(1, 1).element(), { x: -150, y: 0 });
+    await settled();
+    await expectCardAtStart(1);
   });
 });

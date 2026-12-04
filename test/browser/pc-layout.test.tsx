@@ -284,13 +284,6 @@ describe("送りと移動", () => {
     expect(router.state.location.search).toBe("?at=N1");
   });
 
-  it("横のホイールで、カードを1枚ずつ送る", async () => {
-    await resize(CAROUSEL_WINDOW);
-    await open();
-    await userEvent.wheel(shownCard(1, 1), { delta: { x: 200 }, times: 3 });
-    await expectCardAtStart(2);
-  });
-
   it("→ と ← のキーで、カードを1枚ずつ送る", async () => {
     await resize(CAROUSEL_WINDOW);
     await open();

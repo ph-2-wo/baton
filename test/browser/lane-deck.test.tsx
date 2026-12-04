@@ -16,7 +16,7 @@ import {
   rowBody,
   threeRows,
 } from "./lane-helpers";
-import { centerOf, finger, swipe } from "./touch";
+import { centerOf, drag, finger, swipe } from "./touch";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
@@ -41,16 +41,39 @@ const stopAt = (k: number, n = 4) => {
   const r = prog(0).element().getBoundingClientRect();
   return { x: (r.width * (k + 0.5)) / n, y: r.height / 2 };
 };
+async function settledLeft(n: number) {
+  let before = NaN;
+  await vi.waitFor(
+    () => {
+      const now = rowBody(1, n).element().getBoundingClientRect().left;
+      const still = now === before;
+      before = now;
+      expect(still).toBe(true);
+    },
+    { interval: 100, timeout: 5000 },
+  );
+  return before;
+}
 const bars = () => [...prog(0).element().children];
 const answerButton = () => page.getByRole("button", { name: "A1 を進める" });
 
 describe("指で横に送る", () => {
   it("左へ引くと次のカードへ、右へ引くと前のカードへ送る", async () => {
     await openLane();
-    await swipe(rowBody(1, 1).element(), { x: -200, y: 0 });
+    await drag(rowBody(1, 1).element(), { x: -300, y: 0 });
     await expectOnCard(0, 2);
-    await swipe(rowBody(1, 2).element(), { x: 200, y: 0 });
+    await drag(rowBody(1, 2).element(), { x: 300, y: 0 });
     await expectOnCard(0, 1);
+  });
+
+  it("強く払うと2枚以上進み、カードの頭で止まる", async () => {
+    await openLane();
+    await swipe(rowBody(1, 1).element(), { x: -900, y: 0 });
+    const left = await settledLeft(3);
+    const stopped = Number(prog(0).element().getAttribute("aria-valuenow"));
+    expect(stopped).toBeGreaterThanOrEqual(3);
+    await userEvent.click(prog(0), { position: stopAt(stopped - 1) });
+    expect(Math.abs((await settledLeft(3)) - left)).toBeLessThan(1);
   });
 
   it("縦に送って戻っても、横に送った位置はその行のまま残る", async () => {
@@ -220,7 +243,7 @@ describe("表の上の指", () => {
     withTableCard(2);
     await openLane({}, page.getByRole("cell", { name: "セル 1" }));
     const cell = page.getByRole("cell", { name: "セル 1" }).element();
-    await swipe(cell, { x: -200, y: 0 });
+    await drag(cell, { x: -300, y: 0 });
     await expectOnCard(0, 2);
   });
 });
@@ -263,7 +286,7 @@ describe("長押しで始まった指", () => {
       vi.advanceTimersByTime(HOLD_MS);
       await first.up();
     });
-    await swipe(target, { x: -200, y: 0 });
+    await drag(target, { x: -300, y: 0 });
     await expectOnCard(0, 2);
   });
 });
@@ -316,8 +339,8 @@ describe("文字を選んだ範囲", () => {
   it("選んだ範囲の外で置いた指が横に動くと、選択を外して送る", async () => {
     await openLane({}, page.getByText(SELECTED, { exact: true }));
     selectChildrenOf(page.getByText(SELECTED, { exact: true }).element());
-    await swipe(page.getByText(NOT_SELECTED, { exact: true }).element(), {
-      x: -200,
+    await drag(page.getByText(NOT_SELECTED, { exact: true }).element(), {
+      x: -300,
       y: 0,
     });
     await expectOnCard(0, 2);
@@ -327,8 +350,8 @@ describe("文字を選んだ範囲", () => {
   it("選んだ範囲が、束の外（下の段の「↓ 番号」）にあっても、範囲の外で置いた指が動くと、選択を外して送る", async () => {
     await openLane({}, page.getByText(SELECTED, { exact: true }));
     selectChildrenOf(page.getByRole("button", { name: "次の行 N2" }).element());
-    await swipe(page.getByText(NOT_SELECTED, { exact: true }).element(), {
-      x: -200,
+    await drag(page.getByText(NOT_SELECTED, { exact: true }).element(), {
+      x: -300,
       y: 0,
     });
     await expectOnCard(0, 2);
