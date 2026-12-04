@@ -1,3 +1,4 @@
+import { expect, vi } from "vitest";
 import { page } from "vitest/browser";
 import { fakeState, newServer } from "./gateway-fake";
 import { action, bodyOfCard, cardsOf, sessionRow } from "./gateway-seed";
@@ -48,4 +49,41 @@ export function seedPcServer() {
     sessions: [sessionRow("s1", 3), sessionRow("s2", 1)],
     elsewhere: { s2: { actions: [action(7)], requests: [] } },
   });
+}
+
+export const expectCardAtStart = async (n: number) => {
+  await vi.waitFor(() => {
+    const start = rect(deckOf(1)).left + 24;
+    expect(Math.abs(rect(card(1, n)).left - start)).toBeLessThan(2);
+  });
+};
+
+export const expectCardStays = async (n: number) => {
+  await expectCardAtStart(n);
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 500);
+  });
+  await expectCardAtStart(n);
+};
+
+const rail = () => page.getByRole("slider", { name: "カード" }).first();
+const railValue = () => Number(rail().element().getAttribute("aria-valuenow"));
+export const lastCard = () =>
+  Number(rail().element().getAttribute("aria-valuemax"));
+
+export async function settledCard(): Promise<number> {
+  await vi.waitFor(() => {
+    expect(railValue()).toBeGreaterThan(1);
+  });
+  let before = NaN;
+  await vi.waitFor(
+    () => {
+      const now = rect(card(1, 1)).left;
+      const still = now === before;
+      before = now;
+      expect(still).toBe(true);
+    },
+    { interval: 100, timeout: 5000 },
+  );
+  return railValue();
 }

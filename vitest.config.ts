@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
+import type { BrowserContextOptions } from "playwright";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -22,28 +23,48 @@ const slowImage = (): Plugin => ({
   },
 });
 
+const browserProject = (
+  name: string,
+  files: { include: string[]; exclude?: string[] },
+  contextOptions: BrowserContextOptions,
+) => ({
+  plugins: [react(), slowImage()],
+  test: {
+    name,
+    ...files,
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright({
+        // PhotoSwipe と styles.css の .sheet の開閉の animation は、テストファイルを並列に実行すると終わらないことがあり、開閉を待つテストが落ちる。
+        contextOptions: { reducedMotion: "reduce", ...contextOptions },
+      }),
+      instances: [{ browser: "chromium" as const }],
+    },
+  },
+});
+
+const COARSE_FILES = "test/browser/**/*.coarse.test.tsx";
+
 export default defineConfig({
   test: {
     projects: [
       {
         test: { name: "node", include: ["test/*.test.ts"] },
       },
-      {
-        plugins: [react(), slowImage()],
-        test: {
-          name: "browser",
-          include: ["test/browser/**/*.test.tsx"],
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright({
-              // PhotoSwipe と styles.css の .sheet の開閉の animation は、テストファイルを並列に実行すると終わらないことがあり、開閉を待つテストが落ちる。
-              contextOptions: { reducedMotion: "reduce" },
-            }),
-            instances: [{ browser: "chromium" }],
-          },
+      browserProject(
+        "browser",
+        { include: ["test/browser/**/*.test.tsx"], exclude: [COARSE_FILES] },
+        {},
+      ),
+      // hasTouch が true の context では、(pointer: coarse) に当たり、(pointer: fine) に当たらない。
+      browserProject(
+        "browser-coarse",
+        { include: [COARSE_FILES] },
+        {
+          hasTouch: true,
         },
-      },
+      ),
     ],
   },
 });
