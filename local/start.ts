@@ -17,6 +17,7 @@ import { createUi } from "../apps/ui/src/ui";
 import { handleUpload } from "../apps/upload/src/upload";
 import { applyMigrations } from "./apply-migrations";
 import { fileAssets } from "./file-assets";
+import { localFileOpener } from "./file-opener";
 import { fsImageBucket } from "./fs-image-bucket";
 import type { ImageBucket } from "../shared/image";
 import type { Db } from "../shared/store/db";
@@ -156,12 +157,15 @@ function screenListener(
 ): Listener {
   const guard = { port: settings.uiPort, allowOwnOrigin: true };
   const ui = createUi({ auth: hostOriginGuard<UiAppEnv>(guard) });
+  const opener = localFileOpener(process.platform);
   const env: UiBindings = {
     DB: db,
     MEDIA: media,
     CHANGES: changes,
     ASSETS: fileAssets(distDir),
     IMAGE_RELAY_KEY: keys.relay,
+    ON_USER_COMPUTER: true,
+    ...(opener === undefined ? {} : { FILE_OPENER: opener }),
   };
   const app = uiListener({
     distDir,

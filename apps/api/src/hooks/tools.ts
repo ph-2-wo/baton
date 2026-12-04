@@ -38,7 +38,7 @@ const USER_PROMPT_SUBMIT: Tool = {
         "The name of the agent harness that runs the session, for example claude-code or codex. The hook definition sets it as a literal. Kept from the first turn that has it.",
       ),
       place: string(
-        "Where the session runs, for example cloud. The hook definition sets it as a literal. Kept from the first turn that has it.",
+        "Where the session runs, for example cloud, or local for the user's own computer. The hook definition sets it as a literal. Kept from the first turn that has it.",
       ),
       session_id: string(SESSION_ID),
     },

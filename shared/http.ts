@@ -81,6 +81,11 @@ const FAILURES: Record<
     status: 409,
     message: `at most ${COMMENT_TEMPLATE_MAX_COUNT} comment templates; delete one first`,
   },
+  file_not_linked: {
+    status: 403,
+    message:
+      "path is not linked from the cards of this session, or the session does not run on the user's computer",
+  },
 };
 
 export function failure(f: Failure): ApiError {

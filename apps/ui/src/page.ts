@@ -12,15 +12,15 @@ import { text } from "./text";
 const sessionPath = (sessionId: string) =>
   `/sessions/${encodeURIComponent(sessionId)}`;
 
-export const mapsKeyMeta = (key: string) =>
-  `<meta name="maps-embed-key" content="${key.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}">`;
+export const headMeta = (name: string, content: string) =>
+  `<meta name="${name}" content="${content.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}">`;
 
-// String.prototype.replace に文字列を渡すと、キーの中の $ が置換パターンとして読まれるので、位置で切ってつなぐ。
-export function withMapsKey(index: string, key: string) {
+// String.prototype.replace に文字列を渡すと、tags の中の $ が置換パターンとして読まれるので、位置で切ってつなぐ。
+export function withHead(index: string, tags: string) {
   const at = index.search(/<\/head>/iu);
-  return at === -1
+  return at === -1 || tags === ""
     ? index
-    : index.slice(0, at) + mapsKeyMeta(key) + index.slice(at);
+    : index.slice(0, at) + tags + index.slice(at);
 }
 
 // c.html は既定で Content-Type を text/html; charset=UTF-8 にする。
@@ -66,7 +66,12 @@ async function sessionPage(c: UiContext) {
   }
   const index = await c.env.ASSETS.indexHtml();
   const key = c.env.MAPS_EMBED_KEY?.trim();
-  return html(c, 200, key ? withMapsKey(index, key) : index);
+  const opener = c.env.FILE_OPENER;
+  const tags =
+    (key ? headMeta("maps-embed-key", key) : "") +
+    (c.env.ON_USER_COMPUTER ? headMeta("on-user-computer", "true") : "") +
+    (opener ? headMeta("file-opener", opener.os) : "");
+  return html(c, 200, withHead(index, tags));
 }
 
 export function registerPages(app: UiApp) {

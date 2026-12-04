@@ -6,6 +6,7 @@ import type { ScreenScope } from "../../../../shared/model/responses";
 import { SendError, type ScreenPayload } from "./api";
 import { failureKind } from "./failureKind";
 import { CommentSheet, type CommentTarget } from "./CommentSheet";
+import { FileLinks } from "./FileSheet";
 import { GlossaryContext, type GlossaryValue } from "./Glossary";
 import { groupTerms } from "./termPlan";
 import { setHold } from "./hold";
@@ -184,27 +185,31 @@ function LoadedScreen({ sessionId, scope, data, readAt, error }: LoadedProps) {
           openComment(row, null);
         };
 
-  const lanesEl = (["R", "A"] as const).map((t) => (
-    <Lane
-      key={t}
-      rows={lanes[t]}
-      index={index[t]}
-      hidden={tab !== t}
-      sessionId={sessionId}
-      scope={scope}
-      onGo={(i) => {
-        go(t, i);
-      }}
-      onComment={openComment}
-      afterFocus={
-        focusRow && t === tab
-          ? () => {
-              setFocusRow(false);
-            }
-          : undefined
-      }
-    />
-  ));
+  const lanesEl = (
+    <FileLinks sessionId={sessionId} place={data.place}>
+      {(["R", "A"] as const).map((t) => (
+        <Lane
+          key={t}
+          rows={lanes[t]}
+          index={index[t]}
+          hidden={tab !== t}
+          sessionId={sessionId}
+          scope={scope}
+          onGo={(i) => {
+            go(t, i);
+          }}
+          onComment={openComment}
+          afterFocus={
+            focusRow && t === tab
+              ? () => {
+                  setFocusRow(false);
+                }
+              : undefined
+          }
+        />
+      ))}
+    </FileLinks>
+  );
   const sheets = (
     <>
       <CommentSheet

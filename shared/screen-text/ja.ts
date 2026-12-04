@@ -153,6 +153,32 @@ export const ja = {
     copied: "コピーした",
     copyFailed: "コピーできなかった",
   },
+  fileLink: {
+    ways: "開き方を選ぶ",
+    revealed: "フォルダで表示しました",
+  },
+  fileSheet: {
+    label: "ファイルの開き方",
+    editor: {
+      vscode: "VS Code",
+      cursor: "Cursor",
+    },
+    reveal: {
+      mac: "Finder で表示",
+      windows: "エクスプローラーで表示",
+      linux: "フォルダを開く",
+    },
+    open: "既定のアプリで開く",
+    copyPath: "パスをコピー",
+    chosen: "押したときの開き方",
+    openFailed: {
+      network: "開けませんでした。もう一度押してください",
+      gone: "このパスにファイルが見つかりませんでした",
+      unknown: "開けませんでした",
+      unopenable:
+        "この PC では開けませんでした。パスをコピーして開いてください",
+    },
+  },
   answerCards: {
     sendFailed: "送れませんでした",
     recommended: "おすすめ",

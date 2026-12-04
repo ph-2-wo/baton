@@ -1,15 +1,26 @@
 // 本文はエージェントが書くので、生の HTML を通さない。
 // react-markdown は、rehype-raw を足さない限り HTML を文字として出す。
 // react-markdown の既定の urlTransform は、javascript: などの URL を消す。
-import { Copy, CopyCheck } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import ReactMarkdown, { type Components, type Options } from "react-markdown";
+import {
+  useContext,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import ReactMarkdown, {
+  defaultUrlTransform,
+  type Components,
+  type Options,
+} from "react-markdown";
 import remarkBreaks from "remark-breaks";
+import { parseFileHref } from "../../../../shared/file-path";
 import { remarkSyntax } from "../../../../shared/markdown";
 import { isIconName, isTone } from "../../../../shared/notation";
 import { Block } from "./Changed";
 import { remarkChanges } from "./changes";
-import { FailMark } from "./FailMark";
+import { COPY_LABEL, CopyIcon, useCopy } from "./Copy";
+import { FileLink, FileLinksContext } from "./FileLink";
 import { TermMark } from "./Glossary";
 import { remarkGlossary } from "./termPlan";
 import { IconMark } from "./IconMark";
@@ -29,74 +40,10 @@ interface HastNode {
 const textOf = (n: HastNode): string =>
   n.type === "text" ? (n.value ?? "") : (n.children ?? []).map(textOf).join("");
 
-function fallbackCopy(text: string) {
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.append(area);
-  area.select();
-  area.setSelectionRange(0, text.length);
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- navigator.clipboard が使えない画面のための写し方で、代わりの API は無い。
-  const ok = document.execCommand("copy");
-  area.remove();
-  if (!ok) {
-    throw new Error("copy failed");
-  }
-}
-
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    fallbackCopy(text);
-  }
-}
-
-type CopyState = "idle" | "done" | "failed";
-const COPY_LABEL = {
-  idle: "markdown.copy",
-  done: "markdown.copied",
-  failed: "markdown.copyFailed",
-} as const satisfies Record<CopyState, string>;
-
-function CopyIcon({ state }: { state: CopyState }) {
-  const t = useText();
-  if (state === "done") {
-    return <CopyCheck strokeWidth={1.8} aria-hidden="true" />;
-  }
-  return (
-    <>
-      <Copy strokeWidth={1.8} aria-hidden="true" />
-      {state === "failed" && <FailMark label={t(COPY_LABEL.failed)} badge />}
-    </>
-  );
-}
-
 function CodeBlock({ children }: { children: ReactNode }) {
   const t = useText();
   const preRef = useRef<HTMLPreElement>(null);
-  const [state, setState] = useState<CopyState>("idle");
-  useEffect(() => {
-    if (state === "idle") {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setState("idle");
-    }, 1500);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [state]);
-  const onCopy = async () => {
-    try {
-      await copy((preRef.current?.textContent ?? "").replace(/\n$/u, ""));
-      setState("done");
-    } catch {
-      setState("failed");
-    }
-  };
+  const { state, run } = useCopy();
   return (
     <div className="code">
       <button
@@ -105,7 +52,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
         lang={LANG}
         aria-label={t(COPY_LABEL[state])}
         onClick={() => {
-          void onCopy();
+          void run((preRef.current?.textContent ?? "").replace(/\n$/u, ""));
         }}
       >
         <CopyIcon state={state} />
@@ -132,6 +79,25 @@ const block = (tag: string, inside: boolean) =>
     </Block>
   )) as never;
 
+function Link({ href, children, ...props }: ComponentProps<"a">) {
+  const { onUserComputer } = useContext(FileLinksContext);
+  const file =
+    onUserComputer && href !== undefined ? parseFileHref(href) : undefined;
+  if (file !== undefined) {
+    return <FileLink file={file}>{children}</FileLink>;
+  }
+  // noopener は開いた先から window.opener で画面を書き換えさせないため、noreferrer は Referer を渡さないため。
+  return (
+    <a {...props} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
+
+// defaultUrlTransform は file: の URL と C:\ で始まるパスを消すので、FileLink にするパスだけを先に通す。
+const keepFilePaths = (url: string) =>
+  parseFileHref(url) === undefined ? defaultUrlTransform(url) : url;
+
 const components: Components = {
   p: block("p", false),
   h1: block("h1", false),
@@ -146,10 +112,7 @@ const components: Components = {
   th: block("th", true),
   // img を render しないのは、CSP の img-src が同じ origin と data: だけを許し、外部の画像を読めないため。
   img: () => null,
-  // noopener は開いた先から window.opener で画面を書き換えさせないため、noreferrer は Referer を渡さないため。
-  a: ({ node: _node, ...props }) => (
-    <a {...props} target="_blank" rel="noopener noreferrer" />
-  ),
+  a: ({ node: _node, ...props }) => <Link {...props} />,
   table: ({ node: _node, ...props }) => (
     <div className="tbl">
       <table {...props} />
@@ -227,9 +190,14 @@ export function Markdown({
         : remarkPlugins,
     [marks, before],
   );
+  const { onUserComputer } = useContext(FileLinksContext);
   return (
     <div className="md">
-      <ReactMarkdown remarkPlugins={plugins} components={components}>
+      <ReactMarkdown
+        remarkPlugins={plugins}
+        components={components}
+        urlTransform={onUserComputer ? keepFilePaths : defaultUrlTransform}
+      >
         {source}
       </ReactMarkdown>
     </div>

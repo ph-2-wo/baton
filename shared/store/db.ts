@@ -122,6 +122,7 @@ export type Failure =
   | { ok: false; error: "resumes_not_pending" }
   | { ok: false; error: "too_many_pending" }
   | { ok: false; error: "too_many_comment_templates" }
+  | { ok: false; error: "file_not_linked" }
   | { ok: false; error: "invalid_value"; field: string; message: string };
 
 export type Result<T> = { ok: true; value: T } | Failure;
