@@ -15,6 +15,7 @@ import {
 } from "../shared/model/limits";
 import {
   ACTION_CREATE_EXAMPLE,
+  PART_PAIRS,
   REQUEST_CREATE_EXAMPLE,
 } from "../apps/api/src/mcp/examples";
 import {
@@ -42,6 +43,9 @@ import {
 import { OTHER_CASES } from "./mcp-schema-cases-other";
 
 const actionCases: Case[] = [
+  ...PART_PAIRS.map((pair) =>
+    valid(AC, `the part shown for ${pair.show}`, onePart(pair.part)),
+  ),
   valid(
     AC,
     "an image url at the limit",

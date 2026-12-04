@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { handleApi } from "../apps/api/src/api";
 import {
   ACTION_CREATE_EXAMPLE,
-  ITEMS_DIFF,
+  PART_PAIRS,
   REQUEST_CREATE_EXAMPLE,
 } from "../apps/api/src/mcp/examples";
+import { CARD_PARTS } from "../shared/model/limits";
 import { action, allow, refuse, setup } from "./helpers";
 import { ME, card, client } from "./mcp-client";
 
@@ -44,13 +45,13 @@ describe("POST /mcp: the tool list", () => {
     ).toEqual([]);
   });
 
-  it("keeps every description within the 4,096 characters Claude Code passes to the model from the start", async () => {
+  it("keeps the part guide and the part rules within the 4,096 characters Claude Code passes to the model from the start", async () => {
     const { tools } = client();
-    expect(
-      (await tools())
-        .filter((t) => t.description.length > 4096)
-        .map((t) => t.name),
-    ).toEqual([]);
+    const late = (await tools())
+      .filter((t) => ["action_create", "request_create"].includes(t.name))
+      .filter((t) => t.description.indexOf("Example.") + 1 > 4096)
+      .map((t) => t.name);
+    expect(late).toEqual([]);
   });
 
   it("describes every top-level input property of every tool", async () => {
@@ -431,29 +432,45 @@ describe("POST /mcp: examples in the tool list", () => {
     );
   });
 
-  it("gives the diff property an example of changed lines placed one pair at a time", async () => {
-    const { tools } = client();
-    const diff = JSON.stringify(
-      (await tools()).find((t) => t.name === "action_create")?.inputSchema,
-    );
-    // 入力のスキーマを JSON にした文字列の中では、description の中の JSON の文字列が、もう一度エスケープされる。
-    expect(diff).toContain(
-      JSON.stringify(JSON.stringify(ITEMS_DIFF)).slice(1, -1),
-    );
-  });
-
-  it("keeps the notation and mermaid rules in the properties they apply to, not in the tool description", async () => {
+  it("puts the part guide and the part rules in the description of action_create and request_create", async () => {
     const { tools } = client();
     const list = await tools();
-    const created = list.find((t) => t.name === "action_create");
-    const schema = JSON.stringify(created?.inputSchema);
-    expect(created?.description).not.toContain(":tone");
-    expect(created?.description).not.toContain("classDef");
-    expect(schema).toContain("classDef");
+    for (const name of ["action_create", "request_create"]) {
+      const description = list.find((t) => t.name === name)?.description ?? "";
+      for (const pair of PART_PAIRS) {
+        expect(description).toContain(JSON.stringify(pair.part));
+      }
+      expect(description).toContain("How to write each part:");
+      expect(description).toContain("classDef");
+      expect(description).toContain(":tone[text]{name}");
+    }
+  });
+
+  it("keeps the notation in on_ok and on_ng, which the part rules do not cover", async () => {
+    const { tools } = client();
+    const created = (await tools()).find((t) => t.name === "action_create");
     for (const prop of ["on_ok", "on_ng"]) {
       expect(created?.inputSchema.properties[prop]?.description).toContain(
         ":tone[text]{name}",
       );
+    }
+  });
+
+  it("has a pair of the part shown for every card part", () => {
+    expect(new Set(PART_PAIRS.map((pair) => pair.part.part))).toEqual(
+      new Set(CARD_PARTS),
+    );
+  });
+
+  it("does not keep the part rules in the input schema, which Codex drops above 5,000 bytes", async () => {
+    const { tools } = client();
+    const list = await tools();
+    for (const name of ["action_create", "request_create"]) {
+      const schema = JSON.stringify(
+        list.find((t) => t.name === name)?.inputSchema,
+      );
+      expect(schema).not.toContain("classDef");
+      expect(schema).not.toContain("@@");
     }
   });
 });

@@ -3,18 +3,46 @@
 // エージェントが読む文なので英語で書く。
 // 上限の数値は shared/model/limits.ts の定数から入れ、description の文に数値を書き写さない。
 import {
+  DIFF_LIMITS,
   IMAGE_LIMITS,
   IMAGE_TYPES,
   PENDING_LIMITS,
+  QUANTITY_LIMITS,
   STALE_TURNS,
   TERM_LOOKUP_LIMITS,
+  TEXT_LIMITS,
 } from "../../../../shared/model/limits";
-import { ACTION_CREATE_EXAMPLE, REQUEST_CREATE_EXAMPLE } from "./examples";
+import { TONES } from "../../../../shared/tone";
+import {
+  ACTION_CREATE_EXAMPLE,
+  PART_PAIRS,
+  REQUEST_CREATE_EXAMPLE,
+} from "./examples";
 
 const lines = (...rows: string[]) => rows.join("\n");
 
 const example = (value: object) =>
   `Example. The values only show the shape; write every value shown to the user in the language the user writes in.\n${JSON.stringify(value)}`;
+
+// action_create と request_create のカードの部品の書き方。
+// Codex は入力の JSON Schema が 5,000 バイトを超えると、その中の description を全部消すので、ツールの description に置く。
+const PARTS_GUIDE = lines(
+  "Choose the card parts by what you want to show. In a text part, give the key points and what the other parts show. The pairs below are examples side by side; their order is not a priority.",
+  ...PART_PAIRS.map(
+    (pair) =>
+      `- When you want to show ${pair.show}\n  - Avoid: ${pair.avoid}\n  - Instead: ${pair.instead}: ${JSON.stringify(pair.part)}`,
+  ),
+);
+
+const PART_RULES = lines(
+  "How to write each part:",
+  `- text: Markdown, at most ${TEXT_LIMITS.max} characters (a warning above ${TEXT_LIMITS.warn}). Put a blank line where the topic changes. Mark what the user should look at with :tone[text]{name} (name: ${TONES.join(", ")}).`,
+  `- diff: at most ${DIFF_LIMITS.lines} lines. Every line starts with a space (unchanged), + or -. No @@ lines and no ---/+++ headers. Put each changed line directly under the line it replaces, one pair at a time.`,
+  "- mermaid: use flowchart TD. Mark a node the user should look at as A[...]:::problem, and never write classDef.",
+  `- quantity: a label of at most ${QUANTITY_LIMITS.labelMax} characters, at most ${QUANTITY_LIMITS.items} bars, at most ${QUANTITY_LIMITS.marks} reference lines.`,
+  `- image: 1 to ${IMAGE_LIMITS.perPart} images. Do not put secrets or personal data in an image.`,
+  "- map: place takes q, a shop name or an address; directions takes origin and destination.",
+);
 
 const REPLACE_RULES = lines(
   "Re-submitting (replaces):",
@@ -45,6 +73,8 @@ export const ACTION_CREATE_DESCRIPTION = lines(
   "Register one action: something you will do that needs the user's approval, shown on the user's screen as cards with buttons. It also re-submits an action (replaces) and brings a deferral back (resumes). Register everything you can submit now in one turn.",
   "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. Every text value is shown to the user, so write it in the language the user writes in. How to write each value is in its property description.",
   `- A new action needs choices (2 to 4 buttons) and at least one card. At most ${PENDING_LIMITS.max} actions can be pending in a session. After ${STALE_TURNS} turns without a decision the hook reminds you.`,
+  PARTS_GUIDE,
+  PART_RULES,
   example(ACTION_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
@@ -53,6 +83,8 @@ export const ACTION_CREATE_DESCRIPTION = lines(
 export const REQUEST_CREATE_DESCRIPTION = lines(
   "Register one request: something the user does outside the conversation (type work), or findings and finished work for the user to read and confirm (type report). Use an action instead when you do the work and the user only approves.",
   "A reply comes back as a comment on the request. Never ask the user for a secret in a comment; say where to put it.",
+  PARTS_GUIDE,
+  PART_RULES,
   example(REQUEST_CREATE_EXAMPLE),
   REPLACE_RULES,
   RESULT_NOTE,
