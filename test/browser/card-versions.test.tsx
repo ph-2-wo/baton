@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { GlossaryContext } from "../../apps/ui/client/src/Glossary";
 import { fakeState, newServer, seedHistory } from "./gateway-fake";
@@ -16,7 +17,8 @@ beforeEach(() => {
   fakeState.server = newServer();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

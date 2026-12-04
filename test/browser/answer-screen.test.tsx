@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { goToCard } from "./card-helpers";
 import { fakeState, holdWrites, newServer } from "./gateway-fake";
@@ -19,7 +20,8 @@ async function toAnswer() {
   await goToCard(0, 1, 2);
 }
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

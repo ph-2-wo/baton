@@ -69,7 +69,8 @@ beforeEach(() => {
   seed("local");
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   localStorage.clear();
   setOpener(null);

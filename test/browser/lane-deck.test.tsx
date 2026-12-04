@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { HOLD_MS } from "../../apps/ui/client/src/deckGuard";
 import { fakeState, newServer } from "./gateway-fake";
@@ -25,7 +26,8 @@ beforeEach(() => {
   fakeState.server = threeRows();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

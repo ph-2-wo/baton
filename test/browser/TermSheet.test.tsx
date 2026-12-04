@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { render, cleanup } from "vitest-browser-react";
 import { GlossaryContext } from "../../apps/ui/client/src/Glossary";
 import { groupTerms } from "../../apps/ui/client/src/termPlan";
 import { queryClient, useScreen } from "../../apps/ui/client/src/queries";
@@ -119,7 +119,8 @@ beforeEach(() => {
   fakeState.server = newServer({ terms: [first(), second()] });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

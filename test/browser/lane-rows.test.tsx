@@ -1,6 +1,7 @@
 // rail() の slider は touch events でなく pointer events で受けるので、userEvent の mouse の操作で確かめる。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { fakeState, newServer } from "./gateway-fake";
 import { action, bodyOfCard, card, cardsOf } from "./gateway-seed";
@@ -28,7 +29,8 @@ beforeEach(() => {
   fakeState.server = threeRows();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   document.removeEventListener("pointerup", swallowRelease, { capture: true });
 });

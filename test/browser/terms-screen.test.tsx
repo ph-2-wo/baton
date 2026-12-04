@@ -1,6 +1,7 @@
 // TermSheet が開いているあいだ、その外は accessibility tree から外れるので、本文の TermMark は TermSheet を閉じてから探す。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import {
   deletedTermIds,
@@ -58,7 +59,8 @@ beforeEach(() => {
   seed([term(1, WORD, "説明1")]);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

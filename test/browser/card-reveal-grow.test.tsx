@@ -1,6 +1,7 @@
 // 画像を /__slow-image から読むのは、画像の load を、toggle の aria-controls が指す要素の高さを測った後にするため。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import type { CardHistory } from "../../shared/model/responses";
 import type { Part } from "../../shared/model/card";
 import { queryClient } from "../../apps/ui/client/src/queries";
@@ -24,7 +25,8 @@ beforeEach(() => {
   fakeState.server = newServer();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 
