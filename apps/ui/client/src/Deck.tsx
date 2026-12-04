@@ -40,7 +40,6 @@ function dragsDeck(
 ): boolean {
   if (!("touches" in evt)) {
     // wheel-gestures は、ホイールを container node への mousedown として dispatch するので、isTrusted が false になる。
-    // 本物のマウスの押下は、ドラッグでなく文字の範囲選択に使う。
     return !evt.isTrusted && evt.target === api.containerNode();
   }
   const scrollable =
@@ -142,7 +141,7 @@ const OPTIONS = {
   // RowView.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
   slides: ":scope > .card",
   // wheel-gestures は、skipSnaps が false の間、1回のホイールの移動を container の幅に切る。
-  // skipSnaps はタッチのドラッグにも効くので、タッチを除くために (pointer: fine) を付ける。
+  // (pointer: fine) は主ポインターで決まるので、主ポインターが fine のタッチ画面付きのノート PC では、タッチのドラッグにも skipSnaps が効く。
   breakpoints: { [`${WIDE_QUERY} and (pointer: fine)`]: { skipSnaps: true } },
 } as const;
 

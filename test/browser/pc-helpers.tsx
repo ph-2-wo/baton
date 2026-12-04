@@ -58,6 +58,14 @@ export const expectCardAtStart = async (n: number) => {
   });
 };
 
+export const expectCardStays = async (n: number) => {
+  await expectCardAtStart(n);
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 500);
+  });
+  await expectCardAtStart(n);
+};
+
 const rail = () => page.getByRole("slider", { name: "カード" }).first();
 const railValue = () => Number(rail().element().getAttribute("aria-valuenow"));
 export const lastCard = () =>

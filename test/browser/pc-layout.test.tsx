@@ -17,6 +17,7 @@ import {
   commentTool,
   deckOf,
   expectCardAtStart,
+  expectCardStays,
   GRID_WINDOW,
   inView,
   LOW_WINDOW,
@@ -327,7 +328,7 @@ describe("送りと移動", () => {
       sourcePosition: { x: from.width - 40, y: 100 },
       targetPosition: { x: 20, y: 100 },
     });
-    await expectCardAtStart(1);
+    await expectCardStays(1);
   });
 });
 

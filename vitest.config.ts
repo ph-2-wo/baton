@@ -23,7 +23,6 @@ const slowImage = (): Plugin => ({
   },
 });
 
-// PhotoSwipe と styles.css の .sheet の開閉の animation は、テストファイルを並列に実行すると終わらないことがあり、開閉を待つテストが落ちる。
 const browserProject = (
   name: string,
   files: { include: string[]; exclude?: string[] },
@@ -37,6 +36,7 @@ const browserProject = (
       enabled: true,
       headless: true,
       provider: playwright({
+        // PhotoSwipe と styles.css の .sheet の開閉の animation は、テストファイルを並列に実行すると終わらないことがあり、開閉を待つテストが落ちる。
         contextOptions: { reducedMotion: "reduce", ...contextOptions },
       }),
       instances: [{ browser: "chromium" as const }],
