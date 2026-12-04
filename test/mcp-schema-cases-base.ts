@@ -1,3 +1,5 @@
+import { EXAMPLE_IMAGE_ID } from "../apps/api/src/mcp/examples";
+
 export interface Case {
   tool: string;
   name: string;
@@ -22,7 +24,7 @@ export const invalid = (tool: string, name: string, input: unknown): Case => ({
 
 // アップロードしていない画像の id は、apps/api/src/images.ts が invalid_value で断る。
 // そのため validatorAccepts が、UPLOADED_IMAGE をアップロードした画像の id に置き換える。
-export const UPLOADED_IMAGE = "0".repeat(32);
+export const UPLOADED_IMAGE = EXAMPLE_IMAGE_ID;
 
 export const textCard = (key: string, body = "b") => ({
   key,

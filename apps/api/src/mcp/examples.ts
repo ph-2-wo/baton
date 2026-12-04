@@ -5,10 +5,6 @@ import type {
   UserRequestRegistration,
 } from "../../../../shared/model/requests";
 
-// ACTION_CREATE_EXAMPLE と REQUEST_CREATE_EXAMPLE は、ツールの description に JSON として入る。
-// test/mcp-schema-cases.ts がこの2つを入力の JSON Schema とバリデーターに照らす。
-// test/api-mcp.test.ts は、この2つが description に入っていることを確かめる。
-
 type ActionChoiceInput =
   | { key: string; label: string; kind: "approved"; recommended?: boolean }
   | {
@@ -32,18 +28,112 @@ type RequestCreateExample = Omit<UserRequestRegistration, "choices"> & {
   choices: RequestChoiceInput[];
 };
 
-export const ITEMS_DIFF = [
-  " function saveItem(item) {",
-  "-  validate(item.name)",
-  "+  validate(item.name, item.tags)",
-  "-  db.insert(item.name)",
-  "+  db.insert(item.name, item.tags)",
-  " }",
-].join("\n");
+type PartInput = CardInput["parts"][number];
+
+export const EXAMPLE_IMAGE_ID = "0".repeat(32);
+
+const DIFF_PART: PartInput = {
+  part: "diff",
+  file: "src/items.ts",
+  diff: [
+    " function saveItem(item) {",
+    "-  validate(item.name)",
+    "+  validate(item.name, item.tags)",
+    " }",
+  ].join("\n"),
+};
+
+const MERMAID_PART: PartInput = {
+  part: "mermaid",
+  body: [
+    "flowchart TD",
+    "  A[Reserve the stock] --> B{Pay}",
+    "  B -->|Success| C[Confirm the order]",
+    "  B -->|Failure| D[Release the reservation]",
+  ].join("\n"),
+};
+
+const QUANTITY_PART: PartInput = {
+  part: "quantity",
+  view: "bars",
+  unit: "ms",
+  items: [
+    { label: "Now (p95)", value: 1200, tone: "problem" },
+    { label: "With cache (p95)", value: 180 },
+  ],
+  marks: [{ label: "Target", value: 300 }],
+};
+
+const QUOTE_PART: PartInput = {
+  part: "text",
+  body: "Old values expire even when nothing is written:\n\n> Entries are evicted after ttl seconds, even when no write happens.\n\n[Cache docs](https://example.com/docs/cache#ttl)",
+};
+
+const IMAGE_PART: PartInput = {
+  part: "image",
+  images: [{ image_id: EXAMPLE_IMAGE_ID, caption: "The list after saving" }],
+};
+
+const MAP_PART: PartInput = {
+  part: "map",
+  mode: "directions",
+  origin: "Tokyo Station",
+  destination: "Haneda Airport",
+};
+
+export interface PartPair {
+  show: string;
+  avoid: string;
+  instead: string;
+  part: PartInput;
+}
+
+export const PART_PAIRS: PartPair[] = [
+  {
+    show: "a change to a file or an interface",
+    avoid: 'write "saveItem now validates tags too and saves them"',
+    instead: "use a diff part",
+    part: DIFF_PART,
+  },
+  {
+    show: "a procedure, a flow or how things connect",
+    avoid:
+      'write "reserve the stock, then pay; if the payment fails, release the reservation"',
+    instead: "use a mermaid part",
+    part: MERMAID_PART,
+  },
+  {
+    show: "numbers to compare",
+    avoid:
+      'write "p95 is 1200ms now, 180ms with the cache, and the target is 300ms"',
+    instead: "use a quantity part",
+    part: QUANTITY_PART,
+  },
+  {
+    show: "a source that backs what you say",
+    avoid: "write only the URL",
+    instead:
+      "quote the lines that support your point, then put the link, in one text part",
+    part: QUOTE_PART,
+  },
+  {
+    show: "a screen or an output",
+    avoid: "describe the screen in words",
+    instead:
+      "use an image part; upload a local file with image_upload_create, or give source_url for an image on the web",
+    part: IMAGE_PART,
+  },
+  {
+    show: "a place or a route",
+    avoid: "write only the address",
+    instead: "use a map part",
+    part: MAP_PART,
+  },
+];
 
 export const ACTION_CREATE_EXAMPLE: ActionCreateExample = {
-  title: "Add tags to POST /items",
-  question: "Add the tags field to the items API and its storage?",
+  title: "Put a cache in front of the item list",
+  question: "Put a cache in front of the list query?",
   choices: [
     { key: "ok", label: "ok", kind: "approved", recommended: true },
     {
@@ -52,40 +142,75 @@ export const ACTION_CREATE_EXAMPLE: ActionCreateExample = {
       kind: "withdrawn",
       reason: "sent_back",
     },
-    {
-      key: "no",
-      label: "Do not do it",
-      kind: "withdrawn",
-      reason: "rejected",
-    },
   ],
   cards: [
     {
       key: "why",
-      title: "Why",
+      title: "The list is slow",
       parts: [
         {
           part: "text",
-          body: "Items cannot be grouped today.\n\nThe list screen has to filter by tag, so the API must accept tags and the database must keep them.",
+          body: "The list is 4 times slower than the target. With the cache, it is under the target on staging.",
+        },
+        QUANTITY_PART,
+      ],
+    },
+    {
+      key: "flow",
+      title: "How reads and writes flow",
+      parts: [
+        {
+          part: "text",
+          body: "A write clears the cache, so a deleted item never shows in the list.",
+        },
+        {
+          part: "mermaid",
+          body: [
+            "flowchart TD",
+            "  R[Read the list] --> C{In the cache?}",
+            "  C -->|Yes| A[Return it]",
+            "  C -->|No| D[Query the DB]",
+            "  D --> S[Put it in the cache] --> A",
+            "  W[Write an item] --> X[Clear the cache]",
+          ].join("\n"),
         },
       ],
     },
     {
-      key: "items",
-      title: "Add tags to the items API",
+      key: "change",
+      title: "What changes",
       parts: [
         {
           part: "text",
-          body: "The save function validates and stores the new field.",
+          body: "The list reads the cache, and a save clears it.",
         },
-        { part: "diff", file: "src/items.ts", diff: ITEMS_DIFF },
+        {
+          part: "diff",
+          file: "src/items.ts",
+          diff: [
+            " function listItems() {",
+            "-  return db.query(LIST)",
+            "+  return cache.get(LIST) ?? cache.set(LIST, db.query(LIST))",
+            " }",
+            " function saveItem(item) {",
+            "   db.insert(item)",
+            "+  cache.delete(LIST)",
+            " }",
+          ].join("\n"),
+        },
       ],
+    },
+    {
+      key: "ttl",
+      title: "Old values expire even when nothing is written",
+      parts: [QUOTE_PART],
     },
   ],
   ok_forecast: "high",
   need_forecast: "mid",
-  on_ok: "Edit saveItem as in the diff, then run the tests",
-  on_ng: "Leave items as they are and ask what to change",
+  on_ok:
+    "Add the cache and the clearing on save as in the diff, then run the tests",
+  on_ng: "Leave the query as it is and ask what to change",
 };
 
 export const REQUEST_CREATE_EXAMPLE: RequestCreateExample = {

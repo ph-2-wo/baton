@@ -1,10 +1,12 @@
 // このファイルの JSON Schema はエージェントに入力の形を伝えるためのもので、値の検証は shared/model/ のスキーマが行う。
 // 上限と列挙は、shared/model/ のスキーマと同じ shared/model/limits.ts の定数から作る。
 // 英語で書き、カードに出る値の description には USER_LANGUAGE を入れる。
+// 部品ごとの書き方の規則（長さ・行数・本数の上限と書式）は、このファイルでなく、ツールの description（descriptions.ts）に置く。
+// Codex は入力の JSON Schema が 5,000 バイトを超えると description を全部消すため。
+// ここの description は、フィールドの意味と、その規則に無い補足だけを書く。
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import {
   CARD_PARTS,
-  DIFF_LIMITS,
   IMAGE_ID_PATTERN,
   IMAGE_LIMITS,
   IMAGE_RELAY_LIMITS,
@@ -17,7 +19,6 @@ import {
 } from "../../../../shared/model/limits";
 import { ICONS } from "../../../../shared/notation";
 import { TONES } from "../../../../shared/tone";
-import { ITEMS_DIFF } from "./examples";
 
 export type Json = Record<string, unknown>;
 
@@ -79,10 +80,9 @@ const imageRef = object(
 
 const quantityItem = object(
   {
-    label: line(
-      `Label of the bar, at most ${QUANTITY_LIMITS.labelMax} characters. ${USER_LANGUAGE}`,
-      { maxLength: QUANTITY_LIMITS.labelMax },
-    ),
+    label: line(`Label of the bar. ${USER_LANGUAGE}`, {
+      maxLength: QUANTITY_LIMITS.labelMax,
+    }),
     value: {
       type: "number",
       minimum: 0,
@@ -98,10 +98,9 @@ const quantityItem = object(
 
 const quantityMark = object(
   {
-    label: line(
-      `Label of the reference line, at most ${QUANTITY_LIMITS.labelMax} characters. ${USER_LANGUAGE}`,
-      { maxLength: QUANTITY_LIMITS.labelMax },
-    ),
+    label: line(`Label of the reference line. ${USER_LANGUAGE}`, {
+      maxLength: QUANTITY_LIMITS.labelMax,
+    }),
     value: { type: "number", minimum: 0, description: "Position of the line." },
   },
   ["label", "value"],
@@ -112,7 +111,7 @@ const PARTS: Json[] = [
     {
       part: literal("text"),
       body: string(
-        `Markdown, at most ${TEXT_LIMITS.max} characters (a warning above ${TEXT_LIMITS.warn}). ${NOTATION_FULL} Put a blank line where the topic changes (a single line break adds no space between topics). To name a topic, write its name in bold, a line break, then the text. ${USER_LANGUAGE}`,
+        `Markdown. ${NOTATION_FULL} A single line break adds no space between topics. To name a topic, write its name in bold, a line break, then the text. ${USER_LANGUAGE}`,
         { maxLength: TEXT_LIMITS.max },
       ),
     },
@@ -125,7 +124,7 @@ const PARTS: Json[] = [
         "File or interface name shown above the diff, written as is (no notation). Put each file or interface in one diff part.",
       ),
       diff: string(
-        `Diff text, at most ${DIFF_LIMITS.lines} lines. Show the whole of what changes. Every line starts with one character: a space for an unchanged line, + for an added line, - for a removed line. No @@ lines and no ---/+++ headers. Put a changed line directly under the line it replaces, one pair at a time, never all - lines and then all + lines (e.g. ${JSON.stringify(ITEMS_DIFF)}). A line that moves elsewhere: end its - line with the place it leaves, for example " (from src/a.ts)", and put the + line for its new place directly under it.`,
+        `Diff text. Show the whole of what changes. A line that moves elsewhere: end its - line with the place it leaves, for example " (from src/a.ts)", and put the + line for its new place directly under it.`,
       ),
     },
     ["part", "file", "diff"],
@@ -134,7 +133,7 @@ const PARTS: Json[] = [
     {
       part: literal("mermaid"),
       body: string(
-        `Mermaid code, drawn as a diagram on the screen. Use flowchart TD (the screen is tall). Node text is shown to the user. Mark a node the user should look at as A[...]:::problem and never write classDef. ${USER_LANGUAGE}`,
+        `Mermaid code, drawn as a diagram on the screen. Node text is shown to the user. ${USER_LANGUAGE}`,
       ),
     },
     ["part", "body"],
@@ -147,7 +146,7 @@ const PARTS: Json[] = [
         minItems: 1,
         maxItems: IMAGE_LIMITS.perPart,
         items: imageRef,
-        description: `1 to ${IMAGE_LIMITS.perPart} images. Do not put secrets or personal data in an image.`,
+        description: "Images shown in order.",
       },
     },
     ["part", "images"],
@@ -186,10 +185,9 @@ const PARTS: Json[] = [
         {
           part: literal("map"),
           mode: literal("place"),
-          q: line(
-            `One place, written as a shop name or an address. At most ${MAP_LIMITS.textMax} characters.`,
-            { maxLength: MAP_LIMITS.textMax },
-          ),
+          q: line(`One place. At most ${MAP_LIMITS.textMax} characters.`, {
+            maxLength: MAP_LIMITS.textMax,
+          }),
         },
         ["part", "mode", "q"],
       ),
@@ -198,11 +196,11 @@ const PARTS: Json[] = [
           part: literal("map"),
           mode: literal("directions"),
           origin: line(
-            `Start, written as a place name or an address. At most ${MAP_LIMITS.textMax} characters.`,
+            `Start of the route. At most ${MAP_LIMITS.textMax} characters.`,
             { maxLength: MAP_LIMITS.textMax },
           ),
           destination: line(
-            `End, written as a place name or an address. At most ${MAP_LIMITS.textMax} characters.`,
+            `End of the route. At most ${MAP_LIMITS.textMax} characters.`,
             { maxLength: MAP_LIMITS.textMax },
           ),
           travelmode: {
