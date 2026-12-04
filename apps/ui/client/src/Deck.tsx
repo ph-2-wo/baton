@@ -18,7 +18,7 @@ import {
 import { SCROLLABLE, useFrozenWheel } from "./deckWheel";
 import { reducedMotion } from "./reducedMotion";
 import { reInitTarget } from "./stopPositions";
-import { EDITABLE, WIDE_QUERY } from "./wide";
+import { EDITABLE } from "./wide";
 
 function selectionRects(root: HTMLElement): Rect[] | null {
   const sel = getSelection();
@@ -140,10 +140,19 @@ const OPTIONS = {
   watchDrag: dragsDeck,
   // RowView.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
   slides: ":scope > .card",
-  // wheel-gestures は、skipSnaps が false の間、1回のホイールの移動を container の幅に切る。
-  // (pointer: fine) は主ポインターで決まるので、主ポインターが fine のタッチ画面付きのノート PC では、タッチのドラッグにも skipSnaps が効く。
-  breakpoints: { [`${WIDE_QUERY} and (pointer: fine)`]: { skipSnaps: true } },
+  dragFree: true,
 } as const;
+
+// Embla の DragHandler.up は、dragFree のとき、勢いの行き先へ target を動かしてから pointerUp を emit する。
+// pointerUp の直後に scrollTo.distance(0, true) で、その行き先から最寄りの scroll snap への差だけ target を足す。
+// この順番に頼るので、Embla を上げるときは DragHandler.up の順番を確かめる。
+// api.scrollTo を使わないのは、それが速さと摩擦を既定に戻し、離したときの勢いを捨てるため。
+// internalEngine() は、reInit で engine が作り直されるので、処理の中で毎回呼ぶ。
+function retargetOnRelease(api: DeckApi): () => void {
+  return () => {
+    api.internalEngine().scrollTo.distance(0, true);
+  };
+}
 
 export interface DeckHandle {
   scrollTo: (index: number, jump: boolean) => void;
@@ -256,12 +265,13 @@ export function Deck({
     };
     const unfollow = followTombFocus(root, api);
     const unguard = guardHold(root);
+    const retarget = retargetOnRelease(api);
     f();
-    api.on("select", f).on("reInit", reInit);
+    api.on("select", f).on("reInit", reInit).on("pointerUp", retarget);
     return () => {
       unfollow();
       unguard();
-      api.off("select", f).off("reInit", reInit);
+      api.off("select", f).off("reInit", reInit).off("pointerUp", retarget);
     };
   }, [api, options]);
   return (

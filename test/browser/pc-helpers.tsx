@@ -1,5 +1,5 @@
 import { expect, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { fakeState, newServer } from "./gateway-fake";
 import { action, bodyOfCard, cardsOf, sessionRow } from "./gateway-seed";
 import { openScreen } from "./screen-helpers";
@@ -71,10 +71,7 @@ const railValue = () => Number(rail().element().getAttribute("aria-valuenow"));
 export const lastCard = () =>
   Number(rail().element().getAttribute("aria-valuemax"));
 
-export async function settledCard(): Promise<number> {
-  await vi.waitFor(() => {
-    expect(railValue()).toBeGreaterThan(1);
-  });
+export async function settled() {
   let before = NaN;
   await vi.waitFor(
     () => {
@@ -85,5 +82,23 @@ export async function settledCard(): Promise<number> {
     },
     { interval: 100, timeout: 5000 },
   );
+}
+
+export async function settledCard(): Promise<number> {
+  await vi.waitFor(() => {
+    expect(railValue()).toBeGreaterThan(1);
+  });
+  await settled();
   return railValue();
+}
+
+// 末尾の .card には本文が無く、その左端を測れないので、スライダー「カード」で同じ番号へ送り直しても、1枚目の .card の左端が動かないかで見る。
+export async function expectOnScrollSnap(stopped: number) {
+  const before = rect(card(1, 1)).left;
+  const r = rail().element().getBoundingClientRect();
+  await userEvent.click(rail(), {
+    position: { x: (r.width * (stopped - 0.5)) / lastCard(), y: r.height / 2 },
+  });
+  expect(await settledCard()).toBe(stopped);
+  expect(Math.abs(rect(card(1, 1)).left - before)).toBeLessThan(1);
 }

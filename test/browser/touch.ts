@@ -88,3 +88,23 @@ export async function swipe(
   await f.move({ x: from.x + by.x, y: from.y + by.y });
   await f.up();
 }
+
+// Embla の DragTracker は、最後の動きから 170ms を超えて離すと、勢いを 0 にする。
+// 勢いを残さずに引くため、離す前に待つ。
+const AFTER_LAST_MOVE_MS = 200;
+
+// by は置いた所から動かす量。
+export async function drag(
+  target: Element,
+  by: Point,
+  from: Point = centerOf(target),
+) {
+  const f = finger(target);
+  await f.down(from);
+  await f.move({ x: from.x + by.x / 2, y: from.y + by.y / 2 });
+  await f.move({ x: from.x + by.x, y: from.y + by.y });
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, AFTER_LAST_MOVE_MS);
+  });
+  await f.up();
+}
