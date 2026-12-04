@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { GlossaryContext } from "../../apps/ui/client/src/Glossary";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import type { Choice, DecisionRow } from "../../shared/model/actions";
@@ -95,7 +96,8 @@ beforeEach(() => {
   seeded();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

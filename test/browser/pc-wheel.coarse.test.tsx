@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import {
   CAROUSEL_WINDOW,
@@ -19,6 +20,7 @@ vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
 beforeEach(seedPcServer);
 
 afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   await resize(NARROW);
 });

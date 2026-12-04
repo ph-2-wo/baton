@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { render, cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { SessionPage } from "../../apps/ui/client/src/SessionPage";
 import "../../apps/ui/client/src/styles.css";
@@ -16,7 +16,8 @@ beforeEach(() => {
   fakeState.server = newServer();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

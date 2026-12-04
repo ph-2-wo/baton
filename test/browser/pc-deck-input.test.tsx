@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { fakeState, newServer } from "./gateway-fake";
 import {
@@ -27,6 +28,7 @@ vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
 );
 
 afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   await resize(NARROW);
 });

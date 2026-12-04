@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { fakeState, newServer, savedTexts } from "./gateway-fake";
 import { card, comment, action, request } from "./gateway-seed";
 import { queryClient } from "../../apps/ui/client/src/queries";
@@ -32,7 +33,8 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

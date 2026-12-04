@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { render, cleanup } from "vitest-browser-react";
 import {
   COMMENT_MAX_LENGTH,
   COMMENT_TEMPLATE_MAX_COUNT,
@@ -78,7 +78,8 @@ beforeEach(() => {
   seedTemplates(FIRST, SECOND);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

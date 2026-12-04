@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { fakeState, newServer } from "./gateway-fake";
 import { action, card as cardSeed, cardsOf, sessionRow } from "./gateway-seed";
@@ -27,6 +28,7 @@ const FITS = { width: 1200, height: 900 };
 beforeEach(seedPcServer);
 
 afterEach(async () => {
+  await cleanup();
   queryClient.clear();
   await resize(NARROW);
 });

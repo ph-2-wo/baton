@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import type { Part } from "../../shared/model/card";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { fakeState, newServer } from "./gateway-fake";
@@ -11,7 +12,8 @@ vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
 );
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

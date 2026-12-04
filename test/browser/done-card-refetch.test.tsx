@@ -1,6 +1,7 @@
 // done-card.test.tsx を max-lines の 500 行に収めるため、putDone のレスポンスの後に refetch が保存前の中身を返すテストはここに置く。
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { cardOf, goToCard, openCards } from "./card-helpers";
 import {
@@ -22,7 +23,8 @@ const doneButton = () =>
   page.getByRole("button", { name: "やった", exact: true });
 const saved = () => savedDone(fakeState.server, 1);
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 

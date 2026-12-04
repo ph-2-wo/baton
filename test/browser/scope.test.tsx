@@ -2,6 +2,7 @@
 // 初めて訪れる先は読み込み中の画面を挟むので、key が無くても useScreenPlace の place が引き継がれない。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
 import { fakeState, holdLoad, newServer } from "./gateway-fake";
 import { action, sessionRow } from "./gateway-seed";
@@ -44,7 +45,8 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   queryClient.clear();
 });
 
