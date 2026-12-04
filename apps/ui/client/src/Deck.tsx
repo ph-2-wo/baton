@@ -18,7 +18,7 @@ import {
 import { SCROLLABLE, useFrozenWheel } from "./deckWheel";
 import { reducedMotion } from "./reducedMotion";
 import { reInitTarget } from "./stopPositions";
-import { EDITABLE } from "./wide";
+import { EDITABLE, WIDE_QUERY } from "./wide";
 
 function selectionRects(root: HTMLElement): Rect[] | null {
   const sel = getSelection();
@@ -35,9 +35,14 @@ function selectionRects(root: HTMLElement): Rect[] | null {
 }
 
 function dragsDeck(
-  api: { rootNode: () => HTMLElement },
+  api: { rootNode: () => HTMLElement; containerNode: () => HTMLElement },
   evt: MouseEvent | TouchEvent,
 ): boolean {
+  if (!("touches" in evt)) {
+    // wheel-gestures は、ホイールを container node への mousedown として dispatch するので、isTrusted が false になる。
+    // 本物のマウスの押下は、ドラッグでなく文字の範囲選択に使う。
+    return !evt.isTrusted && evt.target === api.containerNode();
+  }
   const scrollable =
     evt.target instanceof Element ? evt.target.closest(SCROLLABLE) : null;
   if (scrollable && scrollable.scrollWidth > scrollable.clientWidth) {
@@ -46,7 +51,7 @@ function dragsDeck(
   if (evt.target instanceof Element && evt.target.closest(EDITABLE)) {
     return true;
   }
-  const p = "touches" in evt ? evt.touches[0] : evt;
+  const p = evt.touches[0];
   if (p === undefined) {
     return false;
   }
@@ -136,6 +141,9 @@ const OPTIONS = {
   watchDrag: dragsDeck,
   // RowView.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
   slides: ":scope > .card",
+  // wheel-gestures は、skipSnaps が false の間、1回のホイールの移動を container の幅に切る。
+  // skipSnaps はタッチのドラッグにも効くので、タッチを除くために (pointer: fine) を付ける。
+  breakpoints: { [`${WIDE_QUERY} and (pointer: fine)`]: { skipSnaps: true } },
 } as const;
 
 export interface DeckHandle {

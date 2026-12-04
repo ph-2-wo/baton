@@ -16,6 +16,7 @@ import {
   commentPanel,
   commentTool,
   deckOf,
+  expectCardAtStart,
   GRID_WINDOW,
   inView,
   LOW_WINDOW,
@@ -270,13 +271,6 @@ describe("段の形", () => {
   });
 });
 
-const expectCardAtStart = async (n: number) => {
-  await vi.waitFor(() => {
-    const start = rect(deckOf(1)).left + 24;
-    expect(Math.abs(rect(card(1, n)).left - start)).toBeLessThan(2);
-  });
-};
-
 describe("送りと移動", () => {
   it("縦のホイールで次のネクストアクションへ移らない", async () => {
     await resize(CAROUSEL_WINDOW);
@@ -324,7 +318,7 @@ describe("送りと移動", () => {
       .toHaveAttribute("aria-valuenow", "2");
   });
 
-  it("縦のホイールしか無いマウスでも、カードをドラッグして送れる", async () => {
+  it("マウスのドラッグでは、カードを送らない", async () => {
     await resize(CAROUSEL_WINDOW);
     await open();
     const from = rect(card(1, 1));
@@ -333,7 +327,7 @@ describe("送りと移動", () => {
       sourcePosition: { x: from.width - 40, y: 100 },
       targetPosition: { x: 20, y: 100 },
     });
-    await expectCardAtStart(2);
+    await expectCardAtStart(1);
   });
 });
 

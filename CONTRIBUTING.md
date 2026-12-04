@@ -85,7 +85,9 @@ drizzle-kit が出す表の作り直しは `PRAGMA foreign_keys=OFF` を前提�
     段の形を決める関数の境の値は、`test/deck-shape.test.ts` が確かめる。
     `pc-comment-pane.test.tsx` は、コメントの欄を開いたときのサイドバーの出し方と、行が変わったときの欄の宛先と下書きを確かめる。
     `pc-keys-touch.test.tsx` は、840px 以上のタッチの縦の送りと、キー操作を確かめる。
-    この3つのファイルの共通の定数と locator は `test/browser/pc-helpers.tsx` にある。
+    `pc-deck-input.test.tsx` は、マウスのドラッグが範囲選択になることと、トラックパッドの大きな横スワイプで複数枚送ることを確かめる。
+    この4つのファイルの共通の定数と locator は `test/browser/pc-helpers.tsx` にある。
+  - `*.coarse.test.tsx` は、`hasTouch` を有効にした context（`(pointer: coarse)` に当たる）で実行する project（`browser-coarse`）に分かれ、`browser` の project からは除く。
 
 `Db` と `ImageBucket` の実装は、契約のテストで確かめる。
 
