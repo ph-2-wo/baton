@@ -30,6 +30,7 @@ export const ja = {
     gone: "並びから外れたこの行を外す",
     replaces: "{{id}} の出し直し",
     openInApp: "Claude アプリでこのセッションを開く",
+    openInChatGpt: "ChatGPT デスクトップアプリでこのセッションを開く",
   },
   tabBar: {
     list: "表示するもの",

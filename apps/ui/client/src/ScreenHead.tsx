@@ -148,8 +148,8 @@ function AppLink({
   return (
     <a
       href={link.href(sessionId)}
-      target="_blank"
-      rel="noopener noreferrer"
+      target={link.newTab ? "_blank" : undefined}
+      rel={link.newTab ? "noopener noreferrer" : undefined}
       aria-label={t(link.label)}
     >
       <ExternalLink strokeWidth={1.8} aria-hidden="true" />

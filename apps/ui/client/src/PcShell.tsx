@@ -85,7 +85,7 @@ function Tools({
   onComment: (() => void) | undefined;
 }) {
   const t = useText();
-  const newSession = appLinkOf(session.agent, session.place)?.newSessionHref(
+  const newSession = appLinkOf(session.agent, session.place)?.newSessionHref?.(
     session.workspace,
   );
   return (

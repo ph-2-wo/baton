@@ -8,20 +8,30 @@ describe("appLinkOf", () => {
       "https://claude.ai/code/session_01abc",
     );
     expect(link?.label).toBe("screenHead.openInApp");
+    expect(link?.newTab).toBe(true);
   });
 
   it("claude-code かつ cloud のセッションは、workspace が owner/repo の形ならそのリポジトリを選んで、そうでなければ選ばずに、新しいセッションを立てる", () => {
     const link = appLinkOf("claude-code", "cloud");
-    expect(link?.newSessionHref("o/r")).toBe(
+    expect(link?.newSessionHref?.("o/r")).toBe(
       "https://claude.ai/code/new?repo=o%2Fr",
     );
-    expect(link?.newSessionHref("dir")).toBe("https://claude.ai/code/new");
+    expect(link?.newSessionHref?.("dir")).toBe("https://claude.ai/code/new");
+  });
+
+  it("codex かつ local のセッションは、ChatGPT デスクトップアプリでそのスレッドを同じタブから開き、新しいセッションのリンクは持たない", () => {
+    const link = appLinkOf("codex", "local");
+    expect(link?.href("019e60fc-0518-7c21-9596-980fe97225ba")).toBe(
+      "codex://threads/019e60fc-0518-7c21-9596-980fe97225ba",
+    );
+    expect(link?.label).toBe("screenHead.openInChatGpt");
+    expect(link?.newTab).toBe(false);
+    expect(link?.newSessionHref).toBeUndefined();
   });
 
   it.each([
     ["claude-code", "local"],
     ["codex", "cloud"],
-    ["codex", "local"],
     ["someday-agent", "somewhere"],
     ["toString", "call"],
     ["constructor", "name"],
