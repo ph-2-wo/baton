@@ -10,7 +10,6 @@ interface RpcBody {
 }
 
 interface HookOptions {
-  // null なら、x-next-action-session-id ヘッダーを付けない。
   session?: string | null;
   uiUrl?: string | undefined;
 }
@@ -24,7 +23,7 @@ export function hookClient(t = setup(), o: HookOptions = {}) {
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          ...(session === null ? {} : { "x-next-action-session-id": session }),
+          ...(session === null ? {} : { "x-baton-session-id": session }),
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
       }),

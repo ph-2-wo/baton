@@ -31,6 +31,7 @@ export function client(
   t = setup(),
   session: string | null = ME,
   upload: Partial<typeof UPLOAD_ENV> = UPLOAD_ENV,
+  extraHeaders: Record<string, string> = {},
 ) {
   const rpc = async (
     method: string,
@@ -44,7 +45,8 @@ export function client(
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          ...(as === null ? {} : { "x-next-action-session-id": as }),
+          ...extraHeaders,
+          ...(as === null ? {} : { "x-baton-session-id": as }),
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
       }),

@@ -20,7 +20,7 @@ const RESULT =
   "The result is the hook's JSON output as text; {} when there is nothing to add.";
 
 const SESSION_ID =
-  "The session_id field of the hook input. Used as the session when given; without it the x-next-action-session-id header, or the client's params._meta, names the session. Needed for an agent that cannot send the header, such as Codex CLI.";
+  "The session_id field of the hook input. Used as the session when given; without it the x-baton-session-id header, or the client's params._meta, names the session. Needed for an agent that cannot send the header, such as Codex CLI.";
 
 const USER_PROMPT_SUBMIT: Tool = {
   name: "user_prompt_submit",

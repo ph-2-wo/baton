@@ -1,4 +1,4 @@
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -16,6 +16,7 @@ import type { AppEnv as UiAppEnv, UiBindings } from "../apps/ui/src/bindings";
 import { createUi } from "../apps/ui/src/ui";
 import { handleUpload } from "../apps/upload/src/upload";
 import { applyMigrations } from "./apply-migrations";
+import { hasCode } from "./errno";
 import { fileAssets } from "./file-assets";
 import { localFileOpener } from "./file-opener";
 import { fsImageBucket } from "./fs-image-bucket";
@@ -224,6 +225,33 @@ async function readKeys(dataDir: string): Promise<Keys> {
   return { upload, relay };
 }
 
+// 次のリリースで、この関数と呼び出しを消す。
+export async function renameLegacyDatabase(dataDir: string): Promise<void> {
+  const exists = async (name: string) => {
+    try {
+      await stat(join(dataDir, name));
+      return true;
+    } catch (e) {
+      if (hasCode(e, "ENOENT")) {
+        return false;
+      }
+      throw e;
+    }
+  };
+  if ((await exists("baton.sqlite")) || !(await exists("next-action.sqlite"))) {
+    return;
+  }
+  // 途中で止まっても次の起動で残りを移せるよう、本体を最後に変える。
+  for (const suffix of ["-wal", "-shm", ""]) {
+    if (await exists(`next-action.sqlite${suffix}`)) {
+      await rename(
+        join(dataDir, `next-action.sqlite${suffix}`),
+        join(dataDir, `baton.sqlite${suffix}`),
+      );
+    }
+  }
+}
+
 export async function startLocal(
   settings: Settings,
   { distDir, migrationsDir, log = noLog }: StartOptions,
@@ -231,7 +259,8 @@ export async function startLocal(
   await assertBuilt(distDir);
   await mkdir(settings.dataDir, { recursive: true, mode: 0o700 });
 
-  const raw = new DatabaseSync(join(settings.dataDir, "next-action.sqlite"));
+  await renameLegacyDatabase(settings.dataDir);
+  const raw = new DatabaseSync(join(settings.dataDir, "baton.sqlite"));
   const servers: Listening[] = [];
   // Running の stop は何回呼んでもよく、どの呼び出しも、listener とデータベースが閉じ終わるまで待つ。
   let stopping: Promise<void> | undefined;

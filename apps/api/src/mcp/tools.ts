@@ -1,4 +1,4 @@
-// ツール名の接頭辞（mcp__next-action__ など）は Claude Code が付けるので、name には付けない。
+// ツール名の接頭辞（mcp__baton__ など）は Claude Code が付けるので、name には付けない。
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import {
   ACTION_CREATE_DESCRIPTION,

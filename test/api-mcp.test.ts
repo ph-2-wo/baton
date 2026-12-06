@@ -155,7 +155,7 @@ describe("POST /mcp: calling", () => {
     const { call } = client(setup(), null);
     const r = await call("item_list", {});
     expect(r.isError).toBe(true);
-    expect(r.text).toContain("x-next-action-session-id");
+    expect(r.text).toContain("x-baton-session-id");
     expect(r.text).not.toContain("CLAUDE_CODE_REMOTE_SESSION_ID");
     expect(r.text).not.toContain(".mcp.json");
   });

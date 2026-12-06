@@ -9,7 +9,12 @@ import {
 import type { ApiApp, ApiBindings } from "./bindings";
 import { callHookTool } from "./hooks/call";
 import { HOOK_TOOLS } from "./hooks/tools";
-import { SESSION_HEADER, sessionFromMeta, type ToolContext } from "./mcp/args";
+import {
+  LEGACY_SESSION_HEADER,
+  SESSION_HEADER,
+  sessionFromMeta,
+  type ToolContext,
+} from "./mcp/args";
 import { callTool } from "./mcp/call";
 import { TOOLS } from "./mcp/tools";
 import { HOOK_MCP, MCP } from "./paths";
@@ -67,7 +72,9 @@ function createMcpServer(e: McpEndpoint, ctx: ToolContext): McpServer {
 }
 
 const sessionOf = (headers: Headers): string | undefined => {
-  const v = headers.get(SESSION_HEADER)?.trim();
+  const v = (
+    headers.get(SESSION_HEADER) ?? headers.get(LEGACY_SESSION_HEADER)
+  )?.trim();
   return v === undefined || v === "" ? undefined : v;
 };
 

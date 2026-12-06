@@ -5,7 +5,11 @@ import type { ApiBindings } from "../bindings";
 
 // ヘッダーの名前はアンダースコアを使わず、ハイフンでつなぐ。
 // nginx は、既定（underscores_in_headers off）でアンダースコアを含む名前のヘッダーを無視するため。
-export const SESSION_HEADER = "x-next-action-session-id";
+export const SESSION_HEADER = "x-baton-session-id";
+
+// 旧名のヘッダーを送る設定が残っているため、一時的に受け付ける。
+// 後の PR で、この定数と mcp.ts の参照を消す。
+export const LEGACY_SESSION_HEADER = "x-next-action-session-id";
 
 export interface ToolContext {
   env: ApiBindings;

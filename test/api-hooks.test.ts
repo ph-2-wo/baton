@@ -101,7 +101,7 @@ describe("user_prompt_submit: the session's workspace", () => {
     const { prompt } = hookClient(setup(), { session: null });
     const r = await prompt();
     expect(r).toMatchObject({ isError: true });
-    expect(r.text).toContain("x-next-action-session-id");
+    expect(r.text).toContain("x-baton-session-id");
   });
 });
 
