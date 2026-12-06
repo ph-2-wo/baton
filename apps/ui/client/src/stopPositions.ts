@@ -64,11 +64,11 @@ export function railScrollVelocity(
   max: number,
 ): number {
   const edge = height * EDGE;
-  if (edge <= 0 || y < 0 || y > height) {
+  if (edge <= 0) {
     return 0;
   }
   const speed = (depth: number) =>
-    Math.min(MAX_VELOCITY, Math.max(MIN_VELOCITY, depth * height));
+    Math.min(MAX_VELOCITY, Math.max(MIN_VELOCITY, Math.min(1, depth) * height));
   if (y < edge && scroll > 0) {
     return -speed((edge - y) / edge);
   }

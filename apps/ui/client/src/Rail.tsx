@@ -66,13 +66,10 @@ function rowAt(
   scroll: number,
   g: RailGeometry,
 ) {
-  if (y < box.top || y > box.bottom) {
-    return -1;
-  }
   const top = box.top - scroll;
   return railAt(
     x,
-    y,
+    Math.min(box.bottom, Math.max(box.top, y)),
     { top, bottom: top + g.place.slot * g.n, right: box.right },
     g.n,
   );

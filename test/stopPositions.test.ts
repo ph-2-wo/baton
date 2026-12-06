@@ -110,7 +110,7 @@ describe("railScrollTo", () => {
 });
 
 describe("railScrollVelocity", () => {
-  it("scrolls only while the finger is in the top or bottom 20% of the rail and there are rows hidden on that side", () => {
+  it("scrolls while the finger is in or beyond the top or bottom 20% of the rail and there are rows hidden on that side", () => {
     const table: [number, number, number][] = [
       [250, 100, 0],
       [120, 100, 0],
@@ -121,8 +121,10 @@ describe("railScrollVelocity", () => {
       [500, 100, 500],
       [0, 0, 0],
       [500, 400, 0],
-      [-1, 100, 0],
-      [501, 100, 0],
+      [-1, 100, -500],
+      [-200, 100, -500],
+      [501, 100, 500],
+      [-1, 0, 0],
     ];
     for (const [y, scroll, want] of table) {
       expect(
