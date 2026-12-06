@@ -117,13 +117,13 @@ describe("railScrollVelocity", () => {
       [80, 100, -315],
       [380, 100, 0],
       [420, 100, 315],
-      [0, 100, -500],
-      [500, 100, 500],
+      [0, 100, -750],
+      [500, 100, 750],
       [0, 0, 0],
       [500, 400, 0],
-      [-1, 100, -500],
-      [-200, 100, -500],
-      [501, 100, 500],
+      [-1, 100, -750],
+      [-200, 100, -750],
+      [501, 100, 750],
       [-1, 0, 0],
     ];
     for (const [y, scroll, want] of table) {
@@ -133,8 +133,8 @@ describe("railScrollVelocity", () => {
       ).toBe(want);
     }
   });
-  it("keeps the speed between 315 and 1575 px a second, deeper in the edge being faster", () => {
-    expect(railScrollVelocity(499, 500, 0, 400)).toBeCloseTo(495);
+  it("moves 1.5 rail heights a second at the deepest point, kept between 315 and 1575 px a second", () => {
+    expect(railScrollVelocity(499, 500, 0, 400)).toBeCloseTo(742.5);
     expect(railScrollVelocity(401, 500, 0, 400)).toBe(315);
     expect(railScrollVelocity(3000, 3000, 0, 400)).toBe(1575);
   });

@@ -54,6 +54,7 @@ export const railScrollTo = (
   );
 
 const EDGE = 0.2;
+const RELATIVE_VELOCITY = 1.5;
 const MIN_VELOCITY = 315;
 const MAX_VELOCITY = 1575;
 
@@ -68,7 +69,10 @@ export function railScrollVelocity(
     return 0;
   }
   const speed = (depth: number) =>
-    Math.min(MAX_VELOCITY, Math.max(MIN_VELOCITY, Math.min(1, depth) * height));
+    Math.min(
+      MAX_VELOCITY,
+      Math.max(MIN_VELOCITY, Math.min(1, depth) * height * RELATIVE_VELOCITY),
+    );
   if (y < edge && scroll > 0) {
     return -speed((edge - y) / edge);
   }
