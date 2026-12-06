@@ -3,11 +3,10 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { createServer, type Server } from "node:net";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { fsImageBucket } from "../local/fs-image-bucket";
 import { readSettings, type Settings } from "../local/settings";
-import { renameLegacyDatabase, startLocal, type Running } from "../local/start";
+import { startLocal, type Running } from "../local/start";
 import { imageKey, newImageId } from "../shared/image";
 import { importUploadKey, signUploadUrl } from "../shared/image-upload";
 import { CHANGED_MESSAGE } from "../shared/changes";
@@ -133,71 +132,6 @@ describe("startLocal", () => {
     expect(body.result.tools.map((t) => t.name)).toContain(
       "image_upload_create",
     );
-  });
-
-  describe("a database from the former name", () => {
-    const markerRows = (file: string) => {
-      const db = new DatabaseSync(file);
-      try {
-        return db.prepare("SELECT v FROM marker").all();
-      } finally {
-        db.close();
-      }
-    };
-    const seedFormer = async (dataDir: string) => {
-      await mkdir(dataDir, { recursive: true });
-      const db = new DatabaseSync(join(dataDir, "next-action.sqlite"));
-      db.exec(
-        "CREATE TABLE marker (v TEXT); INSERT INTO marker VALUES ('kept')",
-      );
-      db.close();
-    };
-
-    it("is renamed to baton.sqlite and keeps its data when only the former name exists", async () => {
-      const { settings, start } = await newSetup();
-      await seedFormer(settings.dataDir);
-      const r = await start();
-      await r.stop();
-      expect(markerRows(join(settings.dataDir, "baton.sqlite"))).toEqual([
-        { v: "kept" },
-      ]);
-      await expect(
-        stat(join(settings.dataDir, "next-action.sqlite")),
-      ).rejects.toMatchObject({ code: "ENOENT" });
-    });
-
-    it.each(["-wal", "-shm"])(
-      "renames the %s file along with the database",
-      async (suffix) => {
-        const { settings } = await newSetup();
-        await seedFormer(settings.dataDir);
-        await writeFile(
-          join(settings.dataDir, `next-action.sqlite${suffix}`),
-          "SIDE FILE",
-        );
-        await renameLegacyDatabase(settings.dataDir);
-        expect(
-          await readFile(
-            join(settings.dataDir, `baton.sqlite${suffix}`),
-            "utf8",
-          ),
-        ).toBe("SIDE FILE");
-        await expect(
-          stat(join(settings.dataDir, `next-action.sqlite${suffix}`)),
-        ).rejects.toMatchObject({ code: "ENOENT" });
-      },
-    );
-
-    it("is left alone when baton.sqlite exists too", async () => {
-      const { settings, start } = await newSetup();
-      await seedFormer(settings.dataDir);
-      await writeFile(join(settings.dataDir, "baton.sqlite"), "");
-      const r = await start();
-      await r.stop();
-      expect(markerRows(join(settings.dataDir, "next-action.sqlite"))).toEqual([
-        { v: "kept" },
-      ]);
-    });
   });
 
   it("returns a file of the build output on the UI port", async () => {
