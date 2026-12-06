@@ -1,7 +1,8 @@
 export interface AppLinkSpec {
   href: (sessionId: string) => string;
-  newSessionHref: (workspace: string) => string;
-  label: "screenHead.openInApp";
+  newSessionHref?: (workspace: string) => string;
+  label: "screenHead.openInApp" | "screenHead.openInChatGpt";
+  newTab: boolean;
 }
 
 const claudeCodeCloud: AppLinkSpec = {
@@ -12,12 +13,20 @@ const claudeCodeCloud: AppLinkSpec = {
       ? `https://claude.ai/code/new?repo=${encodeURIComponent(workspace)}`
       : "https://claude.ai/code/new",
   label: "screenHead.openInApp",
+  newTab: true,
+};
+
+const codexLocal: AppLinkSpec = {
+  href: (sessionId) => `codex://threads/${encodeURIComponent(sessionId)}`,
+  label: "screenHead.openInChatGpt",
+  newTab: false,
 };
 
 const key = (agent: string, place: string) => JSON.stringify([agent, place]);
 
 const APP_LINKS = new Map<string, AppLinkSpec>([
   [key("claude-code", "cloud"), claudeCodeCloud],
+  [key("codex", "local"), codexLocal],
 ]);
 
 // APP_LINKS に無い agent と place の組を誤りにしないのは、agent と place の値に決まった一覧が無いため。

@@ -31,7 +31,9 @@ export function TabBar({
   const t = useText();
   const newSession =
     session &&
-    appLinkOf(session.agent, session.place)?.newSessionHref(session.workspace);
+    appLinkOf(session.agent, session.place)?.newSessionHref?.(
+      session.workspace,
+    );
   const badge = (n: number | undefined) => <em hidden={!n}>{n}</em>;
   return (
     <div className="bottom">
