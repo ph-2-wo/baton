@@ -235,12 +235,12 @@ describe("カードの外にある、エージェントが書いた見出し", (
   it("上の枠の題と答えは本文の言語", async () => {
     await render(
       <ScreenHead
-        session={{ workspace: "r", agent: null, place: null }}
         sessionId="cse_abcd"
-        error={null}
-        onDropGone={noop}
-        row={
-          {
+        loaded={{
+          data: { workspace: "r", agent: null, place: null },
+          error: null,
+          onDropGone: noop,
+          row: {
             kind: "action",
             id: "action-1",
             label: "N1",
@@ -250,8 +250,8 @@ describe("カードの外にある、エージェントが書いた見出し", (
             a: "答えです",
             item: null,
             cards: {},
-          } as unknown as Row
-        }
+          } as unknown as Row,
+        }}
       />,
     );
     for (const l of [page.getByText("問いです"), page.getByText("答えです")]) {

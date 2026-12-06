@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState } from "./gateway-fake";
+import { fakeState, holdLoad } from "./gateway-fake";
 import {
   bodyOf,
   bodyOfCard,
@@ -63,6 +63,20 @@ describe("840px 以上の骨組み", () => {
       .toBeVisible();
   });
 
+  it("移った先の中身が届く前から、左端の列を出し、下のバーを出さない", async () => {
+    await resize(CAROUSEL_WINDOW);
+    const release = holdLoad(fakeState.server, "s2");
+    const router = await open();
+    await router.navigate("/sessions/s2");
+    await expect.element(page.getByText("s2", { exact: true })).toBeVisible();
+    await expect.element(sidebarToggle()).toBeVisible();
+    await expect.element(bottomBar()).not.toBeInTheDocument();
+    release();
+    await expect
+      .element(page.getByText(bodyOf("action", 7), { exact: true }))
+      .toBeInViewport(inView);
+  });
+
   it("サイドバーは、1200px 以上で開いて始まる", async () => {
     await resize({ width: 1200, height: 900 });
     await open();
@@ -117,6 +131,17 @@ describe("サイドバーの中", () => {
     const c = current.element().getBoundingClientRect();
     expect(c.top).toBeGreaterThanOrEqual(l?.top ?? Infinity);
     expect(c.bottom).toBeLessThanOrEqual(l?.bottom ?? -Infinity);
+  });
+
+  it("セッションを移っても、サイドバーを作り直さず、同じ要素のまま出す", async () => {
+    await resize({ width: 1200, height: 900 });
+    await open();
+    const side = sidebar().element();
+    await userEvent.click(sidebar().getByRole("link", { name: /s2/u }));
+    await expect
+      .element(page.getByText(bodyOf("action", 7), { exact: true }))
+      .toBeInViewport(inView);
+    expect(sidebar().element()).toBe(side);
   });
 
   it("開いた状態は、セッションを移っても保つ", async () => {

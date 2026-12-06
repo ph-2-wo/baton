@@ -7,7 +7,8 @@ import type { Row, Tab } from "./rows";
 import { SCOPE_ICON, SCOPES, scopePath } from "./ScopeSheet";
 import { useText } from "./text";
 
-function useCurrentInView(sessionId: string) {
+// listed を deps に入れるのは、セッションの一覧が届く前から Sidebar を出すので、届いたときにも .cur の要素へスクロールするため。
+function useCurrentInView(sessionId: string, listed: boolean) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const list = listRef.current;
@@ -16,7 +17,7 @@ function useCurrentInView(sessionId: string) {
       list.scrollTop =
         current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
     }
-  }, [sessionId]);
+  }, [sessionId, listed]);
   return listRef;
 }
 
@@ -30,7 +31,10 @@ function SessionList({
   onNavigate: (() => void) | undefined;
 }) {
   const t = useText();
-  const listRef = useCurrentInView(sessionId);
+  const listRef = useCurrentInView(
+    sessionId,
+    sessions.some((s) => s.id === sessionId),
+  );
   return (
     <section className="sess">
       <h2>{t("scopeSheet.sessions")}</h2>
@@ -63,17 +67,19 @@ function RowList({
   onGo,
   workspace,
 }: {
-  tab: Tab;
+  tab: Tab | null;
   rows: Row[];
   index: number;
   onGo: (i: number) => void;
-  workspace: string;
+  workspace: string | undefined;
 }) {
   const t = useText();
   return (
     <section className="rows">
       <h2>
-        <span>{t(tab === "R" ? "tabBar.requests" : "tabBar.actions")}</span>
+        <span>
+          {tab && t(tab === "R" ? "tabBar.requests" : "tabBar.actions")}
+        </span>
         <span>{workspace}</span>
       </h2>
       <div className="list">
@@ -110,14 +116,14 @@ export function Sidebar({
   overlay,
   onNavigate,
 }: {
-  tab: Tab;
+  tab: Tab | null;
   rows: Row[];
   index: number;
   onGo: (i: number) => void;
   sessionId: string;
-  scope: ScreenScope;
+  scope: ScreenScope | null;
   sessions: SessionSummary[];
-  workspace: string;
+  workspace: string | undefined;
   overlay: boolean;
   onNavigate: (() => void) | undefined;
 }) {
@@ -151,8 +157,8 @@ export function Sidebar({
               aria-label={t(`scopeSheet.${target}`)}
               title={t(`scopeSheet.${target}`)}
               onClick={(e) => {
-                // URL に scope が無いとき scopePath へ移ると、SessionPage が DefaultScopeScreen から ScopedScreen に替わる。
-                // target が scope と同じでもそれで Screen の state が reset されるので、preventDefault する。
+                // URL に scope が無いとき scopePath へ移ると、SessionPage.tsx の useScreenSource が返す key が替わる。
+                // target が scope と同じでもそれで Screen の位置とシートが初めからになるので、preventDefault する。
                 if (target === scope) {
                   e.preventDefault();
                 }

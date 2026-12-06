@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { CommentTarget } from "./CommentSheet";
+import { useKeyedState } from "./keyedState";
 import type { CommentOpener } from "./RowView";
 import type { Row, Tab } from "./rows";
 
@@ -24,15 +25,43 @@ const isAbout = (reply: CommentTarget, row: Row) =>
   reply.ref.kind === row.kind &&
   reply.ref.seq === row.item.seq;
 
-export function useReply(row: Row, wide: boolean) {
-  const [reply, setReply] = useState<CommentTarget | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  if (wide && reply !== null && !isAbout(reply, row)) {
-    setReply(targetOf(row, null));
+interface Replying {
+  reply: CommentTarget | null;
+  drafts: Record<string, string>;
+}
+
+function useReplyState(key: string | null) {
+  const [held, update] = useKeyedState<Replying>(
+    key === null ? null : { key, init: () => ({ reply: null, drafts: {} }) },
+  );
+  const setReply = useCallback(
+    (r: CommentTarget | null) => {
+      update((h) => ({ ...h, reply: r }));
+    },
+    [update],
+  );
+  const write = useCallback(
+    (target: CommentTarget, text: string) => {
+      update((h) => ({
+        ...h,
+        drafts: { ...h.drafts, [draftKey(target)]: text },
+      }));
+    },
+    [update],
+  );
+  return {
+    reply: held?.reply ?? null,
+    drafts: held?.drafts ?? {},
+    setReply,
+    write,
+  };
+}
+
+export function useReply(at: { key: string; row: Row } | null, wide: boolean) {
+  const { reply, drafts, setReply, write } = useReplyState(at?.key ?? null);
+  if (at && wide && reply !== null && !isAbout(reply, at.row)) {
+    setReply(targetOf(at.row, null));
   }
-  const write = useCallback((target: CommentTarget, text: string) => {
-    setDrafts((d) => ({ ...d, [draftKey(target)]: text }));
-  }, []);
   const openComment: CommentOpener = useCallback(
     (from: Row, cardId: number | null) => {
       const target = targetOf(from, cardId);
@@ -44,7 +73,7 @@ export function useReply(row: Row, wide: boolean) {
       }
       setReply(target);
     },
-    [wide, write],
+    [wide, write, setReply],
   );
   return {
     reply,

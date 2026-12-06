@@ -4,18 +4,19 @@ import { cleanup, render } from "vitest-browser-react";
 import type { Row } from "../../apps/ui/client/src/rows";
 import { ScreenHead } from "../../apps/ui/client/src/ScreenHead";
 import { TabBar } from "../../apps/ui/client/src/TabBar";
+import "../../apps/ui/client/src/styles.css";
 
 const THREAD = "019e60fc-0518-7c21-9596-980fe97225ba";
 
 const head = (agent: string, place: string, sessionId: string) =>
   render(
     <ScreenHead
-      session={{ workspace: "o/r", agent, place }}
       sessionId={sessionId}
-      error={null}
-      onDropGone={vi.fn<() => void>()}
-      row={
-        {
+      loaded={{
+        data: { workspace: "o/r", agent, place },
+        error: null,
+        onDropGone: vi.fn<() => void>(),
+        row: {
           kind: "action",
           id: "action-1",
           label: "N1",
@@ -25,8 +26,8 @@ const head = (agent: string, place: string, sessionId: string) =>
           a: "t",
           item: null,
           cards: {},
-        } as unknown as Row
-      }
+        } as unknown as Row,
+      }}
     />,
   );
 
@@ -80,5 +81,19 @@ describe("下のバーの、新しいセッションのリンク", () => {
       .element(page.getByRole("button", { name: "コメント" }))
       .toBeVisible();
     await expect.element(newSession()).not.toBeInTheDocument();
+  });
+
+  it("出さないときも、その場所を空け、コメントと ⋯ を、出すときと同じ位置に置く", async () => {
+    const bar = (agent: string, place: string) => (
+      <TabBar tab={null} session={{ workspace: "o/r", agent, place }} />
+    );
+    const left = (name: string) =>
+      page.getByRole("button", { name }).element().getBoundingClientRect().left;
+    const { rerender } = await render(bar("codex", "local"));
+    await expect.element(newSession()).not.toBeInTheDocument();
+    const without = [left("コメント"), left("見る範囲")];
+    await rerender(bar("claude-code", "cloud"));
+    await expect.element(newSession()).toBeVisible();
+    expect([left("コメント"), left("見る範囲")]).toEqual(without);
   });
 });

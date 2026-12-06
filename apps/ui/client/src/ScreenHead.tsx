@@ -63,29 +63,29 @@ function ForecastMark({ forecast }: { forecast: Forecast }) {
   );
 }
 
-export function ScreenHead({
-  session: { workspace, agent, place },
-  sessionId,
-  error,
-  row,
-  onDropGone,
-  tools,
-}: {
-  session: Pick<ScreenData, "workspace" | "agent" | "place">;
-  sessionId: string;
+export interface HeadContent {
+  data: Pick<ScreenData, "workspace" | "agent" | "place">;
   error: Error | null;
   row: Row;
   onDropGone: () => void;
+}
+
+export function ScreenHead({
+  sessionId,
+  tools,
+  loaded,
+}: {
+  sessionId: string;
   tools?: ReactNode;
+  loaded: HeadContent | undefined;
 }) {
   const t = useText();
+  const id = sessionId.slice(-4);
   return (
     <div className="head">
       <div className="where">
-        <span>
-          {workspace} · {sessionId.slice(-4)}
-        </span>
-        {error && (
+        <span>{loaded ? `${loaded.data.workspace} · ${id}` : id}</span>
+        {loaded?.error && (
           <RefreshCwOff
             className="stale"
             role="img"
@@ -93,8 +93,23 @@ export function ScreenHead({
           />
         )}
         {tools}
-        <AppLink sessionId={sessionId} agent={agent} place={place} />
+        {loaded && (
+          <AppLink
+            sessionId={sessionId}
+            agent={loaded.data.agent}
+            place={loaded.data.place}
+          />
+        )}
       </div>
+      {loaded && <RowHead row={loaded.row} onDropGone={loaded.onDropGone} />}
+    </div>
+  );
+}
+
+function RowHead({ row, onDropGone }: { row: Row; onDropGone: () => void }) {
+  const t = useText();
+  return (
+    <>
       <div className="meta">
         <span className="id">{row.label}</span>
         {row.gone && (
@@ -127,7 +142,7 @@ export function ScreenHead({
           {row.a}
         </p>
       </div>
-    </div>
+    </>
   );
 }
 

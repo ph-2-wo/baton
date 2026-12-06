@@ -1,74 +1,66 @@
-import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { ScreenScope } from "../../../../shared/model/responses";
+import type { ScreenPayload } from "./api";
 import { useChangeFeed } from "./changeFeed";
-import { LoadError, Loading, Screen } from "./Screen";
+import { useKeyedState } from "./keyedState";
+import { Screen } from "./Screen";
 import { useScreen } from "./queries";
 import { decisionRows, laneOpenCount, requestRows, urlScope } from "./rows";
 import { SidebarContext, useSidebarState } from "./sidebarState";
+import type { ScreenSource } from "./useLoadedScreen";
 
 export function SessionPage() {
   const { sessionId = "" } = useParams();
   const [params] = useSearchParams();
   const sidebar = useSidebarState();
   useChangeFeed(sessionId);
-  const asked = urlScope(params);
+  const source = useScreenSource(sessionId, urlScope(params));
   return (
     <SidebarContext value={sidebar}>
-      {asked === null ? (
-        // key に sessionId を渡すのは、セッションが変わったときに DefaultScopeScreen の decided を reset するため。
-        <DefaultScopeScreen key={sessionId} sessionId={sessionId} />
-      ) : (
-        <ScopedScreen sessionId={sessionId} scope={asked} />
-      )}
+      <Screen sessionId={sessionId} source={source} />
     </SidebarContext>
   );
 }
 
-function ScopedScreen({
-  sessionId,
-  scope,
-}: {
-  sessionId: string;
-  scope: ScreenScope;
-}) {
-  return (
-    <Screen
-      key={`${sessionId}\n${scope}`}
-      sessionId={sessionId}
-      scope={scope}
-    />
+const hasOpen = (d: ScreenPayload) =>
+  laneOpenCount(decisionRows(d)) + laneOpenCount(requestRows(d)) > 0;
+
+function useDecidedScope(sessionId: string, asked: ScreenScope | null) {
+  const [decided, setDecided] = useKeyedState<ScreenScope | null>(
+    asked === null ? { key: sessionId, init: () => null } : null,
   );
+  const scope = asked ?? decided;
+  const query = useScreen(sessionId, scope ?? "open");
+  const probed = query.isFetching || query.isError ? undefined : query.data;
+  if (scope === null && probed) {
+    setDecided(() => (hasOpen(probed) ? "open" : "all"));
+  }
+  return { scope, query };
 }
 
-function DefaultScopeScreen({ sessionId }: { sessionId: string }) {
-  const [decided, setDecided] = useState<ScreenScope | null>(null);
-  if (decided !== null) {
-    return <ScopedScreen sessionId={sessionId} scope={decided} />;
+function useScreenSource(
+  sessionId: string,
+  asked: ScreenScope | null,
+): ScreenSource {
+  const { scope, query } = useDecidedScope(sessionId, asked);
+  if (scope === null) {
+    return !query.isFetching && query.isError
+      ? { kind: "failed", scope, error: query.error }
+      : { kind: "loading", scope };
   }
-  return <Deciding sessionId={sessionId} onDecide={setDecided} />;
-}
-
-function Deciding({
-  sessionId,
-  onDecide,
-}: {
-  sessionId: string;
-  onDecide: (scope: ScreenScope) => void;
-}) {
-  const probe = useScreen(sessionId, "open");
-  const loaded = probe.isFetching || probe.isError ? undefined : probe.data;
-  useEffect(() => {
-    if (!loaded) {
-      return;
-    }
-    const hasOpen =
-      laneOpenCount(decisionRows(loaded)) + laneOpenCount(requestRows(loaded)) >
-      0;
-    onDecide(hasOpen ? "open" : "all");
-  }, [loaded, onDecide]);
-  if (!probe.isFetching && probe.isError) {
-    return <LoadError error={probe.error} />;
+  if (query.isPending) {
+    return { kind: "loading", scope };
   }
-  return <Loading sessionId={sessionId} />;
+  if (!query.data) {
+    return { kind: "failed", scope, error: query.error };
+  }
+  return {
+    kind: "loaded",
+    key: [sessionId, asked === null ? "decided" : "asked", scope].join("\n"),
+    sessionId,
+    scope,
+    data: query.data,
+    readAt: query.dataUpdatedAt,
+    error: query.isError ? query.error : null,
+  };
 }

@@ -9,12 +9,12 @@ import "../../apps/ui/client/src/styles.css";
 const head = (over: Partial<Extract<Row, { kind: "action" }>>) =>
   render(
     <ScreenHead
-      session={{ workspace: "r", agent: null, place: null }}
       sessionId="cse_abcd"
-      error={null}
-      onDropGone={vi.fn<() => void>()}
-      row={
-        {
+      loaded={{
+        data: { workspace: "r", agent: null, place: null },
+        error: null,
+        onDropGone: vi.fn<() => void>(),
+        row: {
           kind: "action",
           id: "action-12",
           label: "N12",
@@ -25,8 +25,8 @@ const head = (over: Partial<Extract<Row, { kind: "action" }>>) =>
           item: null,
           cards: {},
           ...over,
-        } as unknown as Row
-      }
+        } as unknown as Row,
+      }}
     />,
   );
 

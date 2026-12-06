@@ -6,13 +6,13 @@ import {
   Plus,
 } from "lucide-react";
 import type { Tab } from "./rows";
-import { appLinkOf } from "./sessionOrigin";
+import { newSessionHrefOf, type SessionOrigin } from "./sessionOrigin";
 import { useText } from "./text";
 
 interface TabBarProps {
   tab: Tab | null;
-  session?: { workspace: string; agent: string | null; place: string | null };
-  counts?: { R: number; A: number; other: number } | undefined;
+  session?: SessionOrigin | undefined;
+  counts?: { R?: number; A?: number; other?: number | undefined } | undefined;
   hasComments?: boolean | undefined;
   onTab?: ((t: Tab) => void) | undefined;
   onComment?: (() => void) | undefined;
@@ -29,11 +29,7 @@ export function TabBar({
   onScope,
 }: TabBarProps) {
   const t = useText();
-  const newSession =
-    session &&
-    appLinkOf(session.agent, session.place)?.newSessionHref?.(
-      session.workspace,
-    );
+  const newSession = newSessionHrefOf(session);
   const badge = (n: number | undefined) => <em hidden={!n}>{n}</em>;
   return (
     <div className="bottom">
@@ -58,7 +54,7 @@ export function TabBar({
           <CircleCheck strokeWidth={1.8} aria-hidden="true" />
           {badge(counts?.A)}
         </button>
-        {newSession && (
+        {newSession ? (
           <a
             href={newSession}
             target="_blank"
@@ -67,6 +63,8 @@ export function TabBar({
           >
             <Plus strokeWidth={1.8} aria-hidden="true" />
           </a>
+        ) : (
+          <span aria-hidden="true" />
         )}
         <button
           type="button"
