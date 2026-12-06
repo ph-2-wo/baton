@@ -16,7 +16,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   sessionId: string;
-  scope: ScreenScope;
+  scope: ScreenScope | null;
   sessions: SessionSummary[];
 }
 
@@ -71,8 +71,9 @@ export function ScopeSheet({
                     className={`opt${s === scope ? " on" : ""}`}
                     to={scopePath(base, s)}
                     onClick={(e) => {
-                      // URL に scope が無いとき scopePath へ移ると、SessionPage が DefaultScopeScreen から ScopedScreen に替わる。
-                      // s が scope と同じでもそれで Screen の state が reset されるので、preventDefault する。
+                      // URL に scope が無いとき scopePath へ移ると、SessionPage.tsx の useScreenSource が返す key が替わる。
+                      // s === scope でも、useScreenPlace の Placed と useScopeSheet の open が初期化されるので、
+                      // preventDefault する。
                       if (s === scope) {
                         e.preventDefault();
                       }

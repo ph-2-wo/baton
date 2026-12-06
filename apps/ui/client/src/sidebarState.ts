@@ -13,7 +13,6 @@ export const SidebarContext = createContext<SidebarState>({
   },
 });
 
-// open は、Screen がセッションごとに作り直されるので、その上の SessionPage が useSidebarState で持つ。
 export function useSidebarState(): SidebarState {
   const [open, setOpen] = useState(sidebarDefaultOpen);
   return {

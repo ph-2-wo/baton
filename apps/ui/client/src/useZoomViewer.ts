@@ -15,8 +15,7 @@ const newGallery = (...[items, index]: Parameters<ZoomOpen>) =>
     bgOpacity: 1,
   });
 
-// 後始末は finish の 1 本で、開けなかったとき・閉じたときのどちらも通る。
-export function useZoomViewer() {
+export function useZoomViewer(key: string | undefined) {
   const [zoom, setZoom] = useState(false);
   const galleryRef = useRef<PhotoSwipe | null>(null);
   const openZoom = useCallback<ZoomOpen>((items, index) => {
@@ -45,6 +44,6 @@ export function useZoomViewer() {
       finish();
     }
   }, []);
-  useEffect(() => () => galleryRef.current?.destroy(), []);
+  useEffect(() => () => galleryRef.current?.destroy(), [key]);
   return { zoom, openZoom };
 }

@@ -97,19 +97,32 @@ const liveRows = (rows: Row[], kept: KeptItems) =>
 // 残した行の item を keptQuery の表に入れ、表の item で出す。
 // 表に入れるのは effect なので、残した最初の render は、残す前の item で出す。
 export function useLiveLanes(
-  sessionId: string,
-  scope: ScreenScope,
-  shown: Record<Tab, Row[]>,
+  placed: {
+    sessionId: string;
+    scope: ScreenScope;
+    shown: Record<Tab, Row[]>;
+  } | null,
 ) {
   const qc = useQueryClient();
-  const { data: kept = NO_KEPT_ITEMS } = useQuery(keptQuery(sessionId, scope));
+  const sessionId = placed?.sessionId;
+  const scope = placed?.scope;
+  const shown = placed?.shown;
+  // placed が null のあいだも useQuery は呼ぶので、仮の queryKey を渡す。
+  // そのあいだの kept は使わない。
+  const { data: kept = NO_KEPT_ITEMS } = useQuery(
+    keptQuery(sessionId ?? "", scope ?? "open"),
+  );
   useEffect(() => {
+    if (sessionId === undefined || scope === undefined || !shown) {
+      return;
+    }
     qc.setQueryData(keptQuery(sessionId, scope).queryKey, (prev) =>
       keptItemsOf([...shown.A, ...shown.R], prev ?? NO_KEPT_ITEMS),
     );
   }, [qc, sessionId, scope, shown]);
   return useMemo(
-    () => ({ A: liveRows(shown.A, kept), R: liveRows(shown.R, kept) }),
+    () =>
+      shown ? { A: liveRows(shown.A, kept), R: liveRows(shown.R, kept) } : null,
     [shown, kept],
   );
 }

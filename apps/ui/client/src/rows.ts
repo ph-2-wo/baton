@@ -168,6 +168,9 @@ export function urlScope(url: URLSearchParams): ScreenScope | null {
   return raw === "open" || raw === "all" ? raw : null;
 }
 
+export const placedInUrl = (url: URLSearchParams): boolean =>
+  url.has("tab") || url.has("at");
+
 export const urlTab = (url: URLSearchParams): Tab =>
   url.get("tab") === "requests" ? "R" : "A";
 
@@ -215,7 +218,7 @@ export function openingPlace(
     A: itemAt(lanes.A, tabStart(lanes.A, scope)).id,
     R: itemAt(lanes.R, tabStart(lanes.R, scope)).id,
   };
-  if (!url.has("tab") && !url.has("at")) {
+  if (!placedInUrl(url)) {
     return { tab: newestTab(lanes), at, fresh: true };
   }
   const tab = urlTab(url);

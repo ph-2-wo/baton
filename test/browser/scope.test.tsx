@@ -24,6 +24,7 @@ const onRow = async (id: string, title: string) => {
     .toHaveAttribute("aria-valuetext", `${id} ${title}`);
 };
 const sheet = () => page.getByRole("dialog", { name: "見る範囲" });
+const tabBar = () => page.getByRole("tablist", { name: "表示するもの" });
 const appLink = () =>
   page.getByRole("link", { name: "Claude アプリでこのセッションを開く" });
 const SCOPE_OPEN = "未処理と画面で返事したもの";
@@ -101,8 +102,20 @@ describe("見る範囲とセッションを移る", () => {
     await expect.element(appLink()).toBeVisible();
   });
 
-  // シートを開いたまま読み込めない先へ移すと、setHold("scope", false) を呼ぶ所が、Screen.tsx のアンマウントの cleanup 関数だけになる。
-  // その cleanup 関数を確かめるため、この形で移す。
+  it("移っても、中身が届くまでと届いた後のどちらも、下のバーを作り直さず、同じ要素のまま出す", async () => {
+    const release = holdLoad(fakeState.server, "cse_0002abcd");
+    await openScreen("/sessions/s1");
+    const bar = tabBar().element();
+    await moveBy("o/r · abcd");
+    await expect.element(page.getByText("abcd", { exact: true })).toBeVisible();
+    expect(tabBar().element()).toBe(bar);
+    release();
+    await onRow("N20", "Action 20");
+    expect(tabBar().element()).toBe(bar);
+  });
+
+  // シートを開いたまま読み込めない先へ移すと、シートを閉じる操作を通らずに、Screen.tsx の useScopeSheet が移ったことでシートを閉じる。
+  // そのときにも setHold("scope", false) を呼ぶかを確かめるため、この形で移す。
   it("⋯ のシートを開いたまま読み込めない先へ移っても、戻ってくると、その先を読み直す", async () => {
     const { server } = fakeState;
     const router = await openScreen("/sessions/s1");

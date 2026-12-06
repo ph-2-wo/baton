@@ -38,3 +38,13 @@ export function appLinkOf(
     ? undefined
     : APP_LINKS.get(key(agent, place));
 }
+
+export interface SessionOrigin {
+  workspace: string;
+  agent: string | null;
+  place: string | null;
+}
+
+export const newSessionHrefOf = (origin: SessionOrigin | undefined) =>
+  origin &&
+  appLinkOf(origin.agent, origin.place)?.newSessionHref?.(origin.workspace);

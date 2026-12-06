@@ -7,30 +7,30 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { ScreenScope } from "../../../../shared/model/responses";
-import type { ScreenPayload } from "./api";
+import type { SessionSummary } from "../../../../shared/store/sessions";
 import type { Row, Tab } from "./rows";
-import { ScreenHead } from "./ScreenHead";
+import { ScreenHead, type HeadContent } from "./ScreenHead";
 import { Sidebar } from "./Sidebar";
 import { useSidebar } from "./sidebarState";
 import { useSideBySide } from "./wide";
-import { appLinkOf } from "./sessionOrigin";
+import { newSessionHrefOf, type SessionOrigin } from "./sessionOrigin";
 import { useText } from "./text";
 
 function IconColumn({
   tab,
-  counts,
+  placed,
   sideOpen,
   onSide,
-  onTab,
 }: {
-  tab: Tab;
-  counts: { R: number; A: number };
+  tab: Tab | null;
+  placed: Placed | null;
   sideOpen: boolean;
   onSide: () => void;
-  onTab: (t: Tab) => void;
 }) {
   const t = useText();
-  const badge = (n: number) => <em hidden={!n}>{n}</em>;
+  const counts = placed?.counts;
+  const onTab = placed?.onTab;
+  const badge = (n: number | undefined) => <em hidden={!n}>{n}</em>;
   return (
     <nav className="pc-icons" aria-label={t("tabBar.list")}>
       <button
@@ -50,12 +50,10 @@ function IconColumn({
           className={tab === "R" ? "ib sel" : "ib"}
           aria-selected={tab === "R"}
           aria-label={t("tabBar.requests")}
-          onClick={() => {
-            onTab("R");
-          }}
+          onClick={() => onTab?.("R")}
         >
           <Inbox strokeWidth={1.8} aria-hidden="true" />
-          {badge(counts.R)}
+          {badge(counts?.R)}
         </button>
         <button
           type="button"
@@ -63,12 +61,10 @@ function IconColumn({
           className={tab === "A" ? "ib sel" : "ib"}
           aria-selected={tab === "A"}
           aria-label={t("tabBar.actions")}
-          onClick={() => {
-            onTab("A");
-          }}
+          onClick={() => onTab?.("A")}
         >
           <CircleCheck strokeWidth={1.8} aria-hidden="true" />
-          {badge(counts.A)}
+          {badge(counts?.A)}
         </button>
       </div>
     </nav>
@@ -77,17 +73,14 @@ function IconColumn({
 
 function Tools({
   session,
-  hasComments,
-  onComment,
+  placed,
 }: {
-  session: { workspace: string; agent: string | null; place: string | null };
-  hasComments: boolean;
-  onComment: (() => void) | undefined;
+  session: SessionOrigin | undefined;
+  placed: Placed | null;
 }) {
   const t = useText();
-  const newSession = appLinkOf(session.agent, session.place)?.newSessionHref?.(
-    session.workspace,
-  );
+  const onComment = placed?.onComment;
+  const newSession = newSessionHrefOf(session);
   return (
     <span className="tools" role="toolbar" aria-label={t("pcShell.tools")}>
       {newSession && (
@@ -107,30 +100,38 @@ function Tools({
         onClick={onComment}
       >
         <MessageSquare strokeWidth={1.8} aria-hidden="true" />
-        <i className="dot" hidden={!hasComments} />
+        <i className="dot" hidden={!placed?.hasComments} />
       </button>
     </span>
   );
 }
 
-interface WideScreenProps {
-  sessionId: string;
-  scope: ScreenScope;
-  data: ScreenPayload;
-  error: Error | null;
-  tab: Tab;
+export interface Placed {
+  head: HeadContent;
   rows: Row[];
   index: number;
-  row: Row;
   counts: { R: number; A: number };
+  hasComments: boolean;
   onGo: (i: number) => void;
   onTab: (t: Tab) => void;
   onComment: (() => void) | undefined;
-  onDropGone: () => void;
-  lanes: ReactNode;
-  sheets: ReactNode;
   commentOpen: boolean;
 }
+
+interface WideScreenProps {
+  sessionId: string;
+  scope: ScreenScope | null;
+  sessions: SessionSummary[];
+  origin: SessionOrigin | undefined;
+  tab: Tab | null;
+  placed: Placed | null;
+  lanes: ReactNode;
+  sheets: ReactNode;
+}
+
+const ignoreGo = () => {
+  // 中身が届く前は、行が無いので移らない。
+};
 
 // Esc は window の capture で先に受け、preventDefault して、BottomSheet の Esc に渡さない。
 function useOverlayDismiss(on: boolean, close: () => void) {
@@ -162,11 +163,25 @@ function useOverlayDismiss(on: boolean, close: () => void) {
   }, [on, close]);
 }
 
+function sideOf(p: WideScreenProps) {
+  return {
+    tab: p.tab,
+    rows: p.placed?.rows ?? [],
+    index: p.placed?.index ?? 0,
+    onGo: p.placed?.onGo ?? ignoreGo,
+    sessionId: p.sessionId,
+    scope: p.scope,
+    sessions: p.sessions,
+    workspace: p.origin?.workspace,
+  };
+}
+
 export function WideScreen(p: WideScreenProps) {
   const sidebar = useSidebar();
   const room = useSideBySide();
   const [overlay, setOverlay] = useState(false);
-  const squeezed = p.commentOpen && !room;
+  const { placed } = p;
+  const squeezed = Boolean(placed?.commentOpen) && !room;
   const inFlow = sidebar.open && !squeezed;
   if (overlay && !squeezed) {
     setOverlay(false);
@@ -175,19 +190,12 @@ export function WideScreen(p: WideScreenProps) {
     setOverlay(false);
   };
   useOverlayDismiss(overlay, closeOverlay);
-  const side = {
-    tab: p.tab,
-    rows: p.rows,
-    sessionId: p.sessionId,
-    scope: p.scope,
-    sessions: p.data.sessions,
-    workspace: p.data.workspace,
-  };
+  const side = sideOf(p);
   return (
     <div className="pc" data-side={inFlow ? "open" : "closed"}>
       <IconColumn
         tab={p.tab}
-        counts={p.counts}
+        placed={placed}
         sideOpen={inFlow || overlay}
         onSide={() => {
           if (squeezed) {
@@ -196,23 +204,13 @@ export function WideScreen(p: WideScreenProps) {
             sidebar.toggle();
           }
         }}
-        onTab={p.onTab}
       />
-      {inFlow && (
-        <Sidebar
-          {...side}
-          index={p.index}
-          onGo={p.onGo}
-          overlay={false}
-          onNavigate={undefined}
-        />
-      )}
+      {inFlow && <Sidebar {...side} overlay={false} onNavigate={undefined} />}
       {overlay && (
         <Sidebar
           {...side}
-          index={p.index}
           onGo={(i) => {
-            p.onGo(i);
+            side.onGo(i);
             closeOverlay();
           }}
           overlay
@@ -221,18 +219,9 @@ export function WideScreen(p: WideScreenProps) {
       )}
       <div className="pc-main">
         <ScreenHead
-          session={p.data}
           sessionId={p.sessionId}
-          error={p.error}
-          row={p.row}
-          onDropGone={p.onDropGone}
-          tools={
-            <Tools
-              session={p.data}
-              hasComments={Boolean(p.row.item?.comments.length)}
-              onComment={p.onComment}
-            />
-          }
+          loaded={placed?.head}
+          tools={<Tools session={p.origin} placed={placed} />}
         />
         {p.lanes}
       </div>

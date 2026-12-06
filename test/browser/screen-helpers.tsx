@@ -19,15 +19,23 @@ export async function openScreen(
     [{ path: "/sessions/:sessionId", element: <SessionPage /> }],
     { initialEntries: [...before, url] },
   );
-  const { container } = await render(
+  // styles.css の #root は、画面の高さを .lane などに渡す。
+  // 本物の index.html と同じく、最初の render の前から #root にする。
+  // render の後に付けると、そのときまでに描いた行が、高さの決まらない #root の中で測られる。
+  const container = document.createElement("div");
+  container.id = "root";
+  document.body.append(container);
+  await render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
+    { container },
   );
-  // styles.css の #root は、画面の高さを .lane などに渡す。
-  // 本物の index.html の #root と同じにする。
-  container.id = "root";
   await expect.element(ready).toBeEnabled();
+  // ready は ScreenSource の kind が loaded になる前から押せることがあるので、aria-busy が true の要素が無くなるまで待つ。
+  await expect
+    .poll(() => document.querySelector("[aria-busy=true]"))
+    .toBeNull();
   return router;
 }
 
