@@ -14,7 +14,69 @@ export function stopAt(
 }
 
 export const slotHeight = (laneHeight: number, count: number): number =>
-  Math.max(12, Math.min(26, (laneHeight * 0.8) / Math.max(1, count)));
+  Math.max(24, Math.min(26, (laneHeight * 0.8) / Math.max(1, count)));
+
+export interface Span {
+  top: number;
+  height: number;
+}
+
+export interface RailPlace {
+  top: number;
+  height: number;
+  slot: number;
+}
+
+export function railPlace(frame: Span, lane: Span, count: number): RailPlace {
+  const byFrame = slotHeight(frame.height, count);
+  const slot =
+    byFrame * count <= lane.height ? byFrame : slotHeight(lane.height, count);
+  const height = Math.min(slot * count, lane.height);
+  const center = frame.top + frame.height / 2 - lane.top;
+  const top = Math.max(0, Math.min(lane.height - height, center - height / 2));
+  return { top, height, slot };
+}
+
+export const railScrollMax = (place: RailPlace, count: number): number =>
+  Math.max(0, place.slot * count - place.height);
+
+export const railScrollTo = (
+  place: RailPlace,
+  count: number,
+  index: number,
+): number =>
+  Math.max(
+    0,
+    Math.min(
+      railScrollMax(place, count),
+      (index + 0.5) * place.slot - place.height / 2,
+    ),
+  );
+
+const EDGE = 0.2;
+const MIN_VELOCITY = 315;
+const MAX_VELOCITY = 1575;
+
+export function railScrollVelocity(
+  y: number,
+  height: number,
+  scroll: number,
+  max: number,
+): number {
+  const edge = height * EDGE;
+  if (edge <= 0 || y < 0 || y > height) {
+    return 0;
+  }
+  const speed = (depth: number) =>
+    Math.min(MAX_VELOCITY, Math.max(MIN_VELOCITY, depth * height));
+  if (y < edge && scroll > 0) {
+    return -speed((edge - y) / edge);
+  }
+  if (y > height - edge && scroll < max) {
+    return speed((y - (height - edge)) / edge);
+  }
+  return 0;
+}
 
 export interface RailBox {
   top: number;

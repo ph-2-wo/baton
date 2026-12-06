@@ -234,7 +234,7 @@ body {
   display: flex;
   flex-direction: column;
 }
-/* rail の .slot の高さは、stopPositions.ts の slotHeight が決める。 */
+/* rail の top・高さと .slot の高さは、stopPositions.ts の railPlace が決める。 */
 .shade {
   position: absolute;
   inset: 0;
@@ -249,8 +249,6 @@ body {
 .rail {
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
   width: calc(32px + env(safe-area-inset-left, 0px));
   padding-left: env(safe-area-inset-left, 0px);
   display: flex;
@@ -261,12 +259,14 @@ body {
   -webkit-user-select: none;
   cursor: pointer;
   outline-offset: 2px;
+  overflow: hidden;
   z-index: 2;
 }
 .rail:focus-visible {
   outline: 2px solid var(--accent);
 }
 .slot {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-start;

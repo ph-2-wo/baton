@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   laneReInitTarget,
   railAt,
+  railPlace,
+  railScrollMax,
+  railScrollTo,
+  railScrollVelocity,
   railRelease,
   reInitTarget,
   slotHeight,
@@ -41,18 +45,96 @@ describe("stopAt", () => {
 });
 
 describe("slotHeight", () => {
-  it("gives each row of the rail 26px, squeezed to fit in 80% of the lane but never below 12px", () => {
+  it("gives each row of the rail 26px, squeezed to fit in 80% of the height but never below 24px", () => {
     const table: [number, number][] = [
       [2, 26],
       [15, 26],
-      [20, 20],
-      [25, 16],
-      [40, 12],
+      [16, 25],
+      [17, 24],
+      [40, 24],
     ];
     for (const [count, want] of table) {
       expect(slotHeight(500, count), `count=${count}`).toBe(want);
     }
-    expect(slotHeight(0, 5)).toBe(12);
+    expect(slotHeight(0, 5)).toBe(24);
+  });
+});
+
+describe("railPlace", () => {
+  const frame = { top: 0, height: 800 };
+  it("keeps the rail at the middle of the frame whatever the height of the head above the lane", () => {
+    for (const laneTop of [100, 160, 240]) {
+      const lane = { top: laneTop, height: 740 - laneTop };
+      const { top, slot } = railPlace(frame, lane, 5);
+      expect(slot, `laneTop=${laneTop}`).toBe(26);
+      expect(laneTop + top + (slot * 5) / 2, `laneTop=${laneTop}`).toBe(400);
+    }
+  });
+  it("slides the rail up to the bottom of the lane, then down to the top, when the middle of the frame does not fit", () => {
+    expect(railPlace(frame, { top: 0, height: 420 }, 5)).toEqual({
+      top: 290,
+      height: 130,
+      slot: 26,
+    });
+    expect(railPlace(frame, { top: 500, height: 240 }, 5)).toEqual({
+      top: 0,
+      height: 130,
+      slot: 26,
+    });
+  });
+  it("squeezes the rows to the lane only when the rail sized by the frame does not fit in the lane, and cuts the rail to the lane when even the smallest rows do not fit", () => {
+    expect(railPlace(frame, { top: 300, height: 400 }, 40)).toEqual({
+      top: 0,
+      height: 400,
+      slot: 24,
+    });
+    expect(railPlace(frame, { top: 100, height: 640 }, 25).slot).toBe(25.6);
+  });
+});
+
+describe("railScrollTo", () => {
+  const place = { top: 0, height: 120, slot: 12 };
+  it("puts the current row at the middle of the cut rail, but never scrolls past the first or the last row", () => {
+    expect(railScrollMax(place, 30)).toBe(240);
+    const table: [number, number][] = [
+      [0, 0],
+      [4, 0],
+      [15, 126],
+      [29, 240],
+    ];
+    for (const [index, want] of table) {
+      expect(railScrollTo(place, 30, index), `index=${index}`).toBe(want);
+    }
+    expect(railScrollTo(place, 10, 9)).toBe(0);
+  });
+});
+
+describe("railScrollVelocity", () => {
+  it("scrolls only while the finger is in the top or bottom 20% of the rail and there are rows hidden on that side", () => {
+    const table: [number, number, number][] = [
+      [250, 100, 0],
+      [120, 100, 0],
+      [80, 100, -315],
+      [380, 100, 0],
+      [420, 100, 315],
+      [0, 100, -500],
+      [500, 100, 500],
+      [0, 0, 0],
+      [500, 400, 0],
+      [-1, 100, 0],
+      [501, 100, 0],
+    ];
+    for (const [y, scroll, want] of table) {
+      expect(
+        railScrollVelocity(y, 500, scroll, 400),
+        `y=${y} scroll=${scroll}`,
+      ).toBe(want);
+    }
+  });
+  it("keeps the speed between 315 and 1575 px a second, deeper in the edge being faster", () => {
+    expect(railScrollVelocity(499, 500, 0, 400)).toBeCloseTo(495);
+    expect(railScrollVelocity(401, 500, 0, 400)).toBe(315);
+    expect(railScrollVelocity(3000, 3000, 0, 400)).toBe(1575);
   });
 });
 
