@@ -28,10 +28,10 @@ function portOf(env: Env, name: string, fallback: number): number {
 }
 
 export function readSettings(env: Env, defaultDataDir: string): Settings {
-  const dir = env.NEXT_ACTION_DATA_DIR;
-  const apiPort = portOf(env, "NEXT_ACTION_API_PORT", 8787);
-  const uiPort = portOf(env, "NEXT_ACTION_UI_PORT", 8788);
-  const uploadPort = portOf(env, "NEXT_ACTION_UPLOAD_PORT", 8789);
+  const dir = env.BATON_DATA_DIR;
+  const apiPort = portOf(env, "BATON_API_PORT", 8787);
+  const uiPort = portOf(env, "BATON_UI_PORT", 8788);
+  const uploadPort = portOf(env, "BATON_UPLOAD_PORT", 8789);
   const ports = [apiPort, uiPort, uploadPort];
   if (new Set(ports).size !== ports.length) {
     throw new Error("the three ports must be different from each other");

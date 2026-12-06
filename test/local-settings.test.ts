@@ -18,10 +18,10 @@ describe("readSettings", () => {
     expect(
       readSettings(
         {
-          NEXT_ACTION_DATA_DIR: "/elsewhere",
-          NEXT_ACTION_API_PORT: "9001",
-          NEXT_ACTION_UI_PORT: "9002",
-          NEXT_ACTION_UPLOAD_PORT: "9003",
+          BATON_DATA_DIR: "/elsewhere",
+          BATON_API_PORT: "9001",
+          BATON_UI_PORT: "9002",
+          BATON_UPLOAD_PORT: "9003",
         },
         DEFAULT_DIR,
       ),
@@ -35,38 +35,35 @@ describe("readSettings", () => {
 
   it("treats an empty environment variable as not set", () => {
     expect(
-      readSettings(
-        { NEXT_ACTION_DATA_DIR: "", NEXT_ACTION_API_PORT: "" },
-        DEFAULT_DIR,
-      ),
+      readSettings({ BATON_DATA_DIR: "", BATON_API_PORT: "" }, DEFAULT_DIR),
     ).toMatchObject({ dataDir: DEFAULT_DIR, apiPort: 8787 });
   });
 
   it("resolves a relative data directory from the working directory", () => {
     expect(
-      readSettings({ NEXT_ACTION_DATA_DIR: "my-data" }, DEFAULT_DIR).dataDir,
+      readSettings({ BATON_DATA_DIR: "my-data" }, DEFAULT_DIR).dataDir,
     ).toBe(resolve("my-data"));
   });
 
   it.each(["abc", "0", "65536", "80.5", "-1", " 8000", "0x1f90"])(
     "refuses the port %j and names the variable",
     (port) => {
-      expect(() =>
-        readSettings({ NEXT_ACTION_UI_PORT: port }, DEFAULT_DIR),
-      ).toThrow("NEXT_ACTION_UI_PORT");
+      expect(() => readSettings({ BATON_UI_PORT: port }, DEFAULT_DIR)).toThrow(
+        "BATON_UI_PORT",
+      );
     },
   );
 
   it.each([1, 65_535])("accepts the port %i", (port) => {
     expect(
-      readSettings({ NEXT_ACTION_API_PORT: String(port) }, DEFAULT_DIR).apiPort,
+      readSettings({ BATON_API_PORT: String(port) }, DEFAULT_DIR).apiPort,
     ).toBe(port);
   });
 
   it("refuses two listeners on the same port", () => {
-    expect(() =>
-      readSettings({ NEXT_ACTION_API_PORT: "8788" }, DEFAULT_DIR),
-    ).toThrow("different");
+    expect(() => readSettings({ BATON_API_PORT: "8788" }, DEFAULT_DIR)).toThrow(
+      "different",
+    );
   });
 });
 

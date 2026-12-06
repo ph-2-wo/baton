@@ -56,7 +56,7 @@ describe("the session without the header", () => {
       _meta: { other: { session_id: CODEX } },
     });
     expect(r.result?.isError).toBe(true);
-    expect(r.result?.content?.[0]?.text).toContain("x-next-action-session-id");
+    expect(r.result?.content?.[0]?.text).toContain("x-baton-session-id");
   });
 });
 
