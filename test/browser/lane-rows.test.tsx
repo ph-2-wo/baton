@@ -371,7 +371,7 @@ describe("左端の rail", () => {
     await expectOnRow(1);
   });
 
-  it("行が多いときは、rail の行の高さを詰めて、一覧を列の高さの8割に収める", async () => {
+  it("行が多いときは、rail の1行を 24px より詰めず、rail を lane の高さで切る", async () => {
     fakeState.server = newServer({
       actions: Array.from({ length: 30 }, (_, i) =>
         action(i + 1, { cards: cardsOf("action", i + 1, 1) }),
@@ -380,9 +380,74 @@ describe("左端の rail", () => {
     await openLane();
     const laneHeight = page.getByRole("tabpanel").element().clientHeight;
     await expect
-      .poll(() =>
-        slots().reduce((sum, s) => sum + s.getBoundingClientRect().height, 0),
+      .poll(() => slots()[0]?.getBoundingClientRect().height)
+      .toBe(24);
+    await expect
+      .poll(() => rail().element().getBoundingClientRect().height)
+      .toBe(Math.min(24 * 30, laneHeight));
+  });
+
+  it("rail に入りきらないときは、指を置いたまま下の端に寄せると送られ、最後の行へ届く", async () => {
+    fakeState.server = newServer({
+      actions: Array.from({ length: 60 }, (_, i) =>
+        action(i + 1, { cards: cardsOf("action", i + 1, 1) }),
+      ),
+    });
+    await openLane();
+    const { height } = rail().element().getBoundingClientRect();
+    document.addEventListener("pointerup", swallowRelease, {
+      capture: true,
+      once: true,
+    });
+    await userEvent.click(rail(), { position: { x: 10, y: height - 2 } });
+    await expect
+      .poll(
+        () => oddOne(slots().map((s) => getComputedStyle(s).backgroundColor)),
+        { timeout: 5000 },
       )
-      .toBeCloseTo(laneHeight * 0.8, 0);
+      .toBe(59);
+    rail()
+      .element()
+      .dispatchEvent(
+        new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }),
+      );
+    await expectOnRow(60);
+  });
+
+  it("指が rail の下の外に出ても、自動スクロールは止まらず、最後の行へ届く", async () => {
+    fakeState.server = newServer({
+      actions: Array.from({ length: 60 }, (_, i) =>
+        action(i + 1, { cards: cardsOf("action", i + 1, 1) }),
+      ),
+    });
+    await openLane();
+    const box = rail().element().getBoundingClientRect();
+    document.addEventListener("pointerup", swallowRelease, {
+      capture: true,
+      once: true,
+    });
+    await userEvent.click(rail(), { position: { x: 10, y: box.height - 2 } });
+    rail()
+      .element()
+      .dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerId: 1,
+          clientX: box.left + 10,
+          clientY: box.bottom + 40,
+        }),
+      );
+    await expect
+      .poll(
+        () => oddOne(slots().map((s) => getComputedStyle(s).backgroundColor)),
+        { timeout: 5000 },
+      )
+      .toBe(59);
+    rail()
+      .element()
+      .dispatchEvent(
+        new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }),
+      );
+    await expectOnRow(60);
   });
 });

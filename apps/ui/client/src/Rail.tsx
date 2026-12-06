@@ -8,7 +8,16 @@ import {
 } from "react";
 import { BODY_LANG } from "../../../../shared/body-lang";
 import type { Row } from "./rows";
-import { railAt, railRelease, slotHeight } from "./stopPositions";
+import {
+  railAt,
+  railPlace,
+  railRelease,
+  railScrollMax,
+  railScrollTo,
+  railScrollVelocity,
+  type RailPlace,
+  type Span,
+} from "./stopPositions";
 import { useText } from "./text";
 
 interface RailProps {
@@ -19,30 +28,119 @@ interface RailProps {
   onGo: (index: number) => void;
 }
 
-function useClientHeight(ref: RefObject<HTMLElement | null>) {
-  const [height, setHeight] = useState(0);
+const spanOf = (el: Element): Span => {
+  const r = el.getBoundingClientRect();
+  return { top: r.top, height: r.height };
+};
+
+function useRailFrame(ref: RefObject<HTMLElement | null>) {
+  const [spans, setSpans] = useState<{ frame: Span; lane: Span } | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) {
+    const parent = el?.parentElement;
+    if (!el || !parent) {
       return;
     }
     const ro = new ResizeObserver(() => {
-      setHeight(el.clientHeight);
+      setSpans({ frame: spanOf(parent), lane: spanOf(el) });
     });
     ro.observe(el);
+    ro.observe(parent);
     return () => {
       ro.disconnect();
     };
   }, [ref]);
-  return height;
+  return spans;
+}
+
+interface RailGeometry {
+  n: number;
+  place: RailPlace;
+  max: number;
+}
+
+function rowAt(
+  x: number,
+  y: number,
+  box: DOMRect,
+  scroll: number,
+  g: RailGeometry,
+) {
+  const top = box.top - scroll;
+  return railAt(
+    x,
+    Math.min(box.bottom, Math.max(box.top, y)),
+    { top, bottom: top + g.place.slot * g.n, right: box.right },
+    g.n,
+  );
+}
+
+// 指を端の帯に止めたままでも送り続けるので、pointermove でなく requestAnimationFrame で送る。
+function useAutoScroll(g: RailGeometry, onRow: (i: number) => void) {
+  const [scroll, setScroll] = useState<number | null>(null);
+  const liveRef = useRef({
+    scroll: 0,
+    x: 0,
+    y: 0,
+    box: null as DOMRect | null,
+    frame: 0,
+    last: 0,
+  });
+  const stop = () => {
+    cancelAnimationFrame(liveRef.current.frame);
+    liveRef.current.frame = 0;
+  };
+  useEffect(() => stop, []);
+  const tick = (now: number) => {
+    const l = liveRef.current;
+    if (!l.box) {
+      return;
+    }
+    const v = railScrollVelocity(
+      l.y - l.box.top,
+      l.box.height,
+      l.scroll,
+      g.max,
+    );
+    if (v === 0) {
+      l.frame = 0;
+      return;
+    }
+    const dt = l.last ? (now - l.last) / 1000 : 0;
+    l.last = now;
+    l.scroll = Math.max(0, Math.min(g.max, l.scroll + v * dt));
+    setScroll(l.scroll);
+    onRow(rowAt(l.x, l.y, l.box, l.scroll, g));
+    l.frame = requestAnimationFrame(tick);
+  };
+  const follow = (x: number, y: number, box: DOMRect) => {
+    const l = liveRef.current;
+    Object.assign(l, { x, y, box });
+    onRow(rowAt(x, y, box, l.scroll, g));
+    if (l.frame) {
+      return;
+    }
+    l.last = 0;
+    l.frame = requestAnimationFrame(tick);
+  };
+  const begin = (from: number) => {
+    liveRef.current.scroll = from;
+    setScroll(from);
+  };
+  const end = () => {
+    stop();
+    liveRef.current.box = null;
+    setScroll(null);
+  };
+  return { scroll, begin, follow, end };
 }
 
 function useRailPointer({
-  n,
+  g,
   index,
   onOpen,
   onGo,
-}: Pick<RailProps, "index" | "onOpen" | "onGo"> & { n: number }) {
+}: Pick<RailProps, "index" | "onOpen" | "onGo"> & { g: RailGeometry }) {
   // pointerup のときに up が読む hover は、re-render を待たずに読めるよう touchRef にも持つ。
   const [hover, setHover] = useState<number | null>(null);
   const touchRef = useRef<number | null>(null);
@@ -54,34 +152,30 @@ function useRailPointer({
     [onOpen],
   );
   const point = (i: number | null) => {
+    if (i === touchRef.current) {
+      return;
+    }
     touchRef.current = i;
     setHover(i);
   };
+  const auto = useAutoScroll(g, point);
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) {
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
     onOpen(true);
-    point(
-      railAt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), n),
-    );
+    auto.begin(railScrollTo(g.place, g.n, index));
+    auto.follow(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (touchRef.current === null) {
       return;
     }
-    const i = railAt(
-      e.clientX,
-      e.clientY,
-      e.currentTarget.getBoundingClientRect(),
-      n,
-    );
-    if (i !== touchRef.current) {
-      point(i);
-    }
+    auto.follow(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
   };
   const close = () => {
+    auto.end();
     point(null);
     onOpen(false);
   };
@@ -93,15 +187,19 @@ function useRailPointer({
       onGo(to);
     }
   };
-  return { hover, down, move, up, close };
+  return { hover, scroll: auto.scroll, down, move, up, close };
 }
 
 export function Rail({ rows, index, laneRef, onOpen, onGo }: RailProps) {
   const t = useText();
   const n = rows.length;
-  const laneHeight = useClientHeight(laneRef);
-  const { hover, down, move, up, close } = useRailPointer({
-    n,
+  const spans = useRailFrame(laneRef);
+  const place = spans
+    ? railPlace(spans.frame, spans.lane, n)
+    : { top: 0, height: 24 * n, slot: 24 };
+  const g = { n, place, max: railScrollMax(place, n) };
+  const { hover, scroll, down, move, up, close } = useRailPointer({
+    g,
     index,
     onOpen,
     onGo,
@@ -119,10 +217,11 @@ export function Rail({ rows, index, laneRef, onOpen, onGo }: RailProps) {
     e.preventDefault();
     onGo(Math.max(0, Math.min(n - 1, to)));
   };
-  const h = slotHeight(laneHeight, n);
+  const shift = scroll ?? railScrollTo(place, n, index);
   return (
     <div
       className="rail"
+      style={{ top: place.top, height: place.height }}
       role="slider"
       tabIndex={0}
       aria-label={t("rail.label")}
@@ -143,7 +242,10 @@ export function Rail({ rows, index, laneRef, onOpen, onGo }: RailProps) {
           className={["slot", i === index && "cur", i === hover && "hov"]
             .filter(Boolean)
             .join(" ")}
-          style={{ height: h }}
+          style={{
+            height: place.slot,
+            marginTop: i === 0 ? -shift : undefined,
+          }}
         >
           <b>{row.label}</b>
           <span lang={BODY_LANG}>{row.a}</span>
