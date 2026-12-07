@@ -24,6 +24,7 @@ const NEXT_STEP = [
   "- what needs the user's approval: an action with action_create",
   "- what you ask the user to do outside the conversation: a request with request_create (type work)",
   'Ending the reply without submitting either of these tells the user to close this session. End that way only when that is what you mean. If you answered the user\'s question with "I do not know", there are still ways to find out. If you can only say it with "for now" or "at the moment", it is not finished yet.',
+  "Put what you found or finished in this turn into the cards of the action or request you submit, not only into your reply: start from the premise and the issue, and reach the conclusion without leaps, so the user can judge from the cards alone. If that makes the cards too long, also submit those findings as a report with request_create (type report), together with the action or request, not in place of it.",
 ];
 
 function nudge(reports: UserRequest[], deferrals: number): string {

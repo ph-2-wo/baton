@@ -85,7 +85,7 @@ export const ACTION_CREATE_INPUT = object(
     ),
     cards: {
       ...card(ACTION_CARD_LIMITS.max),
-      description: `Cards that give the reasons and the evidence for the decision. At least one for a new action (at most ${ACTION_CARD_LIMITS.max}, a warning above ${ACTION_CARD_LIMITS.warn}). On a re-submission, only the changed cards. One topic per card. The first card gives the premise (what this is about and how things stand now) and then what the problem is. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
+      description: `Cards that give the reasons and the evidence for the decision. At least one for a new action (at most ${ACTION_CARD_LIMITS.max}, a warning above ${ACTION_CARD_LIMITS.warn}). On a re-submission, only the changed cards. One topic per card. The first card gives the premise (what this is about and how things stand now) and then what the problem is. Put in the cards what you found or finished that this action rests on; do not leave it only in your reply. If it does not fit, also submit it as a report with request_create (type report), in addition to this action. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
     },
     order,
     ok_forecast: FORECAST("How likely the user is to answer ok."),
@@ -131,7 +131,7 @@ export const REQUEST_CREATE_INPUT = object(
     },
     cards: {
       ...card(CARD_LIMITS.count),
-      description: `Cards (at most ${CARD_LIMITS.count}). May be omitted when there is none. On a re-submission, only the changed cards. For a work request, give the steps (including the branch points on the screen the user will see, the URL to open, why it is needed and the evidence) and what to send back. A reply comes back as a comment on the request. One topic per card. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
+      description: `Cards (at most ${CARD_LIMITS.count}). May be omitted when there is none. On a re-submission, only the changed cards. For a work request, give the steps (including the branch points on the screen the user will see, the URL to open, why it is needed and the evidence) and what to send back. Also put in the cards of a work request what you found or finished that the request rests on; do not leave it only in your reply. A reply comes back as a comment on the request. One topic per card. A card taller than ${CARD_HEIGHT.max} screens is refused; split by topic when it is too big.`,
     },
     order,
     replaces: { ...replaces, description: REPLACES_DESCRIPTION },
