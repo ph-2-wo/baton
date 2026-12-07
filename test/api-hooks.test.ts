@@ -246,12 +246,13 @@ describe("stop", () => {
     expect(lines[0]).toBe(
       "There are no pending next actions and no work requested from the user.",
     );
-    expect(lines.slice(2, 6)).toEqual([
+    expect(lines.slice(2, 4)).toEqual([
       "- what needs the user's approval: an action with action_create",
       "- what you ask the user to do outside the conversation: a request with request_create (type work)",
-      "- findings, finished work or an answer to a question that went only into the chat: a request with request_create (type report)",
-      "- what you decided to do later rather than now: a deferral with deferral_create. A deferral is not shown to the user, so it does not count as submitting.",
     ]);
+    expect(lines[4]).toMatch(
+      /^Ending the reply without submitting either of these/u,
+    );
     expect(lines.join("\n")).not.toContain("Deferrals");
   });
 

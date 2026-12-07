@@ -23,9 +23,7 @@ const NEXT_STEP = [
   "If you think there is nothing more to do on your own, you have not decided your next step yet. Decide what to move forward next, and submit it:",
   "- what needs the user's approval: an action with action_create",
   "- what you ask the user to do outside the conversation: a request with request_create (type work)",
-  "- findings, finished work or an answer to a question that went only into the chat: a request with request_create (type report)",
-  "- what you decided to do later rather than now: a deferral with deferral_create. A deferral is not shown to the user, so it does not count as submitting.",
-  'Ending the reply without submitting anything tells the user to close this session. End without submitting only when that is what you mean. If you answered the user\'s question with "I do not know", there are still ways to find out. If you can only say it with "for now" or "at the moment", it is not finished yet.',
+  'Ending the reply without submitting either of these tells the user to close this session. End that way only when that is what you mean. If you answered the user\'s question with "I do not know", there are still ways to find out. If you can only say it with "for now" or "at the moment", it is not finished yet.',
 ];
 
 function nudge(reports: UserRequest[], deferrals: number): string {
