@@ -253,6 +253,17 @@ describe("stop", () => {
     expect(lines[4]).toMatch(
       /^Ending the reply without submitting either of these/u,
     );
+    expect(lines[5]).toMatch(
+      /^Put what you found or finished in this turn into the cards of the action or request you submit, not only into your reply/u,
+    );
+    for (const phrase of [
+      "start from the premise and the issue",
+      "without leaps",
+      "as a report with request_create (type report)",
+      "together with the action or request, not in place of it.",
+    ]) {
+      expect(lines[5]).toContain(phrase);
+    }
     expect(lines.join("\n")).not.toContain("Deferrals");
   });
 
