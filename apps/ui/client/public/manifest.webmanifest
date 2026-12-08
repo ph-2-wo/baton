@@ -1,6 +1,6 @@
 {
-  "name": "ネクストアクション",
-  "short_name": "ネクストアクション",
+  "name": "Baton",
+  "short_name": "Baton",
   "start_url": "/",
   "scope": "/",
   "display": "standalone"
