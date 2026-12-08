@@ -1,6 +1,6 @@
 export const ja = {
   app: {
-    name: "ネクストアクション",
+    name: "Baton",
   },
   notice: {
     pageNotFound: "ページが見つかりません",
