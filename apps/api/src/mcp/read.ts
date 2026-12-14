@@ -1,15 +1,18 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { invalid } from "../../../../shared/http";
+import { EXAMPLE_KINDS } from "../../../../shared/model/actions";
 import { TERM_LIMITS } from "../../../../shared/model/limits";
 import { termWord } from "../../../../shared/model/term-schema";
 import { NOT_OBJECT, strict } from "../../../../shared/model/validation";
+import { pickExamples } from "../../../../shared/store/examples";
 import { readAllItems, readItems } from "../items";
 import { readTerms } from "../terms";
 import { readPending } from "../turns";
 import { mySession, parseRef, parsed, type ToolContext } from "./args";
 import {
   formatAll,
+  formatExamples,
   formatItems,
   formatPending,
   formatTermLookups,
@@ -54,6 +57,15 @@ const termListSchema = strict(
       .array(termWord, { error: TERMS_COUNT })
       .min(1, { error: TERMS_COUNT })
       .max(TERM_LIMITS.perRegistration, { error: TERMS_COUNT }),
+  },
+  NOT_OBJECT,
+);
+
+const exampleListSchema = strict(
+  {
+    kind: z.enum(EXAMPLE_KINDS, {
+      error: `kind must be one of ${EXAMPLE_KINDS.join(", ")}`,
+    }),
   },
   NOT_OBJECT,
 );
@@ -118,4 +130,12 @@ export async function termList(
   return textResult(
     formatTermLookups(lookUpTerms(words, terms, deleted_by_user)),
   );
+}
+
+export async function exampleList(
+  ctx: ToolContext,
+  input: unknown,
+): Promise<CallToolResult> {
+  const { kind } = parsed(exampleListSchema, input);
+  return textResult(formatExamples(await pickExamples(ctx.env.DB, kind)));
 }

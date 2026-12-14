@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolContext } from "./args";
 import { actionCreate, deferralCreate, requestCreate } from "./create";
-import { itemGet, itemList, termList } from "./read";
+import { exampleList, itemGet, itemList, termList } from "./read";
 import { toolError } from "./results";
 import { itemSettle } from "./settle";
 import { termWrite } from "./term-write";
@@ -18,6 +18,7 @@ const HANDLERS: Record<string, Handler> = {
   item_settle: itemSettle,
   term_list: termList,
   term_write: termWrite,
+  example_list: exampleList,
   image_upload_create: imageUploadCreate,
 };
 

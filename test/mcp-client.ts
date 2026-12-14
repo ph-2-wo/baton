@@ -78,7 +78,7 @@ export function client(
   // tools() で toHaveLength を見るのは、result.tools が空だと、戻り値の要素を見る assertion が何も確かめずに通るため。
   const tools = async () => {
     const list = (await rpc("tools/list", {})).body.result?.tools ?? [];
-    expect(list).toHaveLength(9);
+    expect(list).toHaveLength(10);
     return list;
   };
   const turn = (id = ME) => t.agent.turn({ workspace: "o/r" }, id);

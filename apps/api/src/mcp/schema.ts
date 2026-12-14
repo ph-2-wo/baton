@@ -1,6 +1,7 @@
 // このファイルの JSON Schema はエージェントに入力の形を伝えるためのもので、値の検証は shared/model/ のスキーマが行う。
 // image_upload_create の入力の検証は、mcp/upload.ts のスキーマが行う。
 // 上限と列挙は、検証するスキーマと同じ shared/model/limits.ts の定数から作る。
+import { EXAMPLE_KINDS } from "../../../../shared/model/actions";
 import {
   ACTION_CARD_LIMITS,
   CARD_HEIGHT,
@@ -179,6 +180,17 @@ export const ITEM_SETTLE_INPUT = object(
     ),
   },
   ["item", "outcome"],
+);
+
+export const EXAMPLE_LIST_INPUT = object(
+  {
+    kind: {
+      enum: [...EXAMPLE_KINDS],
+      description:
+        "The kind you are about to write: action, work (a request of type work) or report (a request of type report).",
+    },
+  },
+  ["kind"],
 );
 
 export const TERM_LIST_INPUT = object(

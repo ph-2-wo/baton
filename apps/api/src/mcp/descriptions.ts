@@ -4,11 +4,11 @@
 // 上限の数値は shared/model/limits.ts の定数から入れ、description の文に数値を書き写さない。
 import {
   DIFF_LIMITS,
+  EXAMPLE_LIMITS,
   IMAGE_LIMITS,
   IMAGE_TYPES,
   PENDING_LIMITS,
   QUANTITY_LIMITS,
-  STALE_TURNS,
   TERM_LOOKUP_LIMITS,
   TEXT_LIMITS,
 } from "../../../../shared/model/limits";
@@ -69,10 +69,14 @@ export const ITEM_GET_DESCRIPTION = lines(
   "Read-only.",
 );
 
+const READ_EXAMPLES_FIRST =
+  "Before your first item of a kind in a session, call example_list and write like its examples.";
+
 export const ACTION_CREATE_DESCRIPTION = lines(
   "Register one action: something you will do that needs the user's approval, shown on the user's screen as cards with buttons. It also re-submits an action (replaces) and brings a deferral back (resumes). Register everything you can submit now in one turn.",
+  READ_EXAMPLES_FIRST,
   "Fill title, question, choices, cards, ok_forecast, need_forecast, on_ok and on_ng. Every text value is shown to the user, so write it in the language the user writes in.",
-  `- A new action needs choices (2 to 4 buttons) and at least one card. At most ${PENDING_LIMITS.max} actions can be pending in a session. After ${STALE_TURNS} turns without a decision the hook reminds you.`,
+  `- A new action needs choices (2 to 4 buttons) and at least one card. At most ${PENDING_LIMITS.max} actions can be pending in a session.`,
   PARTS_GUIDE,
   PART_RULES,
   REPLACE_RULES,
@@ -82,6 +86,7 @@ export const ACTION_CREATE_DESCRIPTION = lines(
 
 export const REQUEST_CREATE_DESCRIPTION = lines(
   "Register one request: something the user does outside the conversation (type work), or findings and finished work for the user to read and confirm (type report). Use an action instead when you do the work and the user only approves.",
+  READ_EXAMPLES_FIRST,
   "A reply comes back as a comment on the request. Never ask the user for a secret in a comment; say where to put it.",
   PARTS_GUIDE,
   PART_RULES,
@@ -124,6 +129,13 @@ export const TERM_WRITE_DESCRIPTION = lines(
   "- delete: needs id. Deletes one explanation (a wrongly added or unneeded one). The word cannot be used here.",
   "- restore: needs id. Brings a deleted explanation back with the same id.",
   "Write a body as a short text for a reader who does not know the word, only as much as is needed to keep reading the card. :tone and :icon notation works as in a text part.",
+);
+
+export const EXAMPLE_LIST_DESCRIPTION = lines(
+  "Read examples the user marked on the screen as well written. They are shared by all sessions.",
+  `kind is required: action, work or report. The result gives up to ${EXAMPLE_LIMITS.picked} examples of that kind, picked at random, each in <example> tags with its title, question, choices and cards. Images are listed by caption only.`,
+  "Follow how they are written (how the cards are split and ordered, and the wording), not what they say.",
+  "Read-only.",
 );
 
 export const IMAGE_UPLOAD_CREATE_DESCRIPTION = lines(

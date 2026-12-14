@@ -10,7 +10,7 @@ import { action, allow, refuse, setup } from "./helpers";
 import { ME, card, client } from "./mcp-client";
 
 describe("POST /mcp: the tool list", () => {
-  it("lists the 9 tools and no longer lists access_probe", async () => {
+  it("lists the 10 tools and no longer lists access_probe", async () => {
     const { rpc } = client();
     const r = await rpc("tools/list", {});
     expect(r.status).toBe(200);
@@ -23,6 +23,7 @@ describe("POST /mcp: the tool list", () => {
       "item_settle",
       "term_list",
       "term_write",
+      "example_list",
       "image_upload_create",
     ]);
   });
@@ -33,7 +34,7 @@ describe("POST /mcp: the tool list", () => {
       (await tools())
         .filter((t) => t.annotations.readOnlyHint)
         .map((t) => t.name),
-    ).toEqual(["item_list", "item_get", "term_list"]);
+    ).toEqual(["item_list", "item_get", "term_list", "example_list"]);
   });
 
   it("keeps every description within the 16,384 characters a tool may have", async () => {
