@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { SessionSummary } from "../../../../shared/store/sessions";
 import { sessionBase } from "./api";
+import { ExamplesEntry } from "./ExampleSheet";
 import type { Row, Tab } from "./rows";
 import { SCOPE_ICON, SCOPES, scopePath } from "./ScopeSheet";
 import { useText } from "./text";
@@ -115,6 +116,7 @@ export function Sidebar({
   workspace,
   overlay,
   onNavigate,
+  onExamples,
 }: {
   tab: Tab | null;
   rows: Row[];
@@ -126,6 +128,7 @@ export function Sidebar({
   workspace: string | undefined;
   overlay: boolean;
   onNavigate: (() => void) | undefined;
+  onExamples: () => void;
 }) {
   const t = useText();
   const base = sessionBase(sessionId);
@@ -168,6 +171,12 @@ export function Sidebar({
             </Link>
           );
         })}
+        <ExamplesEntry
+          onPress={() => {
+            onNavigate?.();
+            onExamples();
+          }}
+        />
       </div>
     </aside>
   );

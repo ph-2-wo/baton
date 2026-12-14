@@ -6,6 +6,7 @@ import type { SessionSummary } from "../../../../shared/store/sessions";
 import { SendError, type ScreenPayload } from "./api";
 import { useCachedScreen } from "./cachedScreen";
 import { CommentSheet } from "./CommentSheet";
+import { ExampleSheet } from "./ExampleSheet";
 import { failureKind } from "./failureKind";
 import { FileLinks } from "./FileSheet";
 import { GlossaryContext } from "./Glossary";
@@ -24,6 +25,7 @@ import {
   type ScreenSource,
   type ShownScreen,
 } from "./useLoadedScreen";
+import { useExamplesSheet, type ExamplesSheetState } from "./useExamplesSheet";
 import { replyItemOf } from "./useReply";
 import { useWide } from "./wide";
 
@@ -70,10 +72,24 @@ function ScreenLanes({ shown }: { shown: ShownScreen }) {
   );
 }
 
-function ScreenSheets({ shown }: { shown: ShownScreen }) {
+function ScreenSheets({
+  shown,
+  examples,
+}: {
+  shown: ShownScreen;
+  examples: ExamplesSheetState;
+}) {
   const { source, place, reply } = shown;
   return (
     <>
+      <ExampleSheet
+        sessionId={source.sessionId}
+        scope={source.scope}
+        open={examples.open}
+        examples={source.data.examples}
+        onPick={examples.pick}
+        onClose={examples.close}
+      />
       <CommentSheet
         sessionId={source.sessionId}
         scope={source.scope}
@@ -146,6 +162,7 @@ function NarrowScreen({
   tab,
   placed,
   sheet,
+  examples,
   lanes,
   sheets,
 }: {
@@ -155,6 +172,7 @@ function NarrowScreen({
   tab: Tab | null;
   placed: Placed | null;
   sheet: ReturnType<typeof useScopeSheet>;
+  examples: ExamplesSheetState;
   lanes: ReactNode;
   sheets: ReactNode;
 }) {
@@ -170,6 +188,10 @@ function NarrowScreen({
         sessionId={sessionId}
         scope={scope}
         sessions={sessions ?? []}
+        onExamples={() => {
+          sheet.close();
+          examples.show();
+        }}
       />
       <TabBar
         tab={tab}
@@ -211,6 +233,7 @@ export function Screen({
     sheet.open,
   );
   const frame = useFrameValues(sessionId, source.scope, loaded?.data);
+  const examples = useExamplesSheet(sessionId, shown, wide);
   const parts = {
     sessionId,
     scope: source.scope,
@@ -224,7 +247,11 @@ export function Screen({
       <Pending source={source} />
     ),
     sheets: shown && (
-      <ScreenSheets key={`sheets\n${shown.source.key}`} shown={shown} />
+      <ScreenSheets
+        key={`sheets\n${shown.source.key}`}
+        shown={shown}
+        examples={examples}
+      />
     ),
   };
   return (
@@ -235,9 +262,16 @@ export function Screen({
             {...parts}
             sessions={frame.sessions ?? []}
             origin={frame.origin}
+            examplesOpen={examples.open}
+            onExamples={examples.show}
           />
         ) : (
-          <NarrowScreen {...parts} frame={frame} sheet={sheet} />
+          <NarrowScreen
+            {...parts}
+            frame={frame}
+            sheet={sheet}
+            examples={examples}
+          />
         )}
       </GlossaryContext>
     </ZoomContext>

@@ -4,6 +4,7 @@ import type { ScreenScope } from "../../../../shared/model/responses";
 import type { SessionSummary } from "../../../../shared/store/sessions";
 import { sessionBase } from "./api";
 import { History, ListTodo } from "lucide-react";
+import { ExamplesEntry } from "./ExampleSheet";
 import { useText } from "./text";
 
 export const SCOPE_ICON = { open: ListTodo, all: History } as const;
@@ -18,6 +19,7 @@ interface Props {
   sessionId: string;
   scope: ScreenScope | null;
   sessions: SessionSummary[];
+  onExamples: () => void;
 }
 
 export function ScopeSheet({
@@ -26,6 +28,7 @@ export function ScopeSheet({
   sessionId,
   scope,
   sessions,
+  onExamples,
 }: Props) {
   const t = useText();
   const base = sessionBase(sessionId);
@@ -86,6 +89,7 @@ export function ScopeSheet({
                   </Link>
                 );
               })}
+              <ExamplesEntry className="opt" onPress={onExamples} />
             </div>
           </Drawer.Popup>
         </Drawer.Viewport>

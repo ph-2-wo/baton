@@ -92,7 +92,7 @@ function useScreenHolds({ reply, scopeOpen, zoom, term, wide }: Holds) {
 type Place = NonNullable<ReturnType<typeof useScreenPlace>>;
 
 function placedOf(
-  { data, error }: Loaded,
+  { data, error, scope }: Loaded,
   place: Place,
   row: Row,
   reply: ReturnType<typeof useReply>,
@@ -102,6 +102,7 @@ function placedOf(
   return {
     head: {
       data,
+      scope,
       error,
       row,
       onDropGone: () => {

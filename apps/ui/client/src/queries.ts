@@ -36,7 +36,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-// SCREEN_KEY は、terms か comment_templates の変更で全 screenQuery を invalidate するための queryKey[0]。
+// SCREEN_KEY は、terms・comment_templates・examples を変えたとき全 screenQuery を invalidate する。
 export const SCREEN_KEY = "screen";
 
 export const screenQuery = (sessionId: string, scope: ScreenScope) =>

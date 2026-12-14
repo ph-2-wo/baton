@@ -16,15 +16,20 @@ import type {
   CommentTemplate,
   FileOpened,
   ScreenData,
+  ScreenExample,
   ScreenScope,
 } from "../../../../shared/model/responses";
 import type { SessionSummary } from "../../../../shared/store/sessions";
 import { openSocket, type ChangeEvents } from "./changeSocket";
+import { lastBody, rememberBody } from "./etagBodies";
+
+export { forgetBodies } from "./etagBodies";
 
 export type ScreenPayload = ScreenData & {
   sessions: SessionSummary[];
   terms: ScreenTerm[];
   comment_templates: CommentTemplate[];
+  examples: ScreenExample[];
 };
 
 export class NetworkError extends Error {
@@ -87,36 +92,13 @@ async function call<T>(
   }
 }
 
-// GET の URL ごとに、ETag の付いた最後の 200 の本文を持つ。
-// query の data でなく本文を持つのは、304 のときに、楽観的更新で書き換えた data を返さないため。
-// Fetch の仕様は、If-None-Match を呼び出し側が付けた要求の 304 を、JavaScript にそのまま渡す。
-const lastBodies = new Map<string, { etag: string; text: string }>();
-
-const MAX_BODIES = 20;
-
-function rememberBody(url: string, body: { etag: string; text: string }) {
-  lastBodies.delete(url);
-  lastBodies.set(url, body);
-  for (const old of lastBodies.keys()) {
-    if (lastBodies.size <= MAX_BODIES) {
-      break;
-    }
-    lastBodies.delete(old);
-  }
-}
-
-// テストだけが呼ぶ関数。
-export const forgetBodies = () => {
-  lastBodies.clear();
-};
-
 async function send<T>(
   method: string,
   url: string,
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const last = method === "GET" ? lastBodies.get(url) : undefined;
+  const last = method === "GET" ? lastBody(url) : undefined;
   const init: RequestInit = {
     method,
     headers: {
@@ -270,6 +252,24 @@ export const restoreTermBody = (sessionId: string, id: number) =>
   call<TermBodyRestored>(
     "POST",
     `${sessionBase(sessionId)}/term-bodies/${id}/restoration`,
+  );
+
+export const postExample = (sessionId: string, kind: ItemKind, seq: number) =>
+  call<ScreenExample>(
+    "POST",
+    `${sessionBase(sessionId)}/${itemPath(kind)}/${seq}/example`,
+  );
+
+export const deleteExample = (sessionId: string, id: number) =>
+  call<{ removed_at: string }>(
+    "DELETE",
+    `${sessionBase(sessionId)}/examples/${id}`,
+  );
+
+export const restoreExample = (sessionId: string, id: number) =>
+  call<ScreenExample>(
+    "POST",
+    `${sessionBase(sessionId)}/examples/${id}/restoration`,
   );
 
 export const postCommentTemplate = (sessionId: string, body: string) =>

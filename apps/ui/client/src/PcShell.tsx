@@ -127,6 +127,8 @@ interface WideScreenProps {
   placed: Placed | null;
   lanes: ReactNode;
   sheets: ReactNode;
+  examplesOpen: boolean;
+  onExamples: () => void;
 }
 
 const ignoreGo = () => {
@@ -173,6 +175,7 @@ function sideOf(p: WideScreenProps) {
     scope: p.scope,
     sessions: p.sessions,
     workspace: p.origin?.workspace,
+    onExamples: p.onExamples,
   };
 }
 
@@ -181,7 +184,7 @@ export function WideScreen(p: WideScreenProps) {
   const room = useSideBySide();
   const [overlay, setOverlay] = useState(false);
   const { placed } = p;
-  const squeezed = Boolean(placed?.commentOpen) && !room;
+  const squeezed = (Boolean(placed?.commentOpen) || p.examplesOpen) && !room;
   const inFlow = sidebar.open && !squeezed;
   if (overlay && !squeezed) {
     setOverlay(false);
