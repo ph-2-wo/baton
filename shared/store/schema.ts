@@ -12,6 +12,7 @@ export {
   itemCards,
   itemChoices,
   itemComments,
+  itemExamples,
   items,
   pendingItemKeys,
   pendingItems,

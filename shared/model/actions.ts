@@ -97,6 +97,9 @@ export type ActionDetail = Action & {
 export const REQUEST_TYPES = ["work", "report"] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
 
+export const EXAMPLE_KINDS = ["action", ...REQUEST_TYPES] as const;
+export type ExampleKind = (typeof EXAMPLE_KINDS)[number];
+
 export type RequestChoice =
   | {
       key: string;

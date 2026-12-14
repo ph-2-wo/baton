@@ -4,7 +4,7 @@ import { orm } from "./orm";
 import { dataVersions } from "./schema";
 
 export type DataResource =
-  { session: string } | "sessions" | "terms" | "comment_templates";
+  { session: string } | "sessions" | "terms" | "comment_templates" | "examples";
 
 // data_versions の resource の文字列は、resourceKey のほかで組み立てない。
 export const resourceKey = (r: DataResource): string =>
@@ -32,6 +32,7 @@ const screenResources = (sessionId: string) =>
     "sessions",
     "terms",
     "comment_templates",
+    "examples",
   ] as const satisfies readonly DataResource[];
 
 // 返す番号は screenResources の順で、行の無い resource は 0。

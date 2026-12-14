@@ -3,6 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import { expect } from "vitest";
 import type { ImageBucket } from "../shared/image";
 import { listCommentTemplates } from "../shared/store/comment-templates";
+import { listExamples } from "../shared/store/examples";
 import type { Db } from "../shared/store/db";
 import { loadScreenData } from "../shared/store/screen-data";
 import { listSessions } from "../shared/store/sessions";
@@ -138,6 +139,7 @@ async function screenContents(raw: DatabaseSync): Promise<Map<string, string>> {
     resourceKey("comment_templates"),
     JSON.stringify(await listCommentTemplates(db)),
   );
+  contents.set(resourceKey("examples"), JSON.stringify(await listExamples(db)));
   return contents;
 }
 

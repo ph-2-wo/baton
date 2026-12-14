@@ -1,6 +1,7 @@
 import { ApiError, failure, json } from "../../../shared/http";
 import { listCommentTemplates } from "../../../shared/store/comment-templates";
 import { loadCardHistory } from "../../../shared/store/card-history";
+import { listExamples } from "../../../shared/store/examples";
 import { loadScreenData } from "../../../shared/store/screen-data";
 import { listSessions } from "../../../shared/store/sessions";
 import { listScreenTerms } from "../../../shared/store/terms";
@@ -34,11 +35,12 @@ async function screenData(c: UiContext) {
     c.header("etag", etag);
     return c.body(null, 304);
   }
-  const [r, sessions, terms, commentTemplates] = await Promise.all([
+  const [r, sessions, terms, commentTemplates, examples] = await Promise.all([
     loadScreenData(c.env.DB, c.var.sessionId, scope),
     listSessions(c.env.DB),
     listScreenTerms(c.env.DB),
     listCommentTemplates(c.env.DB),
+    listExamples(c.env.DB),
   ]);
   if (!r.ok) {
     throw failure(r);
@@ -50,6 +52,7 @@ async function screenData(c: UiContext) {
     sessions,
     terms,
     comment_templates: commentTemplates,
+    examples,
   });
 }
 
