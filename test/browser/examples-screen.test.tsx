@@ -266,3 +266,42 @@ describe("840px 以上の良い例の一覧", () => {
       .toBeVisible();
   });
 });
+
+describe("印を付けた版が出し直されたあとの星", () => {
+  const openReissued = async (marks: ScreenExample[]) => {
+    const { item, history } = reissued();
+    fakeState.server = newServer({
+      actions: [item, action(2)],
+      requests: [],
+      sessions: [sessionRow("s1")],
+    });
+    seedHistory(fakeState.server, "action", 3, history);
+    fakeState.server.examples = marks;
+    await openScreen("/sessions/s1?at=N3");
+    await onRow("N3", "Action 3");
+  };
+
+  it("古い版に印があれば、今の版の星も塗って出す", async () => {
+    await openReissued([example(5, "action", 1)]);
+    await expect
+      .element(star("良い例から外す"))
+      .toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("押すと印を外して星が空になり、もう一度押すと今の版に付く", async () => {
+    await openReissued([example(5, "action", 1)]);
+    await userEvent.click(star("良い例から外す"));
+    await expect.element(star("良い例にする")).toBeVisible();
+    expect(savedExamples(fakeState.server)).toEqual([]);
+    await userEvent.click(star("良い例にする"));
+    await expect.element(star("良い例から外す")).toBeVisible();
+    expect(savedExamples(fakeState.server)).toEqual(["s1 action 3"]);
+  });
+
+  it("2つの版に印があるときは、1回押せば両方外れて星が空になる", async () => {
+    await openReissued([example(5, "action", 1), example(6, "action", 3)]);
+    await userEvent.click(star("良い例から外す"));
+    await expect.element(star("良い例にする")).toBeVisible();
+    expect(savedExamples(fakeState.server)).toEqual([]);
+  });
+});

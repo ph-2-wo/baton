@@ -21,21 +21,22 @@ interface Target {
   scope: ScreenScope;
   kind: ItemKind;
   seq: number;
+  chain: readonly number[];
   examples: readonly ScreenExample[];
 }
 
-function useStar({ sessionId, scope, kind, seq, examples }: Target) {
+function useStar({ sessionId, scope, kind, seq, chain, examples }: Target) {
   const t = useText();
   const writes = useExampleWrites(sessionId, scope);
   const [failed, setFailed] = useState<Op | null>(null);
   const [error, setError] = useState("");
-  const mine = examples.find(
+  const marked = examples.filter(
     (x) =>
       x.session_id === sessionId &&
       exampleItemKind(x) === kind &&
-      x.seq === seq,
+      chain.includes(x.seq),
   );
-  const on = mine !== undefined || writes.mark.isPending;
+  const on = marked.length > 0 || writes.mark.isPending;
   const fail = (e: unknown, op: Op) => {
     logUnexpected(e);
     if (op === "unmark" && isExampleGone(e)) {
@@ -55,9 +56,12 @@ function useStar({ sessionId, scope, kind, seq, examples }: Target) {
     setFailed(null);
     setError("");
     try {
-      await (mine === undefined
-        ? writes.mark.mutateAsync({ kind, seq })
-        : writes.remove.mutateAsync(mine));
+      if (marked.length === 0) {
+        await writes.mark.mutateAsync({ kind, seq });
+      }
+      for (const x of marked) {
+        await writes.remove.mutateAsync(x);
+      }
     } catch (e) {
       fail(e, op);
     }

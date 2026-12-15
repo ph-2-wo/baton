@@ -149,6 +149,7 @@ function RowHead({
             scope={scope}
             kind={row.kind}
             seq={row.item.seq}
+            chain={row.item.chain}
             examples={data.examples}
           />
         )}
