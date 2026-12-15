@@ -31,6 +31,12 @@ export const ACTION_COMMENTS = "/sessions/:session_id/actions/:seq/comments";
 export const COMMENT = "/sessions/:session_id/comments/:comment_id";
 export const COMMENT_TEMPLATES = "/sessions/:session_id/comment-templates";
 export const COMMENT_TEMPLATE = "/sessions/:session_id/comment-templates/:id";
+export const ACTION_EXAMPLE = "/sessions/:session_id/actions/:seq/example";
+export const REQUEST_EXAMPLE =
+  "/sessions/:session_id/user-requests/:seq/example";
+export const EXAMPLE = "/sessions/:session_id/examples/:id";
+export const EXAMPLE_RESTORATION =
+  "/sessions/:session_id/examples/:id/restoration";
 export const TERM_BODY = "/sessions/:session_id/term-bodies/:id";
 export const TERM_BODY_RESTORATION =
   "/sessions/:session_id/term-bodies/:id/restoration";
@@ -58,6 +64,10 @@ export function checkPaths(app: UiApp) {
     sameOrigin,
     pathIds("id"),
   );
+  app.use(ACTION_EXAMPLE, allow("POST"), sameOrigin, pathIds());
+  app.use(REQUEST_EXAMPLE, allow("POST"), sameOrigin, pathIds());
+  app.use(EXAMPLE, allow("DELETE"), sameOrigin, pathIds("id"));
+  app.use(EXAMPLE_RESTORATION, allow("POST"), sameOrigin, pathIds("id"));
   app.use(TERM_BODY, allow("DELETE"), sameOrigin, pathIds());
   app.use(TERM_BODY_RESTORATION, allow("POST"), sameOrigin, pathIds());
   app.use(DONE, allow("PUT"), sameOrigin, pathIds());

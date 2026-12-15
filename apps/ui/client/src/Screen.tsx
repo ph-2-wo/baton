@@ -6,12 +6,14 @@ import type { SessionSummary } from "../../../../shared/store/sessions";
 import { SendError, type ScreenPayload } from "./api";
 import { useCachedScreen } from "./cachedScreen";
 import { CommentSheet } from "./CommentSheet";
+import { ExampleSheet } from "./ExampleSheet";
 import { failureKind } from "./failureKind";
 import { FileLinks } from "./FileSheet";
 import { GlossaryContext } from "./Glossary";
 import { useKeyedState } from "./keyedState";
 import { Lane } from "./Lane";
 import { ZoomContext } from "./Mermaid";
+import { OpenedVersionContext } from "./openedVersion";
 import { WideScreen, type Placed } from "./PcShell";
 import { placedInUrl, urlScope, urlTab, type Tab } from "./rows";
 import { ScopeSheet } from "./ScopeSheet";
@@ -24,6 +26,7 @@ import {
   type ScreenSource,
   type ShownScreen,
 } from "./useLoadedScreen";
+import { useExamplesSheet, type ExamplesSheetState } from "./useExamplesSheet";
 import { replyItemOf } from "./useReply";
 import { useWide } from "./wide";
 
@@ -48,32 +51,50 @@ function LoadError({ error: e }: { error: Error | null }) {
 
 function ScreenLanes({ shown }: { shown: ShownScreen }) {
   const { source, place, reply } = shown;
-  const { lanes, tab, index, go } = place;
+  const { lanes, tab, index, pin, go } = place;
   return (
     <FileLinks sessionId={source.sessionId} place={source.data.place}>
-      {(["R", "A"] as const).map((t) => (
-        <Lane
-          key={t}
-          rows={lanes[t]}
-          index={index[t]}
-          hidden={tab !== t}
-          sessionId={source.sessionId}
-          scope={source.scope}
-          onGo={(i) => {
-            go(t, i);
-          }}
-          onComment={reply.openComment}
-          afterFocus={shown.focusRow && t === tab ? shown.endFocus : undefined}
-        />
-      ))}
+      <OpenedVersionContext value={pin}>
+        {(["R", "A"] as const).map((t) => (
+          <Lane
+            key={t}
+            rows={lanes[t]}
+            index={index[t]}
+            hidden={tab !== t}
+            sessionId={source.sessionId}
+            scope={source.scope}
+            onGo={(i) => {
+              go(t, i);
+            }}
+            onComment={reply.openComment}
+            afterFocus={
+              shown.focusRow && t === tab ? shown.endFocus : undefined
+            }
+          />
+        ))}
+      </OpenedVersionContext>
     </FileLinks>
   );
 }
 
-function ScreenSheets({ shown }: { shown: ShownScreen }) {
+function ScreenSheets({
+  shown,
+  examples,
+}: {
+  shown: ShownScreen;
+  examples: ExamplesSheetState;
+}) {
   const { source, place, reply } = shown;
   return (
     <>
+      <ExampleSheet
+        sessionId={source.sessionId}
+        scope={source.scope}
+        open={examples.open}
+        examples={source.data.examples}
+        onPick={examples.pick}
+        onClose={examples.close}
+      />
       <CommentSheet
         sessionId={source.sessionId}
         scope={source.scope}
@@ -146,6 +167,7 @@ function NarrowScreen({
   tab,
   placed,
   sheet,
+  examples,
   lanes,
   sheets,
 }: {
@@ -155,6 +177,7 @@ function NarrowScreen({
   tab: Tab | null;
   placed: Placed | null;
   sheet: ReturnType<typeof useScopeSheet>;
+  examples: ExamplesSheetState;
   lanes: ReactNode;
   sheets: ReactNode;
 }) {
@@ -170,6 +193,10 @@ function NarrowScreen({
         sessionId={sessionId}
         scope={scope}
         sessions={sessions ?? []}
+        onExamples={() => {
+          sheet.close();
+          examples.show();
+        }}
       />
       <TabBar
         tab={tab}
@@ -211,6 +238,7 @@ export function Screen({
     sheet.open,
   );
   const frame = useFrameValues(sessionId, source.scope, loaded?.data);
+  const examples = useExamplesSheet(sessionId, shown, wide);
   const parts = {
     sessionId,
     scope: source.scope,
@@ -224,7 +252,11 @@ export function Screen({
       <Pending source={source} />
     ),
     sheets: shown && (
-      <ScreenSheets key={`sheets\n${shown.source.key}`} shown={shown} />
+      <ScreenSheets
+        key={`sheets\n${shown.source.key}`}
+        shown={shown}
+        examples={examples}
+      />
     ),
   };
   return (
@@ -235,9 +267,16 @@ export function Screen({
             {...parts}
             sessions={frame.sessions ?? []}
             origin={frame.origin}
+            examplesOpen={examples.open}
+            onExamples={examples.show}
           />
         ) : (
-          <NarrowScreen {...parts} frame={frame} sheet={sheet} />
+          <NarrowScreen
+            {...parts}
+            frame={frame}
+            sheet={sheet}
+            examples={examples}
+          />
         )}
       </GlossaryContext>
     </ZoomContext>

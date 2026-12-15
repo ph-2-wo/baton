@@ -90,6 +90,14 @@ export const OTHER_CASES: Case[] = [
   invalid("term_list", "a word that is not a string", { terms: [1] }),
   invalid("term_list", "terms as a string", { terms: "tone" }),
   invalid("term_list", "an unknown field", { terms: ["tone"], x: 1 }),
+  valid("example_list", "an action", { kind: "action" }),
+  valid("example_list", "a work request", { kind: "work" }),
+  valid("example_list", "a report", { kind: "report" }),
+  invalid("example_list", "no input", {}),
+  invalid("example_list", "a kind that is not one of them", {
+    kind: "request",
+  }),
+  invalid("example_list", "an unknown field", { kind: "action", x: 1 }),
   valid("term_write", "add", { method: "add", term: "tone", body: "b" }),
   valid("term_write", "term at the limit", {
     method: "add",

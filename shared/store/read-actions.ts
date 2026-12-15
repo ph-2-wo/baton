@@ -96,7 +96,7 @@ const toDecision = (r: ActionDecisionRow): DecisionRow & { seq: number } => ({
   kind: r.kind === null ? null : oneOfValues(r.kind, ACTION_DECISION_KINDS),
 });
 
-async function loadActions(
+export async function loadActions(
   db: Db,
   sessionId: string,
   sel: Selection,

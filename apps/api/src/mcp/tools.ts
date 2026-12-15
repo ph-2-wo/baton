@@ -3,6 +3,7 @@ import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import {
   ACTION_CREATE_DESCRIPTION,
   DEFERRAL_CREATE_DESCRIPTION,
+  EXAMPLE_LIST_DESCRIPTION,
   IMAGE_UPLOAD_CREATE_DESCRIPTION,
   ITEM_GET_DESCRIPTION,
   ITEM_LIST_DESCRIPTION,
@@ -14,6 +15,7 @@ import {
 import {
   ACTION_CREATE_INPUT,
   DEFERRAL_CREATE_INPUT,
+  EXAMPLE_LIST_INPUT,
   IMAGE_UPLOAD_CREATE_INPUT,
   ITEM_GET_INPUT,
   ITEM_LIST_INPUT,
@@ -65,6 +67,7 @@ export const TOOLS: Tool[] = [
   tool("item_settle", ITEM_SETTLE_DESCRIPTION, ITEM_SETTLE_INPUT, WRITE),
   tool("term_list", TERM_LIST_DESCRIPTION, TERM_LIST_INPUT, READ),
   tool("term_write", TERM_WRITE_DESCRIPTION, TERM_WRITE_INPUT, WRITE),
+  tool("example_list", EXAMPLE_LIST_DESCRIPTION, EXAMPLE_LIST_INPUT, READ),
   // image_upload_create は、データベースにも画像の保存先にも書かない。
   // ただし呼ぶたびに新しい署名付き URL を発行するので、READ でなく WRITE にする。
   tool(

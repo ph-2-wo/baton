@@ -7,6 +7,7 @@ import type {
 import { itemAt } from "../../../../shared/diff";
 import type { Level } from "../../../../shared/model/limits";
 import type { ItemKind } from "./api";
+import type { OpenedVersion } from "./openedVersion";
 
 export type Forecast =
   { kind: "levels"; ok: Level; need: Level } | { kind: "report" } | null;
@@ -149,6 +150,18 @@ export function followRow(
   return itemAt(after, 0).id;
 }
 
+export function rowHolding(
+  rows: readonly Row[],
+  kind: ItemKind,
+  seq: number,
+): Row | undefined {
+  const same = rows.filter((r) => r.kind === kind);
+  return (
+    same.find((r) => r.item?.seq === seq) ??
+    same.find((r) => r.item?.chain.includes(seq))
+  );
+}
+
 export const rowIndex = (rows: readonly Row[], id: string): number =>
   Math.max(
     0,
@@ -206,6 +219,7 @@ function newestTab(lanes: Record<Tab, Row[]>): Tab {
 export interface Opening {
   tab: Tab;
   at: Record<Tab, string>;
+  pin: OpenedVersion | null;
   fresh: boolean;
 }
 
@@ -219,16 +233,16 @@ export function openingPlace(
     R: itemAt(lanes.R, tabStart(lanes.R, scope)).id,
   };
   if (!placedInUrl(url)) {
-    return { tab: newestTab(lanes), at, fresh: true };
+    return { tab: newestTab(lanes), at, pin: null, fresh: true };
   }
   const tab = urlTab(url);
+  let pin: OpenedVersion | null = null;
   if (url.get("at")) {
-    at[tab] = itemAt(
-      lanes[tab],
-      rowIndex(lanes[tab], urlRowId(lanes[tab], url)),
-    ).id;
+    const row = urlRow(lanes[tab], url);
+    at[tab] = itemAt(lanes[tab], rowIndex(lanes[tab], row?.id ?? "")).id;
+    pin = row === undefined ? null : olderVersion(row, url.get("at"));
   }
-  return { tab, at, fresh: false };
+  return { tab, at, pin, fresh: false };
 }
 
 export function urlPlace(
@@ -243,15 +257,22 @@ export function urlPlace(
   return { at: row.label, kind: shared ? row.kind : null };
 }
 
-function urlRowId(rows: readonly Row[], url: URLSearchParams): string {
+function urlRow(rows: readonly Row[], url: URLSearchParams): Row | undefined {
   const at = url.get("at");
   const kind = url.get("kind");
-  return (
-    rows.find(
-      (r) =>
-        r.kind !== "empty" &&
-        r.label === at &&
-        (kind === null || r.kind === kind),
-    )?.id ?? ""
+  const ofKind = rows.filter(
+    (r) => r.kind !== "empty" && (kind === null || r.kind === kind),
   );
+  return (
+    ofKind.find((r) => r.label === at) ??
+    ofKind.find((r) => r.item?.chain.some((s) => seqLabel(s) === at))
+  );
+}
+
+function olderVersion(row: Row, at: string | null): OpenedVersion | null {
+  if (row.kind === "empty" || row.label === at) {
+    return null;
+  }
+  const seq = row.item.chain.find((s) => seqLabel(s) === at);
+  return seq === undefined ? null : { kind: row.kind, seq };
 }

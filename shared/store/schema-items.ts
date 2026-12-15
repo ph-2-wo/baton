@@ -170,6 +170,23 @@ export const itemComments = sqliteTable(
   ],
 );
 
+export const itemExamples = sqliteTable(
+  "item_examples",
+  {
+    id: integer().primaryKey(),
+    item_id: integer()
+      .notNull()
+      .references(() => items.id),
+    created_at: text().notNull(),
+    removed_at: text(),
+  },
+  (t) => [
+    uniqueIndex("item_examples_live")
+      .on(t.item_id)
+      .where(sql`${t.removed_at} IS NULL`),
+  ],
+);
+
 // pending_item_keys は、セッションの一覧で数えるために持ち、shared/store/history.ts の rebuildPendingKeys が作り直す。
 // 主キーを session_id・item_kind から始めるのは、listSessions が session_id と item_kind で数えるため。
 export const pendingItemKeys = sqliteTable(

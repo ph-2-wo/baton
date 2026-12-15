@@ -5,6 +5,7 @@ import type {
   Comment,
   DecisionRow,
   Deferral,
+  ExampleKind,
   RequestDecisionRow,
   UserRequest,
   UserRequestDetail,
@@ -107,6 +108,14 @@ export type ScreenRequest = UserRequest &
 export interface CommentTemplate {
   id: number;
   body: string;
+}
+export interface ScreenExample {
+  id: number;
+  kind: ExampleKind;
+  session_id: string;
+  workspace: string;
+  seq: number;
+  title: string;
 }
 export type ScreenScope = "open" | "all";
 export interface ScreenData {

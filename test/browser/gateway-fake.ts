@@ -10,12 +10,15 @@ import type {
   CardHistory,
   CommentTemplate,
   ScreenAction,
+  ScreenExample,
   ScreenRequest,
 } from "../../shared/model/responses";
 import type { SessionSummary } from "../../shared/store/sessions";
 import type * as Api from "../../apps/ui/client/src/api";
 import type { ItemKind, ScreenPayload } from "../../apps/ui/client/src/api";
 import { fakeChanges } from "./changes-fake";
+import { fakeExamples } from "./examples-fake";
+import { findItem, seeded } from "./fake-server-reads";
 import { HOME, screenSession } from "./gateway-seed";
 
 type FakedFunction =
@@ -31,6 +34,9 @@ type FakedFunction =
   | "deleteCommentTemplate"
   | "deleteTermBody"
   | "restoreTermBody"
+  | "postExample"
+  | "deleteExample"
+  | "restoreExample"
   | "postFileOpening";
 
 export interface FakeServer {
@@ -49,6 +55,8 @@ export interface FakeServer {
   commentTemplates: CommentTemplate[];
   // deletedTerms は deleteTermBody で terms から移したもので、loadScreen は返さず、restoreTermBody で terms に戻る。
   deletedTerms: ScreenTerm[];
+  examples: ScreenExample[];
+  removedExamples: ScreenExample[];
   // ここに入れたセッションの loadScreen は、holdLoad の返す関数が呼ばれるまで、FakeServer の値を読む前で待つ。
   gates: Map<string, Promise<undefined>>;
   // ここに入れたセッションの loadScreen は、中身を読んだ後、holdLoadReply の返す関数が呼ばれるまで返さない（保存の前に読んだ中身を、保存の後に返すため）。
@@ -71,6 +79,7 @@ export interface FakeServer {
   crashing: Set<FakedFunction>;
   nextCommentId: number;
   nextTemplateId: number;
+  nextExampleId: number;
   // openChanges を呼び、close していない画面。
   // changesDown が false のあいだ、どの画面も繋がっている。
   changeScreens: Set<Api.ChangeEvents>;
@@ -90,6 +99,7 @@ interface ServerSeed {
   sessions?: SessionSummary[];
   terms?: ScreenTerm[];
   commentTemplates?: CommentTemplate[];
+  examples?: ScreenExample[];
   brokenImages?: string[];
   imageSizes?: Record<string, { width: number; height: number }>;
 }
@@ -101,6 +111,7 @@ export const newServer = ({
   sessions = [],
   terms = [],
   commentTemplates = [],
+  examples = [],
   brokenImages = [],
   imageSizes = {},
 }: ServerSeed = {}): FakeServer => ({
@@ -112,6 +123,8 @@ export const newServer = ({
   terms,
   commentTemplates,
   deletedTerms: [],
+  examples,
+  removedExamples: [],
   gates: new Map(),
   replyGates: new Map(),
   histories: new Map(),
@@ -124,6 +137,7 @@ export const newServer = ({
   crashing: new Set(),
   nextCommentId: 1000,
   nextTemplateId: 2000,
+  nextExampleId: 3000,
   changeScreens: new Set(),
   changesDown: false,
   changeOpens: 0,
@@ -133,46 +147,15 @@ export const newServer = ({
 
 export const fakeState: { server: FakeServer } = { server: newServer() };
 
-const findItem = (
-  server: FakeServer,
-  kind: ItemKind,
-  seq: number,
-): ScreenAction | ScreenRequest | undefined =>
-  kind === "action"
-    ? server.actions.find((a) => a.seq === seq)
-    : server.requests.find((q) => q.seq === seq);
-
-// 読み戻す相手が前提のデータに無いときは、空や null を返さずに失敗するのは、seq を取り違えたテストが、空の期待値で通ってしまうため。
-const seeded = (
-  server: FakeServer,
-  kind: ItemKind,
-  seq: number,
-): ScreenAction | ScreenRequest => {
-  const item = findItem(server, kind, seq);
-  if (item === undefined) {
-    throw new Error(`前提のデータに ${kind} ${seq} が無い`);
-  }
-  return item;
-};
-
-export const savedTexts = (server: FakeServer, kind: ItemKind, seq: number) =>
-  seeded(server, kind, seq).comments.map((c) => c.text);
-
-export const savedChoice = (server: FakeServer, seq: number) =>
-  seeded(server, "action", seq).current?.choice_key ?? null;
-
-export const savedDone = (server: FakeServer, seq: number) => {
-  const current = seeded(server, "request", seq).current;
-  return { key: current?.choice_key ?? null, kind: current?.kind ?? null };
-};
-
-export const savedTemplates = (server: FakeServer) =>
-  server.commentTemplates.map((t) => t.body);
-
-export const savedTermIds = (server: FakeServer) =>
-  server.terms.map((t) => t.id);
-export const deletedTermIds = (server: FakeServer) =>
-  server.deletedTerms.map((t) => t.id);
+export {
+  deletedTermIds,
+  savedChoice,
+  savedDone,
+  savedExamples,
+  savedTemplates,
+  savedTermIds,
+  savedTexts,
+} from "./fake-server-reads";
 
 export const holdLoad = (
   server: FakeServer,
@@ -255,11 +238,13 @@ export const settleOnServer = (
   }
 };
 
+export type Answer = <T>(name: FakedFunction, save: () => T) => Promise<T>;
+
 export const gatewayFake = (original: typeof Api): typeof Api => {
   const server = () => fakeState.server;
   // 返す値を structuredClone で複製するのは、apps/ui/client がその値を変えても、FakeServer の値が変わらないようにするため。
   // async にするのは、save の中で found が投げた SendError も、original と同じく rejected の Promise にするため。
-  const answer = async <T>(name: FakedFunction, save: () => T): Promise<T> => {
+  const answer: Answer = async (name, save) => {
     await server().holds.get(name);
     if (server().failing.has(name)) {
       throw new original.SendError(500, "boom");
@@ -340,6 +325,7 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
           sessions: server().sessions,
           terms: server().terms,
           comment_templates: server().commentTemplates,
+          examples: server().examples,
         };
       });
       await server().replyGates.get(sessionId);
@@ -491,6 +477,7 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
         );
         return { id, term: target.term };
       }),
+    ...fakeExamples(server, original, answer),
     postFileOpening: (_sessionId, body) =>
       answer("postFileOpening", () => {
         server().openedFiles.push(body);

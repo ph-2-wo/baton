@@ -13,7 +13,8 @@ const head = (agent: string, place: string, sessionId: string) =>
     <ScreenHead
       sessionId={sessionId}
       loaded={{
-        data: { workspace: "o/r", agent, place },
+        data: { workspace: "o/r", agent, place, examples: [] },
+        scope: "open",
         error: null,
         onDropGone: vi.fn<() => void>(),
         row: {

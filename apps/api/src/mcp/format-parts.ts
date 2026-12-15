@@ -11,7 +11,7 @@ import type { CardContent, Part } from "../../../../shared/model/card";
 // 改行の前の空白2つで Markdown の hard line break にし、後の空白2つで次の行を箇条書きの項の続きにする。
 export const indent = (s: string) => s.replaceAll("\n", "  \n  ");
 
-function partText(p: Part): string {
+function partText(p: Part, captionsOnly: boolean): string {
   switch (p.part) {
     case "diff":
       return `${p.file}\n${p.diff}`;
@@ -19,7 +19,7 @@ function partText(p: Part): string {
       return p.images
         .map(
           (im) =>
-            `image ${im.image_id ?? im.source_url}${im.caption ? `: ${im.caption}` : ""}`,
+            `image${captionsOnly ? "" : ` ${im.image_id ?? im.source_url}`}${im.caption ? `: ${im.caption}` : ""}`,
         )
         .join("\n");
     case "quantity": {
@@ -42,12 +42,12 @@ function partText(p: Part): string {
   }
 }
 
-function cardText(c: CardSummary): string {
+function cardText(c: CardSummary, captionsOnly: boolean): string {
   const content: CardContent | undefined = c.content;
   if (content === undefined || content.parts.length === 0) {
     return c.label ?? "";
   }
-  const body = content.parts.map(partText).join("\n\n");
+  const body = content.parts.map((p) => partText(p, captionsOnly)).join("\n\n");
   return content.title === undefined ? body : `${content.title}\n${body}`;
 }
 
@@ -56,8 +56,8 @@ function cardHead(c: CardSummary): string {
   return `card ${c.key}${c.changed ? "*" : ""}${kinds ? ` (${kinds})` : ""}`;
 }
 
-export const cardLines = (cards: CardSummary[]) =>
-  cards.map((c) => `  - ${cardHead(c)}: ${indent(cardText(c))}`);
+export const cardLines = (cards: CardSummary[], captionsOnly = false) =>
+  cards.map((c) => `  - ${cardHead(c)}: ${indent(cardText(c, captionsOnly))}`);
 
 function choiceText(c: Choice | RequestChoice): string {
   const base =

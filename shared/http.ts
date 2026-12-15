@@ -5,7 +5,11 @@ import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { z } from "zod";
-import { COMMENT_TEMPLATE_MAX_COUNT, PENDING_LIMITS } from "./model/limits";
+import {
+  COMMENT_TEMPLATE_MAX_COUNT,
+  EXAMPLE_LIMITS,
+  PENDING_LIMITS,
+} from "./model/limits";
 import { decodeSegment, parseSeqParam } from "./model/parse";
 import type { ErrorCode, ErrorResponse } from "./model/requests";
 import { issueOf } from "./model/validation";
@@ -59,6 +63,10 @@ const FAILURES: Record<
     message: "comment template not found or already deleted",
   },
   term_not_found: { status: 404, message: "term not found or already deleted" },
+  example_not_found: {
+    status: 404,
+    message: "example not found or already removed",
+  },
   already_decided: {
     status: 409,
     message:
@@ -80,6 +88,10 @@ const FAILURES: Record<
   too_many_comment_templates: {
     status: 409,
     message: `at most ${COMMENT_TEMPLATE_MAX_COUNT} comment templates; delete one first`,
+  },
+  too_many_examples: {
+    status: 409,
+    message: `at most ${EXAMPLE_LIMITS.marked} examples; remove one first`,
   },
   file_not_linked: {
     status: 403,

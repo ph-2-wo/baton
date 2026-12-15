@@ -237,7 +237,8 @@ describe("カードの外にある、エージェントが書いた見出し", (
       <ScreenHead
         sessionId="cse_abcd"
         loaded={{
-          data: { workspace: "r", agent: null, place: null },
+          data: { workspace: "r", agent: null, place: null, examples: [] },
+          scope: "open",
           error: null,
           onDropGone: noop,
           row: {

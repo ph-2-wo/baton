@@ -11,7 +11,8 @@ const head = (over: Partial<Extract<Row, { kind: "action" }>>) =>
     <ScreenHead
       sessionId="cse_abcd"
       loaded={{
-        data: { workspace: "r", agent: null, place: null },
+        data: { workspace: "r", agent: null, place: null, examples: [] },
+        scope: "open",
         error: null,
         onDropGone: vi.fn<() => void>(),
         row: {

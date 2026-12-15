@@ -12,7 +12,7 @@ describe("POST /hooks/mcp: the tool list", () => {
       HOOK_TOOLS.map((name) => [name, { ui: { visibility: ["app"] } }]),
     );
     const agent = (await toolsOf("/mcp")).map((h) => h.name);
-    expect(agent).toHaveLength(9);
+    expect(agent).toHaveLength(10);
     expect(agent.filter((n) => HOOK_TOOLS.includes(n))).toEqual([]);
   });
 

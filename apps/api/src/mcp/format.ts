@@ -6,6 +6,7 @@ import type {
   UserRequestDetail,
 } from "../../../../shared/model/actions";
 import type { Term } from "../../../../shared/model/requests";
+import type { ExampleItem } from "../../../../shared/store/examples";
 import type {
   ItemsResponse,
   PendingResponse,
@@ -196,6 +197,42 @@ export function formatAll(r: ItemsResponse, deferrals: Deferral[]): string {
   return parts.length > 0
     ? `${parts.join("\n\n")}\n`
     : "There are no actions, requests or deferrals.\n";
+}
+
+// formatAction と formatRequest を使わないのは、両方が出す seq を item_get に渡すと、呼んだセッションの別の items の行を読むため。
+function formatExample(x: ExampleItem): string {
+  const lines = [
+    "<example>",
+    `- title: ${indent(x.title)}`,
+    x.item_kind === "request" ? requestKindLine(x) : "  - kind: action",
+  ];
+  if (x.question) {
+    lines.push(`  - question: ${indent(x.question)}`);
+  }
+  if (x.item_kind === "action") {
+    lines.push(`  - forecast: ok ${x.ok_forecast}, need ${x.need_forecast}`);
+  }
+  lines.push(
+    ...choiceLines(x.choices),
+    ...cardLines(
+      x.cards.map((c) => ({ ...c, changed: false })),
+      true,
+    ),
+  );
+  if (x.item_kind === "action") {
+    lines.push(
+      `  - on ok: ${indent(x.on_ok)}`,
+      `  - on ng: ${indent(x.on_ng)}`,
+    );
+  }
+  lines.push("</example>");
+  return lines.join("\n");
+}
+
+export function formatExamples(examples: ExampleItem[]): string {
+  return examples.length > 0
+    ? `${examples.map(formatExample).join("\n")}\n`
+    : "No example of this kind is registered yet.\n";
 }
 
 const omittedLine = (n: number, what: string) =>

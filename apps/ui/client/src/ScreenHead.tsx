@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Level } from "../../../../shared/model/limits";
-import type { ScreenData } from "../../../../shared/model/responses";
+import type { ScreenScope } from "../../../../shared/model/responses";
 import { BODY_LANG } from "../../../../shared/body-lang";
+import type { ScreenPayload } from "./api";
+import { ExampleStar } from "./ExampleStar";
 import type { Forecast, Row } from "./rows";
 import { appLinkOf } from "./sessionOrigin";
 import { useText } from "./text";
@@ -64,7 +66,8 @@ function ForecastMark({ forecast }: { forecast: Forecast }) {
 }
 
 export interface HeadContent {
-  data: Pick<ScreenData, "workspace" | "agent" | "place">;
+  data: Pick<ScreenPayload, "workspace" | "agent" | "place" | "examples">;
+  scope: ScreenScope;
   error: Error | null;
   row: Row;
   onDropGone: () => void;
@@ -101,12 +104,18 @@ export function ScreenHead({
           />
         )}
       </div>
-      {loaded && <RowHead row={loaded.row} onDropGone={loaded.onDropGone} />}
+      {loaded && <RowHead sessionId={sessionId} loaded={loaded} />}
     </div>
   );
 }
 
-function RowHead({ row, onDropGone }: { row: Row; onDropGone: () => void }) {
+function RowHead({
+  sessionId,
+  loaded: { row, onDropGone, scope, data },
+}: {
+  sessionId: string;
+  loaded: HeadContent;
+}) {
   const t = useText();
   return (
     <>
@@ -133,6 +142,17 @@ function RowHead({ row, onDropGone }: { row: Row; onDropGone: () => void }) {
           </span>
         )}
         <ForecastMark forecast={row.forecast} />
+        {row.item && (
+          <ExampleStar
+            key={row.id}
+            sessionId={sessionId}
+            scope={scope}
+            kind={row.kind}
+            seq={row.item.seq}
+            chain={row.item.chain}
+            examples={data.examples}
+          />
+        )}
       </div>
       <div className="title">
         <p className="q" lang={BODY_LANG}>

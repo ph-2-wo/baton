@@ -129,6 +129,8 @@ export const COMMENT_TEMPLATE_MAX_LENGTH = 500;
 
 export const COMMENT_TEMPLATE_MAX_COUNT = 100;
 
+export const EXAMPLE_LIMITS = { marked: 30, picked: 3 } as const;
+
 export const PENDING_LIMITS = { warn: 4, max: 5 } as const;
 
 export const STALE_TURNS = 3;
