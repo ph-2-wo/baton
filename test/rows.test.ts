@@ -32,7 +32,12 @@ const seenRow = (
   ({
     kind,
     id,
-    item: { seq, seen_through: seenThrough, created_at: createdAt },
+    item: {
+      seq,
+      chain: [seq],
+      seen_through: seenThrough,
+      created_at: createdAt,
+    },
   }) as unknown as Row;
 
 describe("openingPlace with no place in the URL, in the open scope", () => {

@@ -3,8 +3,13 @@ import { page, userEvent } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
 import type { ScreenExample } from "../../shared/model/responses";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState, newServer, savedExamples } from "./gateway-fake";
-import { action, request, sessionRow } from "./gateway-seed";
+import {
+  fakeState,
+  newServer,
+  savedExamples,
+  seedHistory,
+} from "./gateway-fake";
+import { action, chainOf, request, sessionRow } from "./gateway-seed";
 import { NARROW, GRID_WINDOW, resize, sidebar } from "./pc-helpers";
 import { moreButton, openScreen, rail, shown } from "./screen-helpers";
 
@@ -168,6 +173,71 @@ describe("良い例の一覧", () => {
     expect(new URLSearchParams(router.state.location.search).get("scope")).toBe(
       "all",
     );
+  });
+});
+
+const reissued = () => {
+  const { fields, history } = chainOf("action", {
+    seqs: [1, 3],
+    versions: [
+      [{ key: "a", body: "出し直し前の本文です" }],
+      [{ key: "a", body: "出し直し後の本文です" }],
+    ],
+    seenThrough: 1,
+    comparedWith: 1,
+    changedSinceSeen: ["a"],
+    changed: ["a"],
+  });
+  return { item: action(3, { ...fields, title: "Action 3" }), history };
+};
+const pill = (n: number, seq: string) =>
+  page.getByRole("button", { name: `${String(n)}版目（${seq}）` });
+
+describe("印を付けた版が出し直されたあとの良い例の一覧", () => {
+  it("同じセッションの行を押すと、その項目の今の版の行へ移り、印を付けた版を版の切り替えで開く", async () => {
+    const { item, history } = reissued();
+    fakeState.server = newServer({
+      actions: [item, action(2)],
+      requests: [],
+      sessions: [sessionRow("s1")],
+    });
+    seedHistory(fakeState.server, "action", 3, history);
+    fakeState.server.examples = [example(5, "action", 1)];
+    await openScreen("/sessions/s1?at=N2");
+    await openList();
+    await userEvent.click(rows().getByRole("button", { name: /Action 1/u }));
+    await onRow("N3", "Action 3");
+    await expect.element(pill(1, "N1")).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .element(pill(2, "N3"))
+      .toHaveAttribute("aria-pressed", "false");
+    await expect.element(page.getByText("出し直し前の本文です")).toBeVisible();
+  });
+
+  it("ほかのセッションの行を押しても、その項目の今の版の行へ移り、印を付けた版を開く", async () => {
+    const { item, history } = reissued();
+    fakeState.server = newServer({
+      actions: [action(1)],
+      requests: [],
+      elsewhere: { [OTHER]: { actions: [action(20), item], requests: [] } },
+      sessions: [sessionRow("s1"), sessionRow(OTHER)],
+    });
+    seedHistory(fakeState.server, "action", 3, history);
+    fakeState.server.examples = [example(6, "action", 1, OTHER)];
+    await openScreen("/sessions/s1?at=N1");
+    await openList();
+    await userEvent.click(rows().getByRole("button", { name: /Action 1/u }));
+    await onRow("N3", "Action 3");
+    await expect.element(pill(1, "N1")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("出し直されていない1件は、版の切り替えを開かない", async () => {
+    fakeState.server.examples = [example(5, "action", 2)];
+    await openScreen("/sessions/s1?at=N1");
+    await openList();
+    await userEvent.click(rows().getByRole("button", { name: /Action 2/u }));
+    await onRow("N2", "Action 2");
+    await expect.element(pill(1, "N1")).not.toBeInTheDocument();
   });
 });
 

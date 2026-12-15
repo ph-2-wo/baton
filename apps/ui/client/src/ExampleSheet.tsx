@@ -21,7 +21,7 @@ import { BottomSheet } from "./BottomSheet";
 import { isExampleGone, useExampleWrites } from "./exampleWrites";
 import { FailMark } from "./FailMark";
 import { failureKind, logUnexpected } from "./failureKind";
-import { itemRowId, seqLabel, type Tab } from "./rows";
+import { seqLabel, type Tab } from "./rows";
 import { LANG, useText } from "./text";
 import { useFailMarks } from "./useFailMarks";
 
@@ -38,11 +38,7 @@ const KIND_LABEL = {
 } as const satisfies Record<ExampleKind, string>;
 
 // kind を毎回入れるのは、rows.ts の urlRowId が、seq の重なる action と request を kind で見分けるため。
-export function examplePlace(x: ScreenExample): {
-  tab: Tab;
-  id: string;
-  path: string;
-} {
+export function examplePlace(x: ScreenExample): { tab: Tab; path: string } {
   const kind = exampleItemKind(x);
   const tab: Tab = x.kind === "work" ? "R" : "A";
   const params = new URLSearchParams({ scope: "all" });
@@ -53,7 +49,6 @@ export function examplePlace(x: ScreenExample): {
   params.set("kind", kind);
   return {
     tab,
-    id: itemRowId(kind, x.seq),
     path: `${sessionBase(x.session_id)}?${params}`,
   };
 }

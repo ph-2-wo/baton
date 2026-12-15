@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ScreenExample } from "../../../../shared/model/responses";
 import { examplePlace } from "./ExampleSheet";
+import { exampleItemKind } from "./ExampleStar";
+import { rowHolding } from "./rows";
 import { setHold } from "./hold";
 import type { ShownScreen } from "./useLoadedScreen";
 
@@ -20,12 +22,16 @@ function goTo(
   navigate: (path: string) => void,
 ) {
   const at = examplePlace(x);
-  const i =
-    shown && x.session_id === sessionId
-      ? shown.place.lanes[at.tab].findIndex((r) => r.id === at.id)
-      : -1;
-  if (shown && i !== -1) {
-    shown.place.go(at.tab, i);
+  const kind = exampleItemKind(x);
+  const lane = shown?.place.lanes[at.tab] ?? [];
+  const row =
+    x.session_id === sessionId ? rowHolding(lane, kind, x.seq) : undefined;
+  if (shown && row?.item) {
+    shown.place.go(
+      at.tab,
+      lane.indexOf(row),
+      row.item.seq === x.seq ? null : { kind, seq: x.seq },
+    );
     return;
   }
   navigate(at.path);

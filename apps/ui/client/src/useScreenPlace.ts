@@ -4,6 +4,7 @@ import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import { useKeyedState } from "./keyedState";
+import type { OpenedVersion } from "./openedVersion";
 import { keepRows, replacedIds, useLiveLanes } from "./keptRows";
 import {
   countHide,
@@ -68,6 +69,7 @@ interface Followed {
 interface Placed {
   opening: Opening & { lanes: Lanes };
   written: boolean;
+  pin: OpenedVersion | null;
   followed: Followed;
 }
 
@@ -99,6 +101,7 @@ function initialPlace(
   return {
     opening,
     written: !opening.fresh,
+    pin: opening.pin,
     followed: {
       lanes,
       readAt: read.at,
@@ -201,11 +204,12 @@ function placeMoves(
   };
   return {
     remember,
-    go: (t: Tab, i: number) => {
+    go: (t: Tab, i: number, pin: OpenedVersion | null = null) => {
       const rows = shown[t];
       const { id } = itemAt(rows, Math.max(0, Math.min(rows.length - 1, i)));
       update((p) => ({
         ...p,
+        pin,
         followed: { ...p.followed, at: { ...p.followed.at, [t]: id } },
       }));
       remember(t, id);
@@ -269,6 +273,7 @@ export function useScreenPlace(source: PlaceSource | null) {
   return {
     lanes: live,
     tab: now.tab,
+    pin: now.placed.pin,
     index: { A: rowIndex(shown.A, at.A), R: rowIndex(shown.R, at.R) },
     ...placeMoves(now.lanes, now.placed.followed, update, rememberIn),
   };

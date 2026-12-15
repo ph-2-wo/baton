@@ -1,5 +1,5 @@
 import { History, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { BODY_LANG } from "../../../../shared/body-lang";
 import type { CardSummary } from "../../../../shared/model/actions";
 import type {
@@ -12,6 +12,7 @@ import { Content } from "./CardParts";
 import { CardShell, Spinner, type CommentButton } from "./CardShell";
 import { compareCardId, isChangedCard } from "./deckItems";
 import { failureKind, GONE } from "./failureKind";
+import { OpenedVersionContext, openedViewIndex } from "./openedVersion";
 import { useCardHistory, type ItemRef } from "./queries";
 import { LANG, text, useText } from "./text";
 import { Versions } from "./Versions";
@@ -52,7 +53,16 @@ function useCardView({
   near,
 }: Omit<ContentCardProps, "comment">) {
   const changed = isChangedCard(item, card);
-  const [view, setView] = useState<number | null>(null);
+  const opened = useContext(OpenedVersionContext);
+  const target = openedViewIndex(item, itemRef.kind, opened);
+  const [view, setView] = useState<number | null>(target);
+  const [seen, setSeen] = useState(opened);
+  if (opened !== seen) {
+    setSeen(opened);
+    if (target !== null) {
+      setView(target);
+    }
+  }
   const currentAt = item.chain.length - 1;
   // useCardHistory を near で絞るのは、全部の行の ContentCard が render されたままなので、changed の全部のカードで読まないため。
   const history = useCardHistory(
@@ -122,7 +132,7 @@ export function ContentCard(props: ContentCardProps) {
   const { changed, view, setView, past, content } = v;
   const older = !changed && item.older_cards.includes(card.card_id);
   const foot =
-    changed || older ? (
+    changed || older || view !== null ? (
       <button
         type="button"
         className="ccbtn lbtn"

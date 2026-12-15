@@ -13,6 +13,7 @@ import { GlossaryContext } from "./Glossary";
 import { useKeyedState } from "./keyedState";
 import { Lane } from "./Lane";
 import { ZoomContext } from "./Mermaid";
+import { OpenedVersionContext } from "./openedVersion";
 import { WideScreen, type Placed } from "./PcShell";
 import { placedInUrl, urlScope, urlTab, type Tab } from "./rows";
 import { ScopeSheet } from "./ScopeSheet";
@@ -50,24 +51,28 @@ function LoadError({ error: e }: { error: Error | null }) {
 
 function ScreenLanes({ shown }: { shown: ShownScreen }) {
   const { source, place, reply } = shown;
-  const { lanes, tab, index, go } = place;
+  const { lanes, tab, index, pin, go } = place;
   return (
     <FileLinks sessionId={source.sessionId} place={source.data.place}>
-      {(["R", "A"] as const).map((t) => (
-        <Lane
-          key={t}
-          rows={lanes[t]}
-          index={index[t]}
-          hidden={tab !== t}
-          sessionId={source.sessionId}
-          scope={source.scope}
-          onGo={(i) => {
-            go(t, i);
-          }}
-          onComment={reply.openComment}
-          afterFocus={shown.focusRow && t === tab ? shown.endFocus : undefined}
-        />
-      ))}
+      <OpenedVersionContext value={pin}>
+        {(["R", "A"] as const).map((t) => (
+          <Lane
+            key={t}
+            rows={lanes[t]}
+            index={index[t]}
+            hidden={tab !== t}
+            sessionId={source.sessionId}
+            scope={source.scope}
+            onGo={(i) => {
+              go(t, i);
+            }}
+            onComment={reply.openComment}
+            afterFocus={
+              shown.focusRow && t === tab ? shown.endFocus : undefined
+            }
+          />
+        ))}
+      </OpenedVersionContext>
     </FileLinks>
   );
 }
