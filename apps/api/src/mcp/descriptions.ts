@@ -126,8 +126,8 @@ export const TERM_WRITE_DESCRIPTION = lines(
   "Write the glossary, which the screen uses to underline a word on its first appearance in the cards; tapping it opens the explanations. Register a word when the user says they do not understand it, or when your cards use a word the user probably does not know (internal names, file names). Do not register common words, words with an explanation of the same meaning, or words coined during this work; rewrite those. No approval is needed.",
   "method:",
   "- add: needs term and body. The same word can have several explanations; add never overwrites. The result gives the new id. If the user deleted an explanation of that word on the screen, the result says so after registering; decide yourself how to handle it.",
-  "- edit: needs id and body. Replaces the text of one explanation; the word does not change. A deleted explanation cannot be edited; restore it first.",
-  "- delete: needs id. Deletes one explanation (a wrongly added or unneeded one). The word cannot be used here.",
+  "- edit: needs id and body. Replaces the text of one explanation; the word does not change. A deleted explanation cannot be edited; restore it first. To change the word, delete the explanation and add it under the new word.",
+  "- delete: needs id. Deletes one explanation (a wrongly added or unneeded one). The word cannot be used here; to remove a word, delete every explanation of it.",
   "- restore: needs id. Brings a deleted explanation back with the same id.",
   "Write a body as a short text for a reader who does not know the word, only as much as is needed to keep reading the card. :tone and :icon notation works as in a text part.",
 );
