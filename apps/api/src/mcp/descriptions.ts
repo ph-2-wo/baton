@@ -13,6 +13,7 @@ import {
   TEXT_LIMITS,
 } from "../../../../shared/model/limits";
 import { TONES } from "../../../../shared/tone";
+import { KEEP_NAMES } from "./schema-parts";
 import {
   ACTION_CREATE_EXAMPLE,
   PART_PAIRS,
@@ -22,7 +23,7 @@ import {
 const lines = (...rows: string[]) => rows.join("\n");
 
 const example = (value: object) =>
-  `Example. The values only show the shape; write every value shown to the user in the language the user writes in.\n${JSON.stringify(value)}`;
+  `Example. The values only show the shape; write every value shown to the user in the language the user writes in. ${KEEP_NAMES}\n${JSON.stringify(value)}`;
 
 // action_create と request_create のカードの部品の書き方。
 // Codex は入力の JSON Schema が 5,000 バイトを超えると、その中の description を全部消すので、ツールの description に置く。

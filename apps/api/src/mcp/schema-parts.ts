@@ -24,7 +24,11 @@ export type Json = Record<string, unknown>;
 
 export type InputSchema = Tool["inputSchema"];
 
-export const USER_LANGUAGE = "Write it in the language the user writes in.";
+// 名前を普通の語に訳すと、読み手がその名前で調べられなくなる。
+export const KEEP_NAMES =
+  "Keep technical terms and names as they are, usually in English, even inside a sentence in another language (e.g. resource, request, storage); do not translate them into everyday words.";
+
+export const USER_LANGUAGE = `Write it in the language the user writes in. ${KEEP_NAMES}`;
 
 const NOTATION_FULL = [
   "Notation, which works only in this body, on_ok, on_ng and a glossary body (titles, labels and questions are shown as written):",
