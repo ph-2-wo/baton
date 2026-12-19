@@ -78,7 +78,8 @@ describe("POST /mcp: the tool list", () => {
   it("tells the agent to write the values shown on a card in the user's language", async () => {
     const { tools } = client();
     const list = await tools();
-    const NOTE = "Write it in the language the user writes in.";
+    const NOTE =
+      "Write it in the language the user writes in. Keep technical terms and names as they are, usually in English, even inside a sentence in another language (e.g. resource, request, storage); do not translate them into everyday words.";
     const required: [string, string][] = [
       ["action_create", "title"],
       ["action_create", "question"],
@@ -102,6 +103,13 @@ describe("POST /mcp: the tool list", () => {
       list.find((t) => t.name === "action_create"),
     );
     expect(created.split(NOTE).length - 1).toBeGreaterThanOrEqual(10);
+    const keeping = list
+      .filter((t) => ["action_create", "request_create"].includes(t.name))
+      .filter((t) =>
+        t.description.includes("do not translate them into everyday words"),
+      )
+      .map((t) => t.name);
+    expect(keeping).toEqual(["action_create", "request_create"]);
   });
 });
 
