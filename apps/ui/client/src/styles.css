@@ -153,10 +153,12 @@ body {
   margin-left: auto;
   color: var(--del);
 }
+/* margin-top は、.xstar::before の押せる範囲を、上の行の .where a の押せる範囲に重ねないため。 */
 .meta {
   display: flex;
   gap: 8px;
   align-items: center;
+  margin-top: 12px;
   font-size: 12px;
   color: var(--muted);
 }
