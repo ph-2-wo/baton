@@ -6,6 +6,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
+import { mermaidTheme } from "./mermaidTheme";
 import { useText } from "./text";
 import { withToneClasses, withToneMarks } from "./tone";
 import { svgUrl } from "./zoomSvg";
@@ -39,7 +40,7 @@ async function importMermaid(): Promise<MermaidApi> {
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
-      theme: dark ? "dark" : "default",
+      ...mermaidTheme(dark),
       suppressErrorRendering: true,
     });
     return { mermaid, dark };
