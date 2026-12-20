@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from "react";
 import { mermaidTheme } from "./mermaidTheme";
+import { withSubgraphOrder } from "./subgraphOrder";
 import { useText } from "./text";
 import { withToneClasses, withToneMarks } from "./tone";
 import { svgUrl } from "./zoomSvg";
@@ -66,7 +67,7 @@ export function Mermaid({ code }: { code: string }) {
         const { mermaid, dark } = await loadMermaid();
         const r = await mermaid.render(
           `mmd-${++seq}`,
-          withToneClasses(code, dark),
+          withToneClasses(withSubgraphOrder(code), dark),
         );
         // mermaid は node の rect に rx を付けないので、mermaid.render の後に足す。
         if (alive) {
