@@ -38,10 +38,17 @@ export const turns = sqliteTable(
       .references(() => sessions.id),
     turn: integer().notNull(),
     started_at: text(),
+    prompt: text(),
+    // 1 は、人が打っていない入力なので、本文を prompt に入れなかったことを表す。
+    prompt_omitted: integer().notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.session_id, t.turn] }),
     check("turns_turn", sql`${t.turn} >= 1`),
+    check(
+      "turns_prompt_omitted",
+      sql`${t.prompt_omitted} IN (0, 1) AND (${t.prompt_omitted} = 0 OR ${t.prompt} IS NULL)`,
+    ),
     index("turns_session_started_at").on(t.session_id, t.started_at),
   ],
 );

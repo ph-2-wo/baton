@@ -135,6 +135,10 @@ export const PENDING_LIMITS = { warn: 4, max: 5 } as const;
 
 export const STALE_TURNS = 3;
 
+// bytes は、turns.prompt に書く本文の UTF-8 の長さの上限。
+// 文字列と行の長さを 2,000,000 bytes までに限るデータベースでも書けるように、同じ行の他の列の分を残す。
+export const PROMPT_LIMITS = { bytes: 1_900_000 } as const;
+
 // 上限の文字数と抜き出しの長さは、コードポイントで数え、書記素（Intl.Segmenter）では数えない。
 // eslint-disable-next-line @typescript-eslint/no-misused-spread -- 上の数え方のために、文字列をコードポイントに分ける。
 export const codePoints = (s: string) => [...s];

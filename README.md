@@ -33,6 +33,12 @@ npm start
 受け付けるのは、自分の PC からの接続だけ。
 port と、データを置くディレクトリは、環境変数で変えられる（名前と既定値は [local/settings.ts](local/settings.ts) と [local/main.ts](local/main.ts)）。
 
+## チャットの発言の記録
+
+hook の定義で `user_prompt_submit` に `prompt` を渡すと、チャットの発言が原文でデータベースに残る。
+発言に貼った秘密の値も残る。
+残したくなければ、`prompt` を渡さない。
+
 ## 防げること・防げないこと
 
 エージェントは、MCP のツールでは、人の返事を記録できない。

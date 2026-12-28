@@ -41,6 +41,9 @@ const USER_PROMPT_SUBMIT: Tool = {
         "Where the session runs, for example cloud, or local for the user's own computer. The hook definition sets it as a literal. Kept from the first turn that has it.",
       ),
       session_id: string(SESSION_ID),
+      prompt: string(
+        "The prompt field of the hook input. Stored as written with the turn, pasted secrets included; omit it to store no text. Text too large for one database row is not stored. With agent claude-code, agent messages and task notifications are not stored either.",
+      ),
     },
     [],
   ),

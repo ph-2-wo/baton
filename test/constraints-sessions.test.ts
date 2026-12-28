@@ -37,6 +37,23 @@ describe("table constraints", () => {
     expect(() => insertTurn("x", 2)).toThrow(/FOREIGN KEY/u);
   });
 
+  it("keeps prompt_omitted 0 or 1, and no prompt when it is 1", () => {
+    const { run } = setup();
+    let turn = 0;
+    const add = (prompt: string | null, omitted: number) =>
+      run(
+        "INSERT INTO turns (session_id, turn, prompt, prompt_omitted) VALUES ('s', ?, ?, ?)",
+        ++turn,
+        prompt,
+        omitted,
+      );
+    add(null, 0);
+    add("p", 0);
+    add(null, 1);
+    expect(() => add("p", 1)).toThrow(/CHECK/u);
+    expect(() => add(null, 2)).toThrow(/CHECK/u);
+  });
+
   it("allows several explanations for one word, and keeps deleted_by and deleted_at together and deleted_session_id only for the user", () => {
     const { run } = setup();
     const add = (
