@@ -94,6 +94,8 @@ function beginTurn(o: Orm, sessionId: string, req: TurnRequest) {
       session_id: sessionId,
       turn: currentTurn(sessionId),
       started_at: req.ts ?? null,
+      prompt: req.prompt ?? null,
+      prompt_omitted: req.prompt_omitted ?? 0,
     }),
     o
       .update(sessions)

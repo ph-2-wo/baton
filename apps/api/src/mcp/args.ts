@@ -10,6 +10,7 @@ export const SESSION_HEADER = "x-baton-session-id";
 export interface ToolContext {
   env: ApiBindings;
   sessionId: string | undefined;
+  requestMeta?: unknown;
   now: () => string;
 }
 

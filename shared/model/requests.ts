@@ -112,6 +112,8 @@ export interface TurnRequest {
   agent?: string | undefined;
   place?: string | undefined;
   ts?: string | undefined;
+  prompt?: string | undefined;
+  prompt_omitted?: 0 | 1 | undefined;
 }
 
 export interface ChoiceRequest {

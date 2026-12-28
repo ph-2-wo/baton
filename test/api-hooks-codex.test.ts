@@ -122,3 +122,52 @@ describe("stop: the output form of each agent", () => {
     expect(r.isError).toBe(false);
   });
 });
+
+describe("user_prompt_submit: a call from a subagent", () => {
+  const CHILD = "019f-codex-child";
+  // 画面の返事が渡っていない状態で _meta 付きの呼び出しを1回し、その後に親の発言を1回する。
+  const callThenPrompt = async (agent: string | undefined, meta: unknown) => {
+    const { t, rpc, prompt, contextOf } = hookClient();
+    await prompt();
+    await t.register("a");
+    await t.choose(1, "ok");
+    const called = await rpc("/hooks/mcp", "tools/call", {
+      name: "user_prompt_submit",
+      arguments: {
+        session_id: S,
+        prompt: "do it",
+        ...(agent === undefined ? {} : { agent }),
+      },
+      ...(meta === undefined ? {} : { _meta: meta }),
+    });
+    const next = await prompt();
+    return {
+      called: called.result?.content?.[0]?.text,
+      next: contextOf(next.json) ?? "",
+      prompts: t.raw
+        .prepare("SELECT prompt FROM turns WHERE turn > 1 ORDER BY turn")
+        .all(),
+    };
+  };
+  const REPLY = '- N1 a: "ok" (approved)';
+
+  it("records nothing and leaves the user's reply for the main agent", async () => {
+    const r = await callThenPrompt("codex", { threadId: CHILD });
+    expect(r.called).toBe("{}");
+    expect(r.next).toContain(REPLY);
+    expect(r.prompts).toEqual([{ prompt: null }]);
+  });
+
+  it.each([
+    ["the thread is the session", "codex", { threadId: S }],
+    ["the client sends no thread", "codex", undefined],
+    ["the thread is not a string", "codex", { threadId: 1 }],
+    ["agent is absent", undefined, { threadId: CHILD }],
+    ["agent is claude-code", "claude-code", { threadId: CHILD }],
+  ])("records the turn when %s", async (_, agent, meta) => {
+    const r = await callThenPrompt(agent, meta);
+    expect(r.called).toContain(REPLY.replaceAll('"', String.raw`\"`));
+    expect(r.next).not.toContain(REPLY);
+    expect(r.prompts).toEqual([{ prompt: "do it" }, { prompt: null }]);
+  });
+});
