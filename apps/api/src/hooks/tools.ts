@@ -27,6 +27,7 @@ const USER_PROMPT_SUBMIT: Tool = {
   description: lines(
     NOT_FOR_AGENT,
     "Records one turn of the session (creating the session on its first turn) and returns the context about pending items and what the user did on the screen.",
+    "With agent codex, a call from a subagent (params._meta.threadId differs from the session) records nothing and returns {}, so the user's replies stay for the main agent.",
     RESULT,
   ),
   inputSchema: object(
@@ -42,7 +43,7 @@ const USER_PROMPT_SUBMIT: Tool = {
       ),
       session_id: string(SESSION_ID),
       prompt: string(
-        "The prompt field of the hook input. Stored as written with the turn, pasted secrets included; omit it to store no text. Text too large for one database row is not stored. With agent claude-code, agent messages and task notifications are not stored either.",
+        "The prompt field of the hook input. Stored as written with the turn, pasted secrets included; omit it to store no text. Text too large for one database row is not stored. Input that no person typed is not stored either: agent messages and task notifications with agent claude-code, scheduled heartbeats with agent codex.",
       ),
     },
     [],

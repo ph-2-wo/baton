@@ -53,7 +53,11 @@ function createMcpServer(e: McpEndpoint, ctx: ToolContext): McpServer {
   );
   mcp.server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const result = await e.call(
-      { ...ctx, sessionId: ctx.sessionId ?? sessionFromMeta(req.params._meta) },
+      {
+        ...ctx,
+        sessionId: ctx.sessionId ?? sessionFromMeta(req.params._meta),
+        requestMeta: req.params._meta,
+      },
       req.params.name,
       req.params.arguments,
     );

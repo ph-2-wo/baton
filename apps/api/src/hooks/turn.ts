@@ -10,6 +10,7 @@ import { startTurn } from "../../../../shared/store/turn";
 import { mySession, parsed, type ToolContext } from "../mcp/args";
 import { hookOutput, NOTHING } from "./output";
 import { storedPrompt } from "./prompt";
+import { isSubagent } from "./subagent";
 import { turnContext } from "./turn-text";
 import { workspaceOf } from "./workspace";
 
@@ -31,6 +32,9 @@ export async function userPromptSubmit(
 ): Promise<CallToolResult> {
   const { cwd, agent, place, session_id, prompt } = parsed(schema, input);
   const sessionId = mySession(ctx, session_id);
+  if (isSubagent(agent, ctx.requestMeta, sessionId)) {
+    return NOTHING;
+  }
   const ts = ctx.now();
   const req = {
     ...parsed(turnRequestSchema, {

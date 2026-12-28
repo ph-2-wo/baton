@@ -68,6 +68,21 @@ describe("user_prompt_submit: the prompt", () => {
     },
   );
 
+  const HEARTBEAT =
+    "<heartbeat>\n  <automation_id>a</automation_id>\n  <current_time_iso>2026-12-28T00:00:00Z</current_time_iso>\n  <instructions>\ncheck\n  </instructions>\n</heartbeat>\n";
+
+  it("drops the text of codex's scheduled heartbeat", async () => {
+    await expectTurn({ agent: "codex", prompt: HEARTBEAT }, null, 1);
+  });
+
+  it.each([
+    "<heartbeat>what is this</heartbeat>\n",
+    `${HEARTBEAT}what is this`,
+    `look at this\n${HEARTBEAT}`,
+  ])("keeps text that is not a whole heartbeat: %j", async (prompt) => {
+    await expectTurn({ agent: "codex", prompt }, prompt, 0);
+  });
+
   it.each([undefined, "codex", "constructor"])(
     "keeps marked text when agent is %j",
     async (agent) => {
