@@ -126,9 +126,6 @@ describe("item_settle", () => {
       revisit_when: "after X",
     });
     expect(r.text).toBe("N1 is moved to a deferral: D1 (turn 1).\n");
-    expect((await call("item_list")).text).toContain(
-      "moved from N1 (read it with item_get N1)",
-    );
   });
 
   it("names the outcomes that fit when the kind does not", async () => {

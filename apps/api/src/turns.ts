@@ -29,14 +29,13 @@ function pageUrl(
 export async function readPending(
   db: Db,
   sessionId: string,
-  withBodies: boolean,
   uiUrl: string | undefined,
 ): Promise<PendingResponse> {
-  const r = await listPending(db, sessionId, withBodies);
+  const r = await listPending(db, sessionId);
   if (!r.ok) {
     throw failure(r);
   }
-  const requests = await listPendingUserRequests(db, sessionId, withBodies);
+  const requests = await listPendingUserRequests(db, sessionId);
   const deferrals = await listPendingDeferrals(db, sessionId);
   const sessionPageUrl = pageUrl(uiUrl, sessionId);
   return {

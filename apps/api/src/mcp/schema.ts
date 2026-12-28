@@ -16,6 +16,7 @@ import {
   TERM_LOOKUP_LIMITS,
   TITLE_MAX_LENGTH,
 } from "../../../../shared/model/limits";
+import { LIST_FIELDS } from "./fields";
 import {
   REPLACES_DESCRIPTION,
   choices,
@@ -55,14 +56,23 @@ const SESSIONS = {
     "Read these sessions instead of the current one. Give the full id (a truncated id cannot be resolved). With several ids, each result gets a heading in the order given. An id from mcp__claude-code-remote__list_sessions starts with session_; replace that prefix with cse_.",
 };
 
-export const ITEM_LIST_INPUT = object({
-  include_decided: {
-    type: "boolean",
-    description:
-      "Also return settled items, each with its decision history and comments, with timestamps and without card bodies (read bodies with item_get). Settled deferrals are not returned.",
+export const ITEM_LIST_INPUT = object(
+  {
+    include_decided: {
+      type: "boolean",
+      description:
+        "true: read settled items and deferrals too. false: read pending ones only. Does not affect messages.",
+    },
+    fields: {
+      type: "array",
+      items: { enum: [...LIST_FIELDS] },
+      description:
+        "What to return besides the registrations. An empty array returns the registrations only.",
+    },
+    sessions: SESSIONS,
   },
-  sessions: SESSIONS,
-});
+  ["include_decided", "fields"],
+);
 
 export const ITEM_GET_INPUT = object(
   {

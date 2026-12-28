@@ -162,7 +162,7 @@ describe("POST /mcp: calling", () => {
 
   it("tells how to send the session when the header is missing", async () => {
     const { call } = client(setup(), null);
-    const r = await call("item_list", {});
+    const r = await call("item_list", { include_decided: false, fields: [] });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("x-baton-session-id");
     expect(r.text).not.toContain("CLAUDE_CODE_REMOTE_SESSION_ID");
@@ -171,7 +171,7 @@ describe("POST /mcp: calling", () => {
 
   it("answers session_not_found with how to fix it when the session has no turn yet", async () => {
     const { call } = client();
-    const r = await call("item_list", {});
+    const r = await call("item_list", { include_decided: false, fields: [] });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("session_not_found");
     expect(r.text).toContain("first turn has not been recorded");
@@ -431,7 +431,7 @@ describe("the session from params._meta", () => {
 
   it("names the other ways to send the session when nothing names it", async () => {
     const { call } = client(setup(), null);
-    const r = await call("item_list", {});
+    const r = await call("item_list", { include_decided: false, fields: [] });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("params._meta");
   });

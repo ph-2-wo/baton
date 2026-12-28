@@ -41,6 +41,7 @@ type ItemChild = Record<
 // shared/store/chains.ts の生の SQL に埋めるときは、selectionSql で sql と params に直す。
 export type Selection =
   | ReturnType<typeof pendingSelection>
+  | ReturnType<typeof sessionSelection>
   | ReturnType<typeof oneSelection>
   | ReturnType<typeof screenSelection>;
 
@@ -54,6 +55,12 @@ export const pendingSelection = (kind: HistoryKind, sessionId: string) =>
         eq(pendingItems.item_kind, kind),
       ),
     );
+
+export const sessionSelection = (kind: HistoryKind, sessionId: string) =>
+  qb
+    .select({ id: items.id })
+    .from(items)
+    .where(and(eq(items.session_id, sessionId), eq(items.item_kind, kind)));
 
 export const oneSelection = (
   kind: HistoryKind,

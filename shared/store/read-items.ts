@@ -2,9 +2,10 @@ import { and, asc, eq } from "drizzle-orm";
 import type { ItemsResponse } from "../model/responses";
 import { sessionExists, type Db, type Result } from "./db";
 import { orm } from "./orm";
-import { loadActionDetail } from "./read-actions";
-import { loadUserRequestDetail } from "./read-requests";
+import { loadActionDetail, loadActionDetails } from "./read-actions";
+import { loadUserRequestDetail, loadUserRequestDetails } from "./read-requests";
 import { items } from "./schema";
+import { pendingSelection, sessionSelection } from "./selection";
 
 type ItemKind = "action" | "request";
 
@@ -57,21 +58,26 @@ export async function getItems(
     : { ok: false, error: "item_not_found" };
 }
 
-export async function getAllItems(
+// 返す items の行は、seq の順に並ぶ。
+export async function listItems(
   db: Db,
   sessionId: string,
+  includeDecided: boolean,
 ): Promise<Result<ItemsResponse>> {
   if (!(await sessionExists(db, sessionId))) {
     return { ok: false, error: "session_not_found" };
   }
-  const kinds = await orm(db)
-    .select({ seq: items.seq, item_kind: items.item_kind })
-    .from(items)
-    .where(eq(items.session_id, sessionId))
-    .orderBy(asc(items.seq), asc(items.id))
-    .all();
+  const select = includeDecided ? sessionSelection : pendingSelection;
+  const [actions, requests] = await Promise.all([
+    loadActionDetails(db, sessionId, select("action", sessionId)),
+    loadUserRequestDetails(db, sessionId, select("request", sessionId)),
+  ]);
+  const found: ItemsResponse["items"] = [
+    ...actions.map((a) => ({ item_kind: "action" as const, ...a })),
+    ...requests.map((q) => ({ item_kind: "request" as const, ...q })),
+  ];
   return {
     ok: true,
-    value: { items: await loadAll(db, sessionId, kinds) },
+    value: { items: found.toSorted((a, b) => a.seq - b.seq) },
   };
 }

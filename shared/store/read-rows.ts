@@ -71,6 +71,11 @@ export function groupComments(rows: CommentRow[]): Map<number, Comment[]> {
   return out;
 }
 
+// 返す Map のキーは出し直された items の行の seq で、値はそれを出し直した行の seq。
+export const replacedBySeq = (
+  rows: { replaces_seq: number; seq: number }[],
+): Map<number, number> => new Map(rows.map((r) => [r.replaces_seq, r.seq]));
+
 export function toRequestChoice(r: ChoiceRow): RequestChoice {
   const base = {
     key: r.key,

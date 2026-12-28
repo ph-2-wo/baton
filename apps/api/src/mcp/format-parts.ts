@@ -72,36 +72,30 @@ export const choiceLines = (choices: (Choice | RequestChoice)[]) =>
 
 export type AnyDecision = DecisionRow | RequestDecisionRow;
 
+export const choiceLabel = (choices: (Choice | RequestChoice)[], key: string) =>
+  choices.find((c) => c.key === key)?.label ?? key;
+
 export function decisionLine(
   d: AnyDecision,
   choices: (Choice | RequestChoice)[],
   nullText: string,
-  withTime: boolean,
 ): string {
   const who = d.actor === "user" ? "screen" : "agent";
-  const label = d.choice_key
-    ? `"${choices.find((c) => c.key === d.choice_key)?.label ?? d.choice_key}" `
-    : "";
+  const label = d.choice_key ? `"${choiceLabel(choices, d.choice_key)}" ` : "";
   const what =
     d.kind === null
       ? nullText
       : `${label}${d.kind}${d.reason ? `, ${d.reason}` : ""}`;
-  const when = withTime ? `${d.decided_at} ` : "";
   const note = d.note ? `: ${indent(d.note)}` : "";
-  return `  - decision: ${who} ${what} (${when}turn ${d.decided_turn})${note}`;
+  return `  - decision: ${who} ${what} (turn ${d.decided_turn})${note}`;
 }
 
-export function commentLine(
-  m: Comment,
-  cards: CardSummary[],
-  withTime: boolean,
-): string {
-  const where =
-    m.card_id === null
-      ? "whole"
-      : `card ${cards.find((c) => c.card_id === m.card_id)?.key ?? m.card_id}`;
-  const when = withTime ? `, ${m.created_at}` : "";
-  const editedAt = withTime ? ` ${m.updated_at}` : "";
-  const edited = m.updated_at ? `, edited${editedAt}` : "";
-  return `  - comment (${where}${when}${edited}): ${indent(m.text)}`;
+export const commentWhere = (m: Comment, cards: CardSummary[]) =>
+  m.card_id === null
+    ? "whole"
+    : `card ${cards.find((c) => c.card_id === m.card_id)?.key ?? m.card_id}`;
+
+export function commentLine(m: Comment, cards: CardSummary[]): string {
+  const edited = m.updated_at ? ", edited" : "";
+  return `  - comment (${commentWhere(m, cards)}${edited}): ${indent(m.text)}`;
 }

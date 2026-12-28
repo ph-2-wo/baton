@@ -1,7 +1,7 @@
 import { failure } from "../../../shared/http";
 import type { ItemsResponse } from "../../../shared/model/responses";
 import type { Db } from "../../../shared/store/db";
-import { getAllItems, getItems } from "../../../shared/store/read-items";
+import { getItems, listItems } from "../../../shared/store/read-items";
 
 export async function readItems(
   db: Db,
@@ -15,11 +15,12 @@ export async function readItems(
   return r.value;
 }
 
-export async function readAllItems(
+export async function readItemList(
   db: Db,
   sessionId: string,
+  includeDecided: boolean,
 ): Promise<ItemsResponse> {
-  const r = await getAllItems(db, sessionId);
+  const r = await listItems(db, sessionId, includeDecided);
   if (!r.ok) {
     throw failure(r);
   }

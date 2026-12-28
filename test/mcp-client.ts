@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { handleApi } from "../apps/api/src/api";
-import { NOW, allow, type Auth, setup } from "./helpers";
+import { allow, type Auth, setup } from "./helpers";
 
 export const ME = "cse_01abc";
 export const OTHER = "cse_02def";
@@ -50,7 +50,7 @@ export function client(
       }),
       t.db,
       auth,
-      () => NOW,
+      () => t.clock.now,
       undefined,
       t.images.bucket,
       upload,

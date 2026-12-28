@@ -5,7 +5,7 @@ import { NOW, S, setup, text } from "./helpers";
 
 describe("user requests", () => {
   it("issues seq after the actions in one sequence, returns the cards like an action's registration, and lists pending ones without contents", async () => {
-    const { turn, register, registerRequest, agent } = setup();
+    const { turn, register, registerRequest, requestDetail, agent } = setup();
     await turn();
     await register("a");
     const flow = {
@@ -72,27 +72,22 @@ describe("user requests", () => {
         cards: [],
       },
     ]);
-    expect((await agent.pending({ bodies: true })).body.requests).toMatchObject(
-      [
+    expect(await requestDetail(2)).toMatchObject({
+      cards: [
         {
-          cards: [
-            {
-              content: {
-                title: "手順",
-                parts: [{ part: "text", body: "1. 開く" }],
-              },
-            },
-            {
-              content: {
-                title: "流れ",
-                parts: [{ part: "mermaid", body: "flowchart TD\n  a --> b" }],
-              },
-            },
-          ],
+          content: {
+            title: "手順",
+            parts: [{ part: "text", body: "1. 開く" }],
+          },
         },
-        { cards: [] },
+        {
+          content: {
+            title: "流れ",
+            parts: [{ part: "mermaid", body: "flowchart TD\n  a --> b" }],
+          },
+        },
       ],
-    );
+    });
   });
 
   it("warns about a long text card like an action, and never about the pending count", async () => {

@@ -13,6 +13,7 @@ import {
   groupComments,
   notNull,
   oneOfValues,
+  replacedBySeq,
   toCard,
   toChoice,
 } from "./read-rows";
@@ -134,9 +135,7 @@ export async function loadActionDetails(
   ]);
   const decisionMap = groupBy(decisions.map(toDecision));
   const commentMap = groupComments(comments);
-  const replacedBy = new Map(
-    replaced.map((r) => [notNull(r.replaces_seq, "replaces_seq"), r.seq]),
-  );
+  const replacedBy = replacedBySeq(replaced);
   return actions.map((a) => ({
     ...a,
     decisions: (decisionMap.get(a.seq) ?? []).map(({ seq: _seq, ...d }) => d),
@@ -145,11 +144,9 @@ export async function loadActionDetails(
   }));
 }
 
-// withBodies を既定で false にするのは、hook が毎ターン呼ぶため。
 export async function listPending(
   db: Db,
   sessionId: string,
-  withBodies = false,
 ): Promise<Result<Action[]>> {
   if (!(await sessionExists(db, sessionId))) {
     return { ok: false, error: "session_not_found" };
@@ -160,7 +157,7 @@ export async function listPending(
       db,
       sessionId,
       pendingSelection("action", sessionId),
-      withBodies,
+      false,
     ),
   };
 }

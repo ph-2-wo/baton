@@ -3,6 +3,7 @@ import { ApiError } from "../../../../shared/http";
 import { PENDING_LIMITS } from "../../../../shared/model/limits";
 import type { UserDeletedNotice } from "../../../../shared/model/requests";
 import type { RegisterResponse } from "../../../../shared/model/responses";
+import { itemListCall } from "./fields";
 import { itemNumber } from "./format";
 
 export const textResult = (text: string): CallToolResult => ({
@@ -90,28 +91,25 @@ export function registeredText({
   return `${lines.join("\n")}\n`;
 }
 
+const SHOWS_NUMBERS = `${itemListCall(true, [])} shows the numbers.`;
+
 // ApiError の message が何が起きたかを言うので、HOW_TO_FIX には、ツールの呼び方としてどう直すかを書く。
 const HOW_TO_FIX: Record<string, string> = {
   invalid_value:
     "Correct the value named above and call the tool again. Nothing was recorded.",
   session_not_found:
     "The server has no record of this session. For the current session, its first turn has not been recorded yet. For another session, check that you gave the full session id.",
-  action_not_found:
-    "There is no action with that number in this session. item_list shows the numbers.",
-  user_request_not_found:
-    "There is no request with that number in this session. item_list shows the numbers.",
-  item_not_found:
-    "There is no action or request with that number in this session. item_list shows the numbers.",
-  deferral_not_found:
-    "There is no deferral with that number in this session. item_list shows the deferrals.",
+  action_not_found: `There is no action with that number in this session. ${SHOWS_NUMBERS}`,
+  user_request_not_found: `There is no request with that number in this session. ${SHOWS_NUMBERS}`,
+  item_not_found: `There is no action or request with that number in this session. ${SHOWS_NUMBERS}`,
+  deferral_not_found: `There is no deferral with that number in this session. ${SHOWS_NUMBERS}`,
   term_not_found:
     "No explanation with that id is in the needed state: edit and delete need an explanation that is not deleted, restore needs a deleted one. term_list shows the ids.",
   already_decided:
     "The item already has a decision, was re-submitted, or was moved to a deferral that is not decided yet. item_get shows its state.",
   replaces_not_pending:
     "Only a pending item, or one the user sent back on the screen, can be re-submitted. item_get shows the state of the item in replaces.",
-  resumes_not_pending:
-    "That deferral does not exist or is already decided. item_list shows the pending deferrals.",
+  resumes_not_pending: `That deferral does not exist or is already decided. ${itemListCall(false, ["revisit_when"])} shows the pending deferrals.`,
   too_many_pending: `Settle or withdraw a pending action with item_settle first, or re-submit one with replaces. At most ${PENDING_LIMITS.max} can be pending.`,
 };
 

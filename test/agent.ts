@@ -26,7 +26,7 @@ import {
   deferActionTo,
   withdrawDeferralOf,
 } from "../apps/api/src/deferrals";
-import { readAllItems, readItems } from "../apps/api/src/items";
+import { readItems } from "../apps/api/src/items";
 import {
   addTerm,
   editTerm,
@@ -174,11 +174,10 @@ export function createAgent(
           NOW,
         ),
       ),
-    pending: (opts: { bodies?: boolean; uiUrl?: string } = {}, session = S) =>
-      outcome(() => readPending(db, session, opts.bodies === true, opts.uiUrl)),
+    pending: (opts: { uiUrl?: string } = {}, session = S) =>
+      outcome(() => readPending(db, session, opts.uiUrl)),
     items: (seq: number, session = S) =>
       outcome(() => readItems(db, session, seq)),
-    allItems: (session = S) => outcome(() => readAllItems(db, session)),
     action: (seq: number, session = S) => one("action", seq, session),
     request: (seq: number, session = S) => one("request", seq, session),
     terms: (session = S) => outcome(() => readTerms(db, session)),

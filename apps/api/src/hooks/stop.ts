@@ -64,7 +64,6 @@ async function nudgeIfNothingPending(
   const { actions, requests, deferrals } = await readPending(
     ctx.env.DB,
     sessionId,
-    false,
     ctx.env.UI_URL,
   );
   if (actions.length > 0 || requests.some((q) => !isReport(q))) {

@@ -36,7 +36,6 @@ export async function messageDisplay(
   const { actions, requests, page_url } = await readPending(
     ctx.env.DB,
     mySession(ctx),
-    false,
     ctx.env.UI_URL,
   );
   if (actions.length === 0 && requests.length === 0) {
