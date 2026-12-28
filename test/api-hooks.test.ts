@@ -2,10 +2,17 @@ import { describe, expect, it } from "vitest";
 import { S, setup, text } from "./helpers";
 import { hookClient } from "./hook-client";
 
-const HOOK_TOOLS = ["user_prompt_submit", "stop", "message_display"];
+const HOOK_TOOLS = [
+  "session_start",
+  "user_prompt_submit",
+  "stop",
+  "message_display",
+];
+const READ_PENDING =
+  'Read the contents with item_list (include_decided: false, fields: ["question", "choices", "cards", "ok_forecast", "need_forecast", "on_ok", "on_ng", "revisit_when"]).';
 
 describe("POST /hooks/mcp: the tool list", () => {
-  it("lists the 3 hook tools, each visible only to the app, and /mcp lists none of them", async () => {
+  it("lists the hook tools, each visible only to the app, and /mcp lists none of them", async () => {
     const { toolsOf } = hookClient();
     const hooks = await toolsOf("/hooks/mcp");
     expect(hooks.map((h) => [h.name, h._meta])).toEqual(
@@ -151,7 +158,7 @@ describe("user_prompt_submit: the turn and its context", () => {
       "Deferrals: 1",
     ];
     expect(lines.filter((l) => heads.includes(l))).toEqual(heads);
-    expect(lines.at(-1)).toBe("Read the contents with item_list.");
+    expect(lines.at(-1)).toBe(READ_PENDING);
     expect(contextOf(r.json)).toContain("item_settle (outcome completed)");
     expect(contextOf(r.json)).not.toContain("na.mjs");
   });
@@ -316,7 +323,7 @@ describe("stop: what the user did on the screen during the turn", () => {
     const context = contextOf((await stop(call, false)).json) ?? "";
     expect(context).toContain('- N1 a: "ok" (approved)');
     expect(context).not.toContain("Pending next actions");
-    expect(context).not.toContain("Read the contents with item_list.");
+    expect(context).not.toContain("Read the contents with item_list");
     expect(context).not.toContain("There are no pending next actions");
   });
 

@@ -13,6 +13,7 @@ import {
   TEXT_LIMITS,
 } from "../../../../shared/model/limits";
 import { TONES } from "../../../../shared/tone";
+import { DETAIL_FIELDS, itemListCall, REPLY_FIELDS } from "./fields";
 import { KEEP_NAMES } from "./schema-parts";
 import {
   ACTION_CREATE_EXAMPLE,
@@ -57,8 +58,15 @@ const RESULT_NOTE = lines(
 );
 
 export const ITEM_LIST_DESCRIPTION = lines(
-  "List what is not settled yet in this session: requests to the user (work and reports), actions waiting for the user's answer, and deferrals, with the card bodies.",
-  "With include_decided, list every action and request including settled ones, with timestamps, choices, decisions and comments but without card bodies; use item_get for a body. Settled deferrals are not returned.",
+  "Read this session as one timeline, oldest first, times in UTC: when each action, request and deferral was registered and, if selected in fields, what the user answered. Every registration has its number, kind, title, whether it is settled, the turn, the numbers it re-submits and was re-submitted as, and for a deferral the action it was moved from.",
+  "include_decided chooses which items to read: false for pending ones only, true for settled ones too.",
+  "fields chooses what else to return:",
+  "- question, choices, cards, ok_forecast, need_forecast, on_ok, on_ng, revisit_when: that input of the item, under its registration.",
+  "- decisions: choices pressed on the screen, and decisions recorded by the agent with their reasons. Undone choices are left out.",
+  "- comments: comments written on the screen, each once, under the number it was written on. Deleted comments are left out.",
+  "- messages: the user's chat messages as written. All of them are returned whatever include_decided is. When a turn has no stored message, the first line says so.",
+  `To read the user's replies again, for example before continuing earlier work, call ${itemListCall(true, REPLY_FIELDS)}. To read what is pending, call ${itemListCall(false, DETAIL_FIELDS)}.`,
+  "cards with include_decided true returns the full cards of every settled item and can be very long; to read a few of them, use item_get.",
   "With sessions, read other sessions instead of the current one. Give each full session id; a truncated id cannot be resolved.",
   "Read-only.",
 );

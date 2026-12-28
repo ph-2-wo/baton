@@ -39,6 +39,42 @@ hook の定義で `user_prompt_submit` に `prompt` を渡すと、チャット�
 発言に貼った秘密の値も残る。
 残したくなければ、`prompt` を渡さない。
 
+## 返事の読み直し
+
+エージェントは、`item_list` で、人の返事（画面で押した選択、画面のコメント、チャットの発言）を原文で読み直せる。
+チャットの発言を読めるのは、前の節のとおりに残したものだけ。
+
+会話の圧縮の後に返事を文脈に入れ直すには、hook の定義で `session_start` を呼ぶ。
+入れる返事の種類は、`fields` に書く。
+次は、Codex の `hooks.json` の例。
+Codex は、圧縮の後もチャットの発言を自分で残すので、`fields` に `messages` を書かない。
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "baton_hooks",
+            "tool": "session_start",
+            "input": {
+              "session_id": "${session_id}",
+              "fields": ["decisions", "comments"]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`server` には、hook 専用の MCP server（URL のパスは `/hooks/mcp`）を Codex に登録した名前を書く。
+チャットの発言を自分で残さないエージェントでは、`fields` に `messages` も書く。
+
 ## 防げること・防げないこと
 
 エージェントは、MCP のツールでは、人の返事を記録できない。

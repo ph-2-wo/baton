@@ -1,5 +1,5 @@
 import { handleApi } from "../apps/api/src/api";
-import { NOW, S, allow, setup } from "./helpers";
+import { S, allow, setup } from "./helpers";
 
 interface RpcBody {
   result?: {
@@ -29,7 +29,7 @@ export function hookClient(t = setup(), o: HookOptions = {}) {
       }),
       t.db,
       allow,
-      () => NOW,
+      () => t.clock.now,
       o.uiUrl,
       t.images.bucket,
       {},

@@ -1,16 +1,12 @@
 import type {
   Action,
   ActionDetail,
-  Deferral,
   UserRequest,
   UserRequestDetail,
 } from "../../../../shared/model/actions";
 import type { Term } from "../../../../shared/model/requests";
 import type { ExampleItem } from "../../../../shared/store/examples";
-import type {
-  ItemsResponse,
-  PendingResponse,
-} from "../../../../shared/model/responses";
+import type { ItemsResponse } from "../../../../shared/model/responses";
 
 import type { TermLookup } from "./term-match";
 import {
@@ -48,13 +44,13 @@ function formatAction(a: Action): string {
   return lines.join("\n");
 }
 
-const requestKindLine = (q: UserRequest) =>
-  `  - kind: request (${isReport(q) ? "report" : "work"})`;
+export const requestKind = (q: UserRequest) =>
+  `request (${isReport(q) ? "report" : "work"})`;
 
 function formatRequest(q: UserRequest): string {
   const lines = [
     `- **${itemNumber(q.seq)}** ${indent(q.title)}`,
-    requestKindLine(q),
+    `  - kind: ${requestKind(q)}`,
   ];
   if (q.question) {
     lines.push(`  - question: ${indent(q.question)}`);
@@ -67,52 +63,15 @@ function formatRequest(q: UserRequest): string {
   return lines.join("\n");
 }
 
-function formatDeferral(f: Deferral): string {
-  const lines = [
-    `- **D${f.seq}** ${indent(f.title)}`,
-    `  - revisit when: ${indent(f.revisit_when)}`,
-  ];
-  if (f.from_action_seq !== null) {
-    const from = itemNumber(f.from_action_seq);
-    lines.push(`  - moved from ${from} (read it with item_get ${from})`);
-  }
-  return lines.join("\n");
-}
-
-const section = (heading: string, rows: string[]) =>
-  rows.length > 0 ? [`${heading}\n${rows.join("\n")}`] : [];
-
-export function formatPending(p: PendingResponse): string {
-  const parts = [
-    ...section(
-      "Requests to the user: work (not done)",
-      p.requests.filter((q) => !isReport(q)).map(formatRequest),
-    ),
-    ...section(
-      "Requests to the user: reports to confirm (not done)",
-      p.requests.filter(isReport).map(formatRequest),
-    ),
-    ...section("Actions (pending)", p.actions.map(formatAction)),
-    ...section("Deferrals (not decided)", p.deferrals.map(formatDeferral)),
-  ];
-  return parts.length > 0
-    ? `${parts.join("\n\n")}\n`
-    : "There are no pending actions, requests or deferrals.\n";
-}
-
 type Item = ItemsResponse["items"][number];
 
-const decisionLines = (
-  x: ActionDetail | UserRequestDetail,
-  nullText: string,
-  withTime: boolean,
-) =>
+const decisionLines = (x: ActionDetail | UserRequestDetail, nullText: string) =>
   (x.decisions as AnyDecision[]).map((d) =>
-    decisionLine(d, x.choices, nullText, withTime),
+    decisionLine(d, x.choices, nullText),
   );
 
-const commentLines = (x: ActionDetail | UserRequestDetail, withTime: boolean) =>
-  x.comments.map((m) => commentLine(m, x.cards, withTime));
+const commentLines = (x: ActionDetail | UserRequestDetail) =>
+  x.comments.map((m) => commentLine(m, x.cards));
 
 const replacedByLine = (seq: number | null) =>
   seq === null ? [] : [`  - re-submitted as ${itemNumber(seq)}`];
@@ -121,7 +80,7 @@ function formatRequestDetail(x: UserRequestDetail): string {
   const lines = [
     formatRequest(x),
     ...replacedByLine(x.replaced_by),
-    ...decisionLines(x, "undo of done", false),
+    ...decisionLines(x, "undo of done"),
   ];
   const last = x.decisions.at(-1);
   if (
@@ -133,15 +92,15 @@ function formatRequestDetail(x: UserRequestDetail): string {
       `  - the user pressed a withdrawn choice on the screen. To fix it, re-submit with request_create and replaces: {"seq": ${x.seq}, "reason": "sent_back"}`,
     );
   }
-  return [...lines, ...commentLines(x, false)].join("\n");
+  return [...lines, ...commentLines(x)].join("\n");
 }
 
 function formatActionDetail(x: ActionDetail): string {
   return [
     formatAction(x),
     ...replacedByLine(x.replaced_by),
-    ...decisionLines(x, "choice undone", false),
-    ...commentLines(x, false),
+    ...decisionLines(x, "choice undone"),
+    ...commentLines(x),
   ].join("\n");
 }
 
@@ -159,52 +118,14 @@ export function formatItems(seq: number, r: ItemsResponse): string {
   return `${head}${r.items.map(formatItemDetail).join("\n")}\n`;
 }
 
-function formatHistoryItem(x: Item): string {
-  const when = `(registered ${x.created_at}, turn ${x.created_turn})`;
-  const lines = [
-    `- **${itemNumber(x.seq)}** ${indent(x.title)} ${when}`,
-    x.item_kind === "request" ? requestKindLine(x) : "  - kind: action",
-  ];
-  if (x.question) {
-    lines.push(`  - question: ${indent(x.question)}`);
-  }
-  lines.push(
-    ...replacesLine(x.replaces_seq),
-    ...replacedByLine(x.replaced_by),
-    ...choiceLines(x.choices),
-  );
-  const nullText = x.item_kind === "request" ? "undo of done" : "choice undone";
-  lines.push(
-    ...(x.decisions.length === 0
-      ? ["  - decision: none yet"]
-      : decisionLines(x, nullText, true)),
-    ...commentLines(x, true),
-  );
-  return lines.join("\n");
-}
-
-export function formatAll(r: ItemsResponse, deferrals: Deferral[]): string {
-  const parts = [
-    ...section(
-      "Actions and requests (including settled ones)",
-      r.items.map(formatHistoryItem),
-    ),
-    ...section(
-      "Deferrals (not decided; settled ones are not available)",
-      deferrals.map(formatDeferral),
-    ),
-  ];
-  return parts.length > 0
-    ? `${parts.join("\n\n")}\n`
-    : "There are no actions, requests or deferrals.\n";
-}
-
 // formatAction と formatRequest を使わないのは、両方が出す seq を item_get に渡すと、呼んだセッションの別の items の行を読むため。
 function formatExample(x: ExampleItem): string {
   const lines = [
     "<example>",
     `- title: ${indent(x.title)}`,
-    x.item_kind === "request" ? requestKindLine(x) : "  - kind: action",
+    x.item_kind === "request"
+      ? `  - kind: ${requestKind(x)}`
+      : "  - kind: action",
   ];
   if (x.question) {
     lines.push(`  - question: ${indent(x.question)}`);

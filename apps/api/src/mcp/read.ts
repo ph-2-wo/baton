@@ -6,19 +6,14 @@ import { TERM_LIMITS } from "../../../../shared/model/limits";
 import { termWord } from "../../../../shared/model/term-schema";
 import { NOT_OBJECT, strict } from "../../../../shared/model/validation";
 import { pickExamples } from "../../../../shared/store/examples";
-import { readAllItems, readItems } from "../items";
+import { readItems } from "../items";
 import { readTerms } from "../terms";
-import { readPending } from "../turns";
 import { mySession, parseRef, parsed, type ToolContext } from "./args";
-import {
-  formatAll,
-  formatExamples,
-  formatItems,
-  formatPending,
-  formatTermLookups,
-} from "./format";
+import { fieldsOf, itemListCall, LIST_FIELDS } from "./fields";
+import { formatExamples, formatItems, formatTermLookups } from "./format";
 import { textResult } from "./results";
 import { lookUpTerms } from "./term-match";
+import { readTimeline } from "./timeline";
 
 const sessionsField = z
   .array(
@@ -31,11 +26,12 @@ const sessionsField = z
   .max(8, { error: "sessions must have at most 8 session ids" })
   .optional();
 
+const LIST_RULE = `include_decided and fields are both required. include_decided is true (also items already settled) or false (pending items only). fields is an array of the names to return, from ${LIST_FIELDS.join(", ")}`;
+
 const listSchema = strict(
   {
-    include_decided: z
-      .boolean({ error: "include_decided must be a boolean" })
-      .optional(),
+    include_decided: z.boolean({ error: LIST_RULE }),
+    fields: fieldsOf(LIST_FIELDS, LIST_RULE),
     sessions: sessionsField,
   },
   NOT_OBJECT,
@@ -89,15 +85,10 @@ export function itemList(
   ctx: ToolContext,
   input: unknown,
 ): Promise<CallToolResult> {
-  const { include_decided, sessions } = parsed(listSchema, input);
-  const { DB, UI_URL } = ctx.env;
+  const { include_decided, fields, sessions } = parsed(listSchema, input);
   return forEachSession(ctx, sessions, async (sessionId) => {
-    if (include_decided !== true) {
-      return formatPending(await readPending(DB, sessionId, true, UI_URL));
-    }
-    const all = await readAllItems(DB, sessionId);
-    const pending = await readPending(DB, sessionId, false, UI_URL);
-    return formatAll(all, pending.deferrals);
+    const { DB } = ctx.env;
+    return (await readTimeline(DB, sessionId, include_decided, fields)).text;
   });
 }
 
@@ -110,7 +101,7 @@ export function itemGet(
   if (ref.kind !== "item") {
     throw invalid({
       field: "item",
-      message: `${item} is a deferral; item_list shows deferrals. item_get reads an action or a request (N3)`,
+      message: `${item} is a deferral; ${itemListCall(true, ["revisit_when"])} shows deferrals. item_get reads an action or a request (N3)`,
     });
   }
   return forEachSession(ctx, sessions, async (sessionId) =>

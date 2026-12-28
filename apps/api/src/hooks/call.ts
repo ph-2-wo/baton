@@ -4,12 +4,14 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolContext } from "../mcp/args";
 import { toolError } from "../mcp/results";
 import { messageDisplay } from "./display";
+import { sessionStart } from "./session-start";
 import { stop } from "./stop";
 import { userPromptSubmit } from "./turn";
 
 type Handler = (ctx: ToolContext, input: unknown) => Promise<CallToolResult>;
 
 const HANDLERS: Record<string, Handler> = {
+  session_start: sessionStart,
   user_prompt_submit: userPromptSubmit,
   stop,
   message_display: messageDisplay,

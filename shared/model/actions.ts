@@ -61,7 +61,7 @@ export interface Comment {
 }
 
 // label は shared/model/card.ts の cardLabel が作る値。
-// content は、listPending・listPendingUserRequests を withBodies が true で呼んだときだけ付く。
+// content は、loadActions・loadUserRequests を withBodies が true で呼んだときだけ付く。
 export interface CardSummary {
   key: string;
   card_id: number;
@@ -143,3 +143,15 @@ export interface Deferral {
   created_at: string;
   created_turn: number;
 }
+
+// resumed_seq は、kind が resumed なら後回しを戻した Action の seq で、withdrawn なら null。
+export type DeferralDetail = Deferral & {
+  decision: {
+    kind: "resumed" | "withdrawn";
+    reason: Reason | null;
+    resumed_seq: number | null;
+    note: string | null;
+    decided_at: string;
+    decided_turn: number;
+  } | null;
+};

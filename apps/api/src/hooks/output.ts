@@ -2,7 +2,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { textResult } from "../mcp/results";
 
-type HookEvent = "UserPromptSubmit" | "Stop" | "MessageDisplay";
+type HookEvent =
+  "SessionStart" | "UserPromptSubmit" | "Stop" | "MessageDisplay";
 
 export const NOTHING = textResult("{}");
 

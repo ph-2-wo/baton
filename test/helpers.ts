@@ -181,6 +181,8 @@ export function setup(
   const db: Db = wrap(sqliteDb(raw));
   const images = fakeBucket();
   const changes = countingChanges();
+  // clock.now は、ui・test/mcp-client.ts・test/hook-client.ts の書き込みの時刻。
+  const clock = { now: NOW };
   // watch が包むのは、agent・ui・test/mcp-client.ts・test/hook-client.ts の書き込みだけ。
   // upload と、テストが store の関数を直に呼んだ書き込みは包まない。
   // notifies は、書き込みを apps/api・apps/ui のアプリを通して呼ぶときに true にする。
@@ -245,7 +247,7 @@ export function setup(
         new Request(`${UI_ORIGIN}${path}`, init),
         env(),
         allow,
-        () => NOW,
+        () => clock.now,
       );
       return { res, text: await res.text() };
     };
@@ -290,6 +292,7 @@ export function setup(
     db,
     images,
     changes,
+    clock,
     watch,
     env,
     agent,

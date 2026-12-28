@@ -1,4 +1,5 @@
 import type { Inbox, TurnResponse } from "../../../../shared/model/responses";
+import { DETAIL_FIELDS, itemListCall } from "../mcp/fields";
 import { itemNumber } from "../mcp/format";
 import { indent } from "../mcp/format-parts";
 import { realignNudge } from "../mcp/results";
@@ -177,7 +178,7 @@ function pendingLines(r: TurnResponse): string[] {
   if (r.pending_deferral_seqs.length > 0) {
     lines.push(
       `Deferrals: ${r.pending_deferral_seqs.length}`,
-      "When the time comes to take up a deferral, read it with item_list and register it with action_create with resumes (the D number without the D).",
+      `When the time comes to take up a deferral, read it with ${itemListCall(false, ["revisit_when"])} and register it with action_create with resumes (the D number without the D).`,
     );
   }
   if (stale.length > 0) {
@@ -201,6 +202,6 @@ export function turnContext(r: TurnResponse): string | undefined {
   return [
     ...inbox,
     ...pendingLines(r),
-    "Read the contents with item_list.",
+    `Read the contents with ${itemListCall(false, DETAIL_FIELDS)}.`,
   ].join("\n");
 }

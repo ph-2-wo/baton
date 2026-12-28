@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { itemAt } from "../shared/diff";
 import { PENDING_LIMITS } from "../shared/model/limits";
 import { NOW, S, action, setup, text } from "./helpers";
 import { sqliteDb } from "../local/sqlite-db";
@@ -118,8 +117,8 @@ describe("register and list", () => {
     });
   });
 
-  it("returns the card contents only when bodies are asked for", async () => {
-    const { turn, register, agent } = setup();
+  it("returns the card contents when one action is read", async () => {
+    const { turn, register, detail } = setup();
     await turn();
     await register("a", {
       cards: [
@@ -127,10 +126,7 @@ describe("register and list", () => {
         { key: "flow", part: "mermaid", body: "flowchart LR\n A --> B" },
       ],
     });
-    const actions = (await agent.pending({ bodies: true })).body.actions as {
-      cards: unknown[];
-    }[];
-    expect(itemAt(actions, 0).cards).toEqual([
+    expect((await detail(1)).cards).toEqual([
       {
         key: "why",
         card_id: 1,

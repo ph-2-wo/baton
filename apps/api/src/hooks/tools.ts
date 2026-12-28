@@ -1,6 +1,7 @@
 // ツールの名前は、そのツールの結果を受ける hook event の名前を snake_case にしたものにする。
 // flagInput は、output.ts の関数 flag が返す zod の schema と同じ値を受ける。
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { REPLY_FIELDS } from "../mcp/fields";
 import { object, string } from "../mcp/schema-parts";
 
 // MCP Apps の拡張の _meta.ui.visibility を ["app"] にすると、host はそのツールをエージェントのツールの一覧に入れない。
@@ -8,6 +9,12 @@ const HOOK_ONLY = { ui: { visibility: ["app"] } };
 
 const flagInput = (description: string) => ({
   anyOf: [{ type: "boolean" }, { enum: ["true", "false"] }],
+  description,
+});
+
+const replyFields = (description: string) => ({
+  type: "array",
+  items: { enum: [...REPLY_FIELDS] },
   description,
 });
 
@@ -21,6 +28,29 @@ const RESULT =
 
 const SESSION_ID =
   "The session_id field of the hook input. Used as the session when given; without it the x-baton-session-id header, or the client's params._meta, names the session. Needed for an agent that cannot send the header, such as Codex CLI.";
+
+const READ = { readOnlyHint: true, openWorldHint: false } as const;
+
+const SESSION_START: Tool = {
+  name: "session_start",
+  description: lines(
+    NOT_FOR_AGENT,
+    "Returns the user's replies in the session as a timeline, so that the agent can read them again after its conversation was compacted. The timeline is what item_list returns with include_decided true and the same fields.",
+    "Records nothing: replies on the screen that the agent has not received yet stay so.",
+    "The result is the hook's JSON output as text.",
+  ),
+  inputSchema: object(
+    {
+      session_id: string(SESSION_ID),
+      fields: replyFields(
+        "The kinds of reply to return. The hook definition sets it as a literal. Leave out messages for an agent that keeps the user's messages itself when it compacts, such as Codex CLI.",
+      ),
+    },
+    ["fields"],
+  ),
+  annotations: READ,
+  _meta: HOOK_ONLY,
+};
 
 const USER_PROMPT_SUBMIT: Tool = {
   name: "user_prompt_submit",
@@ -56,8 +86,6 @@ const USER_PROMPT_SUBMIT: Tool = {
   },
   _meta: HOOK_ONLY,
 };
-
-const READ = { readOnlyHint: true, openWorldHint: false } as const;
 
 const STOP: Tool = {
   name: "stop",
@@ -108,4 +136,9 @@ const MESSAGE_DISPLAY: Tool = {
   _meta: HOOK_ONLY,
 };
 
-export const HOOK_TOOLS: Tool[] = [USER_PROMPT_SUBMIT, STOP, MESSAGE_DISPLAY];
+export const HOOK_TOOLS: Tool[] = [
+  SESSION_START,
+  USER_PROMPT_SUBMIT,
+  STOP,
+  MESSAGE_DISPLAY,
+];

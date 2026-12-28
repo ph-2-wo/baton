@@ -13,6 +13,7 @@ import {
   groupComments,
   notNull,
   oneOfValues,
+  replacedBySeq,
   toCard,
   toRequestChoice,
 } from "./read-rows";
@@ -98,51 +99,69 @@ export async function loadUserRequests(
   }));
 }
 
+const decisionRows = (o: Orm, sessionId: string, sel: Selection) =>
+  o
+    .select({ seq: items.seq, ...requestDecisionColumns(itemDecisions) })
+    .from(itemDecisions)
+    .innerJoin(items, eq(items.id, itemDecisions.item_id))
+    .where(
+      and(
+        eq(itemDecisions.session_id, sessionId),
+        eq(itemDecisions.item_kind, "request"),
+        inArray(itemDecisions.item_id, sel),
+      ),
+    )
+    .orderBy(asc(items.seq), asc(itemDecisions.idx));
+
+export async function loadUserRequestDetails(
+  db: Db,
+  sessionId: string,
+  sel: Selection,
+): Promise<UserRequestDetail[]> {
+  const requests = await loadUserRequests(db, sessionId, sel, true);
+  if (requests.length === 0) {
+    return [];
+  }
+  const o = orm(db);
+  const [decisions, comments, replaced] = await o.batch([
+    decisionRows(o, sessionId, sel),
+    commentRows(o, "request", sessionId, sel),
+    replacedRows(o, "request", sessionId, sel),
+  ]);
+  const decisionMap = groupBy(decisions.map(toRequestDecision));
+  const commentMap = groupComments(comments);
+  const replacedBy = replacedBySeq(replaced);
+  return requests.map((q) => ({
+    ...q,
+    decisions: (decisionMap.get(q.seq) ?? []).map(({ seq: _seq, ...d }) => d),
+    comments: commentMap.get(q.seq) ?? [],
+    replaced_by: replacedBy.get(q.seq) ?? null,
+  }));
+}
+
 // セッションの有無は確かめない。
 export async function loadUserRequestDetail(
   db: Db,
   sessionId: string,
   seq: number,
 ): Promise<UserRequestDetail | undefined> {
-  const sel = oneSelection("request", sessionId, seq);
-  const [q] = await loadUserRequests(db, sessionId, sel, true);
-  if (q === undefined) {
-    return undefined;
-  }
-  const o = orm(db);
-  const [decisions, comments, replaced] = await o.batch([
-    o
-      .select(requestDecisionColumns(itemDecisions))
-      .from(itemDecisions)
-      .where(
-        and(
-          eq(itemDecisions.session_id, sessionId),
-          eq(itemDecisions.item_kind, "request"),
-          inArray(itemDecisions.item_id, sel),
-        ),
-      )
-      .orderBy(asc(itemDecisions.idx)),
-    commentRows(o, "request", sessionId, sel),
-    replacedRows(o, "request", sessionId, sel),
-  ]);
-  return {
-    ...q,
-    decisions: decisions.map(toRequestDecision),
-    comments: groupComments(comments).get(seq) ?? [],
-    replaced_by: replaced[0]?.seq ?? null,
-  };
+  const [q] = await loadUserRequestDetails(
+    db,
+    sessionId,
+    oneSelection("request", sessionId, seq),
+  );
+  return q;
 }
 
 // セッションの有無は確かめないので、listPending の後に呼ぶ。
 export function listPendingUserRequests(
   db: Db,
   sessionId: string,
-  withBodies = false,
 ): Promise<UserRequest[]> {
   return loadUserRequests(
     db,
     sessionId,
     pendingSelection("request", sessionId),
-    withBodies,
+    false,
   );
 }
