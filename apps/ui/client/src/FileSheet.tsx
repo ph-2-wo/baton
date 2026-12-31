@@ -1,10 +1,5 @@
 import { Drawer } from "@base-ui/react/drawer";
-import {
-  Check,
-  FolderOpen,
-  SquareArrowOutUpRight,
-  SquareCode,
-} from "lucide-react";
+import { FolderOpen, SquareArrowOutUpRight, SquareCode } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   FILE_OPEN_WAYS,
@@ -13,6 +8,7 @@ import {
   type OpenerOs,
 } from "../../../../shared/file-path";
 import { BottomSheet } from "./BottomSheet";
+import { Chosen } from "./Chosen";
 import { COPY_LABEL, CopyIcon, useCopy } from "./Copy";
 import { FileLinksContext } from "./FileLink";
 import { EDITORS, editorUrl, type FileOpenChoice } from "./fileOpening";
@@ -33,19 +29,6 @@ const nameOf = (file: FileRef) => {
   return file.line === undefined ? name : `${name}:${String(file.line)}`;
 };
 
-function Chosen({ on }: { on: boolean }) {
-  const t = useText();
-  return on ? (
-    <Check
-      className="fchosen"
-      strokeWidth={2}
-      role="img"
-      lang={LANG}
-      aria-label={t("fileSheet.chosen")}
-    />
-  ) : null;
-}
-
 function WayButton({
   icon,
   label,
@@ -59,6 +42,7 @@ function WayButton({
   busy: boolean;
   onPress: () => void;
 }) {
+  const t = useText();
   return (
     <button
       type="button"
@@ -69,7 +53,7 @@ function WayButton({
     >
       {icon}
       <span>{label}</span>
-      <Chosen on={on} />
+      <Chosen on={on} label={t("fileSheet.chosen")} />
     </button>
   );
 }
@@ -105,7 +89,7 @@ function FileSheet({ target, os, choice, busy, choose, close }: Props) {
             >
               <SquareCode strokeWidth={1.8} aria-hidden="true" />
               <span>{t(`fileSheet.editor.${e}`)}</span>
-              <Chosen on={choice === e} />
+              <Chosen on={choice === e} label={t("fileSheet.chosen")} />
             </a>
           ))}
         {os !== undefined &&

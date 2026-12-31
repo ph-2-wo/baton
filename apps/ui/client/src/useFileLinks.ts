@@ -12,7 +12,7 @@ import {
   type FileOpenChoice,
 } from "./fileOpening";
 import { failureKind, type FailureKind } from "./failureKind";
-import { setHold } from "./hold";
+import { useHold } from "./useHold";
 
 type FileOpenFailure = FailureKind | "unopenable";
 
@@ -70,15 +70,6 @@ function useServerOpening(
   return { busy, open };
 }
 
-function useSheetHold(open: boolean) {
-  useEffect(() => {
-    setHold("file", open);
-    return () => {
-      setHold("file", false);
-    };
-  }, [open]);
-}
-
 export function useFileLinks(sessionId: string, place: string | null) {
   const [choice, setChoice] = useState(savedChoice);
   const [os] = useState(openerOs);
@@ -86,7 +77,7 @@ export function useFileLinks(sessionId: string, place: string | null) {
   const [target, setTarget] = useState<FileTarget | null>(null);
   const [revealedPath, setRevealed] = useRevealedPath();
   const server = useServerOpening(sessionId, setTarget, setRevealed);
-  useSheetHold(target !== null);
+  useHold("file", target !== null);
 
   const value: FileLinksValue = {
     onUserComputer: runsOnUserComputer(place, serverHere),

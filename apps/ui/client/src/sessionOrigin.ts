@@ -1,13 +1,29 @@
-export interface AppLinkSpec {
+export interface AppLinkTarget {
   href: (sessionId: string) => string;
-  newSessionHref?: (workspace: string) => string;
-  label: "screenHead.openInApp" | "screenHead.openInChatGpt";
+  label:
+    | "screenHead.openInApp"
+    | "screenHead.openInClaudeDesktop"
+    | "screenHead.openInChatGpt";
   newTab: boolean;
 }
 
+export interface AppLinkSpec extends AppLinkTarget {
+  desktop?: AppLinkTarget;
+  newSessionHref?: (workspace: string) => string;
+}
+
+const claudeSession = (sessionId: string) =>
+  `session_${sessionId.replace(/^cse_/u, "")}`;
+
 const claudeCodeCloud: AppLinkSpec = {
-  href: (sessionId) =>
-    `https://claude.ai/code/session_${sessionId.replace(/^cse_/u, "")}`,
+  href: (sessionId) => `https://claude.ai/code/${claudeSession(sessionId)}`,
+  // Claude Desktop の公式の文書に、既にあるセッションを開く URL は無い。
+  // Claude Desktop の更新で、開かなくなることがある。
+  desktop: {
+    href: (sessionId) => `claude://code/${claudeSession(sessionId)}`,
+    label: "screenHead.openInClaudeDesktop",
+    newTab: false,
+  },
   newSessionHref: (workspace) =>
     workspace.includes("/")
       ? `https://claude.ai/code/new?repo=${encodeURIComponent(workspace)}`

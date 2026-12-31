@@ -30,6 +30,7 @@ export const ja = {
     gone: "並びから外れたこの行を外す",
     replaces: "{{id}} の出し直し",
     openInApp: "Claude アプリでこのセッションを開く",
+    openInClaudeDesktop: "Claude デスクトップアプリでこのセッションを開く",
     openInChatGpt: "ChatGPT デスクトップアプリでこのセッションを開く",
   },
   tabBar: {
@@ -153,6 +154,13 @@ export const ja = {
     copy: "コピー",
     copied: "コピーした",
     copyFailed: "コピーできなかった",
+  },
+  appLink: {
+    ways: "セッションの開き方を選ぶ",
+    sheet: "このセッションの開き方",
+    desktop: "Claude デスクトップアプリ",
+    web: "claude.ai",
+    chosen: "押したときの開き方",
   },
   fileLink: {
     ways: "開き方を選ぶ",
