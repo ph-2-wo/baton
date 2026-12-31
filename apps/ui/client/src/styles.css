@@ -1152,6 +1152,12 @@ a:focus-visible {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.sheet .wtitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 700;
+}
 .fopts {
   display: flex;
   flex-direction: column;
@@ -2295,6 +2301,30 @@ body > div[id^="dmmd-"] {
     width: 32px;
     height: 32px;
     margin: 0;
+  }
+  .applink {
+    display: flex;
+    align-items: center;
+  }
+  .applink .ways {
+    width: 24px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+  }
+  .applink .ways:hover {
+    background: var(--accent-soft);
+  }
+  .applink .ways svg {
+    width: 14px;
+    height: 14px;
   }
   .tools {
     display: flex;

@@ -1,7 +1,6 @@
 import {
   CircleCheck,
   ClipboardList,
-  ExternalLink,
   Flag,
   ListX,
   RefreshCwOff,
@@ -16,9 +15,9 @@ import type { Level } from "../../../../shared/model/limits";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import { BODY_LANG } from "../../../../shared/body-lang";
 import type { ScreenPayload } from "./api";
+import { AppLink } from "./AppLink";
 import { ExampleStar } from "./ExampleStar";
 import type { Forecast, Row } from "./rows";
-import { appLinkOf } from "./sessionOrigin";
 import { useText } from "./text";
 
 const SIGNAL: Record<Level, LucideIcon> = {
@@ -163,31 +162,5 @@ function RowHead({
         </p>
       </div>
     </>
-  );
-}
-
-function AppLink({
-  sessionId,
-  agent,
-  place,
-}: {
-  sessionId: string;
-  agent: string | null;
-  place: string | null;
-}) {
-  const t = useText();
-  const link = appLinkOf(agent, place);
-  if (link === undefined) {
-    return null;
-  }
-  return (
-    <a
-      href={link.href(sessionId)}
-      target={link.newTab ? "_blank" : undefined}
-      rel={link.newTab ? "noopener noreferrer" : undefined}
-      aria-label={t(link.label)}
-    >
-      <ExternalLink strokeWidth={1.8} aria-hidden="true" />
-    </a>
   );
 }

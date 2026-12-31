@@ -11,6 +11,13 @@ describe("appLinkOf", () => {
     expect(link?.newTab).toBe(true);
   });
 
+  it("claude-code かつ cloud のセッションは、Claude デスクトップアプリのセッションの URL を、同じタブから開くこともできる", () => {
+    const desktop = appLinkOf("claude-code", "cloud")?.desktop;
+    expect(desktop?.href("cse_01abc")).toBe("claude://code/session_01abc");
+    expect(desktop?.label).toBe("screenHead.openInClaudeDesktop");
+    expect(desktop?.newTab).toBe(false);
+  });
+
   it("claude-code かつ cloud のセッションは、workspace が owner/repo の形ならそのリポジトリを選んで、そうでなければ選ばずに、新しいセッションを立てる", () => {
     const link = appLinkOf("claude-code", "cloud");
     expect(link?.newSessionHref?.("o/r")).toBe(
@@ -27,6 +34,7 @@ describe("appLinkOf", () => {
     expect(link?.label).toBe("screenHead.openInChatGpt");
     expect(link?.newTab).toBe(false);
     expect(link?.newSessionHref).toBeUndefined();
+    expect(link?.desktop).toBeUndefined();
   });
 
   it.each([
