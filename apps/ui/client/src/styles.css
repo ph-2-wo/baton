@@ -835,7 +835,12 @@ body {
   height: 44px;
   margin: -2px auto -2px -2px;
 }
-.lbtn[aria-pressed="true"] {
+.xbtn {
+  width: 44px;
+  height: 44px;
+}
+.lbtn[aria-pressed="true"],
+.xbtn[aria-expanded="true"] {
   background: var(--warn-soft);
   color: var(--warn);
   border-radius: 50%;

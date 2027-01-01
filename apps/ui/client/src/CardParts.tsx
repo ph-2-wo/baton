@@ -7,10 +7,10 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import type { CardContent, Part } from "../../../../shared/model/card";
 import { itemAt } from "../../../../shared/diff";
-import { Pressable, useRevealOpened } from "./Changed";
+import { GoneButton, Pressable, WithPreviousButton } from "./Changed";
 import { DiffView } from "./Diff";
 import { useTermPlan } from "./Glossary";
 import { Images } from "./Images";
@@ -19,7 +19,7 @@ import { MapView } from "./Map";
 import { Markdown } from "./Markdown";
 import { Mermaid } from "./Mermaid";
 import { QuantityBars } from "./Quantity";
-import { LANG, useText } from "./text";
+import { useText } from "./text";
 
 function PartBody({
   p,
@@ -67,13 +67,22 @@ function PartView({
     return <div className="xb">{view}</div>;
   }
   if (change?.kind === "changed") {
+    const label = t("cardParts.previousPart");
+    const panel = <PartBody p={change.before} marks={[]} />;
+    if (p.part === "image" || p.part === "mermaid") {
+      return (
+        <WithPreviousButton label={label} panel={panel}>
+          {view}
+        </WithPreviousButton>
+      );
+    }
     return (
       <Pressable
         tag="div"
         props={{}}
         inside={false}
-        label={t("cardParts.previousPart")}
-        panel={<PartBody p={change.before} marks={[]} />}
+        label={label}
+        panel={panel}
       >
         {view}
       </Pressable>
@@ -92,42 +101,17 @@ const PART_ICON: Record<Part["part"], LucideIcon> = {
 };
 
 function GonePart({ part }: { part: Part }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const boxRef = useRef<HTMLDivElement>(null);
-  useRevealOpened(open, boxRef, false);
   const Icon = PART_ICON[part.part];
   const t = useText();
   return (
-    <>
-      <button
-        type="button"
-        className="ptomb"
-        lang={LANG}
-        aria-label={t("cardParts.partRemoved", {
-          part: t(`cardParts.partName.${part.part}`),
-        })}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        <Icon strokeWidth={1.6} aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          ref={boxRef}
-          className="xo"
-          id={id}
-          onClick={() => {
-            setOpen(false);
-          }}
-        >
-          <PartBody p={part} marks={[]} />
-        </div>
-      )}
-    </>
+    <GoneButton
+      label={t("cardParts.partRemoved", {
+        part: t(`cardParts.partName.${part.part}`),
+      })}
+      panel={<PartBody p={part} marks={[]} />}
+    >
+      <Icon strokeWidth={1.6} aria-hidden="true" />
+    </GoneButton>
   );
 }
 

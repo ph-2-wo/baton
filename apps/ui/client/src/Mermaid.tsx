@@ -122,7 +122,7 @@ export function Mermaid({ code }: { code: string }) {
     );
   };
   return (
-    <div className="fig" onClick={open}>
+    <div className="fig" data-own-press onClick={open}>
       {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- mermaid の securityLevel "strict" が消毒した SVG に、tone の印として決まった形を足すだけ（tone.ts）。 */}
       <div className="mermaid" dangerouslySetInnerHTML={{ __html: svg }} />
       <ZoomHint label={t("mermaid.zoom")} />

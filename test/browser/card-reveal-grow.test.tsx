@@ -2,17 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
-import type { CardHistory } from "../../shared/model/responses";
 import type { Part } from "../../shared/model/card";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState, newServer, seedHistory } from "./gateway-fake";
-import { action, chainOf } from "./gateway-seed";
+import { fakeState, newServer } from "./gateway-fake";
 import { cardOf, openCards } from "./card-helpers";
+import { servePartVersions } from "./part-versions";
 import {
   bodyOf,
   controlled,
   paragraphs,
-  pressedOf,
   scrollBodyToEnd,
   spanInBody,
 } from "./body-scroll";
@@ -33,42 +31,8 @@ afterEach(async () => {
 // 段落を先に足すのは、本文を縦にスクロールできる高さにするため。
 const lead = `${paragraphs("前置き", 30)}\n\n`;
 const textOf = (version: number) => `${lead}G 第${String(version)}版の文です。`;
-
-const contentOf = (h: CardHistory, version: number) => {
-  const found = h.contents.find((k) =>
-    k.content.parts.some(
-      (p) => p.part === "text" && p.body === textOf(version),
-    ),
-  );
-  if (found === undefined) {
-    throw new Error(`A${String(version)} の中身が無い`);
-  }
-  return found.content;
-};
-
 const serveChain = (before: Part[], now: Part[]) => {
-  const chain = chainOf("action", {
-    seqs: [1, 2],
-    versions: [
-      [{ key: "c", body: textOf(1) }],
-      [{ key: "c", body: textOf(2) }],
-    ],
-    seenThrough: 1,
-    comparedWith: 1,
-    changedSinceSeen: ["c"],
-    changed: ["c"],
-  });
-  contentOf(chain.history, 1).parts.push(...before);
-  contentOf(chain.history, 2).parts.push(...now);
-  for (const c of chain.fields.cards) {
-    if (c.content === undefined) {
-      throw new Error("今の版のカードに中身が無い");
-    }
-    c.content.parts.push(...now);
-    c.parts.push(...now.map((p) => p.part));
-  }
-  fakeState.server = newServer({ actions: [action(2, chain.fields)] });
-  seedHistory(fakeState.server, "action", 2, chain.history);
+  servePartVersions(textOf, before, now);
 };
 
 // figure が node の id を name と番号だけにするのは、render する前に出す .mermaid の pre を低く、render した図を高くするため。
@@ -141,9 +105,9 @@ const openChanged = async (k: Pick<Kind, "now" | "drawn">, part: Part) => {
   const toggle = page.getByRole("button", { name: "前の部品", exact: true });
   scrollBodyToEnd(toggle);
   await expect
-    .poll(() => k.drawn(pressedOf(toggle)), { timeout: 5000 })
+    .poll(() => k.drawn(bodyOf(toggle.element())), { timeout: 5000 })
     .toBe(true);
-  return openAtEnd(toggle, pressedOf(toggle));
+  return openAtEnd(toggle, toggle.element());
 };
 
 const cases = [
