@@ -39,6 +39,7 @@ export function useCommentEditor({
   forgetDraft,
 }: Args) {
   const writes = useCommentWrites(sessionId, scope);
+  const sending = writes.add.isPending || writes.edit.isPending;
   const [editing, setEditing] = useState<number | null>(null);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const nextKeyRef = useRef(0);
@@ -94,7 +95,7 @@ export function useCommentEditor({
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || !target || exceedsLimit(draft)) {
+    if (!text || !target || exceedsLimit(draft) || sending) {
       return;
     }
     const was = editing;
@@ -160,6 +161,6 @@ export function useCommentEditor({
     send,
     resend,
     remove,
-    sending: writes.add.isPending || writes.edit.isPending,
+    sending,
   };
 }
