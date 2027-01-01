@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import {
   createElement,
   useId,
@@ -66,23 +67,65 @@ function watchGrowth(body: HTMLElement, pressed: Element, box: HTMLElement) {
 }
 
 /**
- * 押した要素を box から探すので、box は、inside なら押した要素の子に、でなければ押した要素の次に置く。
+ * pressed は、box を開く要素にする。
+ * box が本文の scrollport より高いとき、pressed の上端が残る所で送りを止める。
  */
-export function useRevealOpened(
+function useRevealOpened(
   open: boolean,
+  pressed: RefObject<HTMLElement | null>,
   box: RefObject<HTMLElement | null>,
-  inside: boolean,
 ) {
   useLayoutEffect(() => {
     const b = box.current;
-    const pressed = inside ? b?.parentElement : b?.previousElementSibling;
+    const p = pressed.current;
     const body = b?.closest<HTMLElement>(".cb");
-    if (!open || !b || !pressed || !body) {
+    if (!open || !b || !p || !body) {
       return;
     }
-    reveal(body, pressed, b);
-    return watchGrowth(body, pressed, b);
-  }, [open, box, inside]);
+    reveal(body, p, b);
+    return watchGrowth(body, p, b);
+  }, [open, pressed, box]);
+}
+
+// data-own-press は、中で起きた click イベントで toggleOnOwnClick に開閉させない要素に付ける。
+const OWN_PRESS = 'a, button, [role="button"], [data-own-press]';
+
+// currentTarget の中の要素で起きた click イベントも、currentTarget の onClick に bubble する。
+const isOwnClick = (e: MouseEvent) =>
+  e.target instanceof Element &&
+  e.target.closest(`${OWN_PRESS}, .xk, .xo`) === e.currentTarget &&
+  (window.getSelection()?.toString() ?? "") === "";
+
+function usePrevious<T extends HTMLElement>(panel: ReactNode | null) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const pressedRef = useRef<T>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useRevealOpened(open, pressedRef, boxRef);
+  const toggle = () => {
+    setOpen((o) => !o);
+  };
+  const toggleOnOwnClick = (e: MouseEvent) => {
+    if (isOwnClick(e)) {
+      toggle();
+    }
+  };
+  return {
+    pressedRef,
+    toggleOnOwnClick,
+    buttonProps: {
+      lang: LANG,
+      "aria-expanded": open,
+      "aria-controls": open ? id : undefined,
+      onClick: toggle,
+    } as const,
+    box:
+      panel !== null && open ? (
+        <div className="xo" id={id} ref={boxRef} onClick={toggleOnOwnClick}>
+          {panel}
+        </div>
+      ) : null,
+  };
 }
 
 /**
@@ -104,55 +147,22 @@ export function Pressable({
   panel: ReactNode | null;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const boxRef = useRef<HTMLDivElement>(null);
-  useRevealOpened(open, boxRef, inside);
+  const { pressedRef, toggleOnOwnClick, buttonProps, box } = usePrevious(panel);
   const pressable = panel !== null;
-  const toggle = () => {
-    setOpen((o) => !o);
-  };
-  const onClick = (e: MouseEvent) => {
-    const target = e.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    // Pressable の host が入れ子のとき、内側の host で起きた click イベントは、外側の host の onClick にも bubble する。
-    if (
-      target.closest("a, .gl, .flink") ||
-      target.closest(".xk") !== e.currentTarget ||
-      (window.getSelection()?.toString() ?? "") !== ""
-    ) {
-      return;
-    }
-    toggle();
-  };
-  const box =
-    pressable && open ? (
-      <div
-        className="xo"
-        id={id}
-        ref={boxRef}
-        onClick={inside ? undefined : toggle}
-      >
-        {panel}
-      </div>
-    ) : null;
   const host = createElement(
     tag,
     {
       ...props,
+      ref: pressedRef,
       className: classes(props.className, "xb", pressable && "xk"),
-      onClick: pressable ? onClick : undefined,
+      onClick: pressable ? toggleOnOwnClick : undefined,
     },
     pressable && (
       <button
         type="button"
         className="xt"
-        lang={LANG}
         aria-label={label}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
+        {...buttonProps}
       />
     ),
     children,
@@ -163,6 +173,63 @@ export function Pressable({
   ) : (
     <>
       {host}
+      {box}
+    </>
+  );
+}
+
+export function WithPreviousButton({
+  label,
+  panel,
+  children,
+}: {
+  label: string;
+  panel: ReactNode;
+  children: ReactNode;
+}) {
+  const { pressedRef, buttonProps, box } =
+    usePrevious<HTMLButtonElement>(panel);
+  return (
+    <>
+      <div className="xb">
+        {children}
+        <button
+          type="button"
+          ref={pressedRef}
+          className="ccbtn xbtn"
+          aria-label={label}
+          {...buttonProps}
+        >
+          <History strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </div>
+      {box}
+    </>
+  );
+}
+
+export function GoneButton({
+  label,
+  panel,
+  children,
+}: {
+  label: string;
+  panel: ReactNode;
+  children: ReactNode;
+}) {
+  const { pressedRef, buttonProps, box } =
+    usePrevious<HTMLButtonElement>(panel);
+  return (
+    <>
+      <button
+        type="button"
+        ref={pressedRef}
+        className="ptomb"
+        aria-label={label}
+        {...buttonProps}
+      >
+        {children}
+      </button>
       {box}
     </>
   );

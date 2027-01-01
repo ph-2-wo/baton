@@ -95,6 +95,7 @@ export function Images({ images }: { images: ImageRef[] }) {
     return (
       <figure
         key={i}
+        data-own-press
         onClick={() => {
           void open(i);
         }}

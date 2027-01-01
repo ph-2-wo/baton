@@ -52,7 +52,7 @@ export function FileLink({
       ? undefined
       : choice;
   return (
-    <span className="flink">
+    <span className="flink" data-own-press>
       <a
         href={editor ? editorUrl(editor, file) : fileUrl(file)}
         onClick={(e) => {
