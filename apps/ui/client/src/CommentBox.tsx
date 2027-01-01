@@ -7,6 +7,7 @@ interface Props {
   setDraft: (s: string) => void;
   boxRef: RefObject<HTMLTextAreaElement | null>;
   onRememberCaret: () => void;
+  onSubmit: () => void;
   over: boolean;
 }
 
@@ -15,6 +16,7 @@ export function CommentBox({
   setDraft,
   boxRef,
   onRememberCaret,
+  onSubmit,
   over,
 }: Props) {
   const t = useText();
@@ -30,6 +32,19 @@ export function CommentBox({
         onFocus={onRememberCaret}
         onChange={(e) => {
           setDraft(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (
+            e.key !== "Enter" ||
+            !(e.metaKey || e.ctrlKey) ||
+            e.nativeEvent.isComposing
+          ) {
+            return;
+          }
+          e.preventDefault();
+          if (!e.repeat) {
+            onSubmit();
+          }
         }}
       />
       <button

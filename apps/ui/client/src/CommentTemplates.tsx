@@ -164,7 +164,7 @@ export function useTemplateEditor({
   };
 
   const save = async () => {
-    if (!fits || selected === null) {
+    if (!fits || selected === null || busy) {
       return;
     }
     const id = selected;

@@ -123,6 +123,9 @@ export function CommentSheet(props: Props) {
         setDraft={setDraft}
         boxRef={boxRef}
         onRememberCaret={tpl.placed}
+        onSubmit={() => {
+          void (tpl.editing ? tpl.save() : send());
+        }}
         over={over}
       />
       <CommentActions
