@@ -11,7 +11,8 @@ import { CommentBox } from "./CommentBox";
 import { CommentList } from "./CommentList";
 import { TemplateRow } from "./CommentTemplateRow";
 import { useTemplateEditor } from "./CommentTemplates";
-import { isPendingComment, type ItemRef } from "./queries";
+import { isPendingComment } from "./commentWrites";
+import type { ItemRef } from "./queries";
 import { exceedsLimit, useCommentEditor } from "./useCommentEditor";
 import { useText } from "./text";
 

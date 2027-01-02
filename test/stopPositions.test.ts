@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  keptStop,
   laneReInitTarget,
   railAt,
   railPlace,
@@ -7,7 +8,6 @@ import {
   railScrollTo,
   railScrollVelocity,
   railRelease,
-  reInitTarget,
   slotHeight,
   stopAt,
 } from "../apps/ui/client/src/stopPositions";
@@ -171,27 +171,46 @@ describe("railRelease", () => {
   });
 });
 
-describe("reInitTarget", () => {
-  const none = { width: 360, kept: 2, current: 2, opened: -1, closed: false };
+describe("keptStop", () => {
+  const before = ["why", "how", "cost", "(answer)"];
 
-  it("does not move a deck while it is hidden with no width, even when its place was squashed to the first", () => {
-    expect(reInitTarget({ ...none, width: 0, current: 0 })).toBeNull();
+  it("stays on the slide that was shown when the slides around it change", () => {
+    expect(
+      keptStop({
+        want: "cost",
+        shown: "cost",
+        before,
+        after: ["why", "cost", "(answer)"],
+      }),
+    ).toBe(1);
   });
 
-  it("moves a deck that is shown again back to the place it was left at, which is the opening stop for a deck made hidden", () => {
-    expect(reInitTarget({ ...none, current: 0 })).toBe(2);
-    expect(reInitTarget({ ...none, kept: 3, current: 0 })).toBe(3);
+  it("goes to the nearest slide before it when the slide is not there any more, and to the first when none of them is", () => {
+    const gone = { want: "cost", shown: "cost", before };
+    expect(keptStop({ ...gone, after: ["why", "how", "(answer)"] })).toBe(1);
+    expect(keptStop({ ...gone, after: ["why", "(answer)"] })).toBe(0);
+    expect(keptStop({ ...gone, after: ["new", "(answer)"] })).toBe(0);
   });
 
-  it("keeps the place on a rebuild with nothing to do, such as a resize while shown", () => {
-    expect(reInitTarget(none)).toBeNull();
+  it("comes back to the slide the user chose when it is there again", () => {
+    expect(
+      keptStop({
+        want: "cost",
+        shown: "how",
+        before: ["why", "how", "(answer)"],
+        after: before,
+      }),
+    ).toBe(2);
   });
 
-  it("moves to a removed card that was opened, and back to the card before when one was closed", () => {
-    expect(reInitTarget({ ...none, opened: 4 })).toBe(4);
-    expect(reInitTarget({ ...none, closed: true })).toBe(1);
-    expect(reInitTarget({ ...none, kept: 0, current: 0, closed: true })).toBe(
-      0,
-    );
+  it("goes to the slide before the shown one when nothing is wanted and the shown one went away", () => {
+    expect(
+      keptStop({
+        want: null,
+        shown: "risk",
+        before: ["why", "risk", "how"],
+        after: ["why", "how"],
+      }),
+    ).toBe(0);
   });
 });

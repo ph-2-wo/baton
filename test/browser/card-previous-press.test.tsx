@@ -17,7 +17,7 @@ afterEach(async () => {
   queryClient.clear();
 });
 
-const textOf = (version: number) => `第${String(version)}版です。`;
+const textOf = (version: number) => `${String(version)}つ目です。`;
 
 // 全画面は Screen が描くので、全画面を見るテストだけが画面全体を描く。
 const openWithViewer = async (before: Part[], now: Part[]) => {
@@ -173,7 +173,7 @@ describe("変わった地図", () => {
 
 describe("変わった箇条書き", () => {
   const list = (body: string): Part => ({ part: "text", body });
-  // この版の文（servePartVersions の textOf）にも「前の文」のボタンが付くので、後ろの部品のボタンを見る。
+  // このバージョンの文（servePartVersions の textOf）にも「前の文」のボタンが付くので、後ろの部品のボタンを見る。
   const marks = () => button("前の文");
 
   it("中のコードをコピーしても、前の文は開かない", async () => {

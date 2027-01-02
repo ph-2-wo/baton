@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState, newServer, seedHistory } from "./gateway-fake";
+import { fakeState, newServer, seedEarlier } from "./gateway-fake";
 import { action, chainOf } from "./gateway-seed";
 import {
   controlled,
@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 const serveTwoVersions = (before: string, now: string) => {
-  const { fields, history } = chainOf("action", {
+  const { fields, earlier } = chainOf("action", {
     seqs: [1, 2],
     versions: [[{ key: "c", body: before }], [{ key: "c", body: now }]],
     seenThrough: 1,
@@ -36,7 +36,7 @@ const serveTwoVersions = (before: string, now: string) => {
     changed: ["c"],
   });
   fakeState.server = newServer({ actions: [action(2, fields)] });
-  seedHistory(fakeState.server, "action", 2, history);
+  seedEarlier(fakeState.server, "action", 2, earlier);
 };
 
 const card = () => page.getByRole("article").first();

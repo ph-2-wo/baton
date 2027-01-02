@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup } from "vitest-browser-react";
-import type { CardHistory } from "../../shared/model/responses";
+import type { Part } from "../../shared/model/card";
 import { queryClient } from "../../apps/ui/client/src/queries";
-import { fakeState, newServer, seedHistory } from "./gateway-fake";
+import { fakeState, newServer, seedEarlier } from "./gateway-fake";
 import { action, chainOf, type VersionCard } from "./gateway-seed";
 import { cardOf, openCards } from "./card-helpers";
 import {
@@ -32,14 +32,14 @@ const c: VersionCard = { key: "c", body: "C の文です。" };
 const z: VersionCard = { key: "z", body: "Z の文です。" };
 const x = (n: number): VersionCard => ({
   key: "x",
-  body: `X 第${String(n)}版の文です。`,
+  body: `X の${String(n)}つ目の文です。`,
   title: `X 見出し${String(n)}`,
 });
 const y: VersionCard = { key: "y", body: "Y の文です。" };
 
-const serve = ({ fields, history }: ReturnType<typeof chainOf>) => {
+const serve = ({ fields, earlier }: ReturnType<typeof chainOf>) => {
   fakeState.server = newServer({ actions: [action(3, fields)] });
-  seedHistory(fakeState.server, "action", 3, history);
+  seedEarlier(fakeState.server, "action", 3, earlier);
 };
 
 const withTombs = () =>
@@ -65,25 +65,23 @@ const openTombs = async () => {
 };
 
 const tomb = (name: string) => page.getByRole("button", { name, exact: true });
-const tombX = () => tomb("X の見出し（3版目で外した）");
-const tombY = () => tomb("Y の文（2版目で外した）");
-const tombZ = () => tomb("外したカード（3版目で外した）");
+const tombX = () => tomb("X の見出し（N3 で外した）");
+const tombY = () => tomb("Y の文（N2 で外した）");
+const tombZ = () => tomb("外したカード（N3 で外した）");
 const opened = () =>
   page
     .getByRole("article")
     .filter({ has: page.getByRole("button", { name: "閉じる", exact: true }) });
 const closeButton = () =>
   page.getByRole("button", { name: "閉じる", exact: true });
-const pill = (name: string) =>
-  opened().getByRole("button", { name, exact: true });
 const stops = () => prog(0);
 
 describe("閉じた跡", () => {
-  it("名前に外した版を入れ、外した版の番号と見出しを出す。見出しの無い跡は、番号だけ", async () => {
+  it("名前に外したバージョンを入れ、外したバージョンの番号と見出しを出す。見出しの無い跡は、番号だけ", async () => {
     await openTombs();
-    await expect.element(tombX()).toHaveTextContent("X の見出し3");
-    await expect.element(tombY()).toHaveTextContent("Y の文2");
-    await expect.element(tombZ()).toHaveTextContent("3");
+    await expect.element(tombX()).toHaveTextContent("X の見出しN3");
+    await expect.element(tombY()).toHaveTextContent("Y の文N2");
+    await expect.element(tombZ()).toHaveTextContent("N3");
   });
 
   it("続く跡は、幅 44px の帯に縦に積む", async () => {
@@ -120,13 +118,13 @@ describe("閉じた跡", () => {
 });
 
 describe("開いた跡", () => {
-  it("押すと元の幅のカードに開き、止まる位置が増えて、そのカードへ送る。最後に出ていた版の中身と見出しを出す", async () => {
+  it("押すと元の幅のカードに開き、止まる位置が増えて、そのカードへ送る。最後に出ていたバージョンの中身と見出しを出す", async () => {
     await openTombs();
     await userEvent.click(tombX());
     await expect.element(tombX()).not.toBeInTheDocument();
     await expect.element(stops()).toHaveAttribute("aria-valuemax", "4");
     await expect
-      .element(opened().getByText("X 第2版の文です。"))
+      .element(opened().getByText("X の2つ目の文です。"))
       .toBeInViewport({ ratio: 0.5 });
     await expect
       .element(opened().getByRole("heading", { name: "X 見出し2" }))
@@ -134,23 +132,6 @@ describe("開いた跡", () => {
     await expect
       .element(opened().getByRole("button", { name: /コメント/u }))
       .not.toBeInTheDocument();
-  });
-
-  it("版の番号で、出ていた版の中身を選べる。外した版の番号は押せない", async () => {
-    await openTombs();
-    await userEvent.click(tombX());
-    await expect
-      .element(pill("2版目（N2）"))
-      .toHaveAttribute("aria-pressed", "true");
-    await expect.element(pill("3版目（N3）")).toBeDisabled();
-    await userEvent.click(pill("1版目（N1）"));
-    await expect.element(opened().getByText("X 第1版の文です。")).toBeVisible();
-    await expect
-      .element(opened().getByRole("heading", { name: "X 見出し1" }))
-      .toBeVisible();
-    await expect
-      .element(pill("1版目（N1）"))
-      .toHaveAttribute("aria-pressed", "true");
   });
 
   it("見出しの無いカードは、見出しを出さず、本文だけを出す", async () => {
@@ -162,11 +143,9 @@ describe("開いた跡", () => {
     await expect.element(opened().getByRole("heading")).not.toBeInTheDocument();
   });
 
-  it("閉じるボタンで跡に戻り、開く前にいたカードに戻る。開き直すと、最後に出ていた版から", async () => {
+  it("閉じるボタンで跡に戻り、開く前にいたカードに戻る。開き直すと、また中身を出す", async () => {
     await openTombs();
     await userEvent.click(tombX());
-    await userEvent.click(pill("1版目（N1）"));
-    await expect.element(opened().getByText("X 第1版の文です。")).toBeVisible();
     await userEvent.click(closeButton());
     await expect.element(tombX()).toBeVisible();
     await expect.element(opened()).not.toBeInTheDocument();
@@ -176,7 +155,9 @@ describe("開いた跡", () => {
       .element(cardOf("C の文です。"))
       .not.toBeInViewport({ ratio: 0.5 });
     await userEvent.click(tombX());
-    await expect.element(opened().getByText("X 第2版の文です。")).toBeVisible();
+    await expect
+      .element(opened().getByText("X の2つ目の文です。"))
+      .toBeVisible();
   });
 
   it("跡を2つ開いても、1つを閉じると、そのカードだけが跡に戻り、もう1つは開いたまま", async () => {
@@ -190,9 +171,10 @@ describe("開いた跡", () => {
     await expect.poll(() => closeButton().elements().length).toBe(1);
   });
 
-  it("開いた跡の版を読めなかったとき、読めなかったことを出す", async () => {
-    await openTombs();
-    fakeState.server.failing.add("loadCardHistory");
+  it("外したカードの中身を読めなかったとき、読めなかったことを出す", async () => {
+    serve(withTombs());
+    fakeState.server.failing.add("loadEarlierVersions");
+    await openCards(cardOf("A の文です。"));
     await userEvent.click(tombX());
     await expect
       .poll(
@@ -202,7 +184,7 @@ describe("開いた跡", () => {
             .elements().length,
         { timeout: 5000 },
       )
-      .toBe(2);
+      .toBe(1);
   });
 });
 
@@ -211,37 +193,26 @@ describe("外した部品の跡", () => {
     lead = "",
     goneBody = "外れた部品の文です。",
   }: { lead?: string; goneBody?: string } = {}) => {
+    const gonePart: Part = { part: "text", body: goneBody };
     const chain = chainOf("action", {
       seqs: [1, 2, 3],
       versions: [
-        [{ key: "c", body: "G 第1版の文です。" }],
-        [{ key: "c", body: `${lead}G 第2版の文です。` }],
-        [{ key: "c", body: `${lead}G 第3版の文です。` }],
+        [{ key: "c", body: "G の1つ目の文です。" }],
+        [{ key: "c", body: `${lead}G の2つ目の文です。`, more: [gonePart] }],
+        [{ key: "c", body: `${lead}G の3つ目の文です。` }],
       ],
       seenThrough: 2,
       comparedWith: 2,
       changedSinceSeen: ["c"],
       changed: ["c"],
     });
-    const secondOf = (h: CardHistory) => {
-      const found = h.contents.find((k) =>
-        k.content.parts.some(
-          (p) => p.part === "text" && p.body === `${lead}G 第2版の文です。`,
-        ),
-      );
-      if (found === undefined) {
-        throw new Error("A2 の中身が無い");
-      }
-      found.content.parts.push({ part: "text", body: goneBody });
-    };
-    secondOf(chain.history);
     serve(chain);
-    await openCards(cardOf("G 第3版の文です。"));
+    await openCards(cardOf("G の3つ目の文です。"));
   };
   const gone = () =>
     page.getByRole("button", { name: "文章の部品を外した", exact: true });
 
-  it("比べる版にあって今の版に無い部品の跡が出て、押すと前の部品が開き、もう一度押すか開いた箱を押すと閉じる", async () => {
+  it("比べるバージョンにあって今のバージョンに無い部品の跡が出て、押すと前の部品が開き、もう一度押すか開いた箱を押すと閉じる", async () => {
     await openGone();
     await expect.element(gone()).toHaveAttribute("aria-expanded", "false");
     await expect

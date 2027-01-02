@@ -6,6 +6,9 @@ import type {
 } from "../../../../shared/model/responses";
 import { itemAt } from "../../../../shared/diff";
 
+// 括弧を付けるのは、カードの key（KEY_PATTERN）と重ならないため。
+export const ANSWER_STOP = "(answer)";
+
 export type DeckItem =
   | { kind: "card"; card: CardSummary }
   | { kind: "removed"; removed: RemovedCardRef }
@@ -58,81 +61,22 @@ export const isChangedCard = (
   card: CardSummary,
 ): boolean => item.changed_since_seen.includes(card.card_id);
 
-export const comparedAt = (item: ScreenAction | ScreenRequest): number =>
-  item.compared_with === null ? -1 : item.chain.indexOf(item.compared_with);
-
-export function compareCardId(
-  item: ScreenAction | ScreenRequest,
-  card: CardSummary,
-  cardIds: readonly (number | null)[] | undefined,
-  past: boolean,
-): number | null {
-  if (past || !isChangedCard(item, card)) {
-    return null;
-  }
-  return cardIds?.[comparedAt(item)] ?? null;
-}
-
-export function stopMarks(
+const stopParts = (
   item: ScreenAction | ScreenRequest,
   opened: ReadonlySet<string>,
-): boolean[] {
-  return deckParts(item, opened).flatMap((p) =>
-    p.kind === "strip"
-      ? []
-      : [p.kind === "card" && isChangedCard(item, p.card)],
-  );
-}
+) => deckParts(item, opened).filter((p) => p.kind !== "strip");
+
+export const stopMarks = (
+  item: ScreenAction | ScreenRequest,
+  opened: ReadonlySet<string>,
+  answerChanged: boolean,
+): boolean[] =>
+  stopParts(item, opened).map((p) => {
+    if (p.kind === "answer") {
+      return answerChanged;
+    }
+    return p.kind === "card" && isChangedCard(item, p.card);
+  });
 
 export const firstChangedStop = (item: ScreenAction | ScreenRequest): number =>
-  Math.max(0, stopMarks(item, new Set()).indexOf(true));
-
-export interface VersionRun {
-  from: number;
-  to: number;
-}
-
-export function versionRuns(cardIds: (number | null)[]): VersionRun[] {
-  const runs: VersionRun[] = [];
-  for (const [i, id] of cardIds.entries()) {
-    const run = runs.at(-1);
-    if (run !== undefined && cardIds[run.from] === id) {
-      run.to = i;
-    } else {
-      runs.push({ from: i, to: i });
-    }
-  }
-  return runs;
-}
-
-export const pickVersion = (run: VersionRun, currentAt: number): number =>
-  run.from <= currentAt && currentAt <= run.to ? currentAt : run.from;
-
-// scrollLeftToShow の targets は優先する順に並べる（全部が収まらないときは、先頭のものだけを見せる）。
-export interface Span {
-  left: number;
-  right: number;
-}
-
-export function scrollLeftToShow(
-  scrollLeft: number,
-  viewWidth: number,
-  targets: Span[],
-): number {
-  const [first] = targets;
-  if (first === undefined) {
-    return scrollLeft;
-  }
-  const all = {
-    left: Math.min(...targets.map((t) => t.left)),
-    right: Math.max(...targets.map((t) => t.right)),
-  };
-  const span = all.right - all.left <= viewWidth ? all : first;
-  if (span.left < scrollLeft) {
-    return span.left;
-  }
-  if (span.right > scrollLeft + viewWidth) {
-    return span.right - viewWidth;
-  }
-  return scrollLeft;
-}
+  Math.max(0, stopMarks(item, new Set(), false).indexOf(true));

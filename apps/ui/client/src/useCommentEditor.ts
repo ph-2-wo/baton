@@ -5,7 +5,7 @@ import {
 } from "../../../../shared/model/limits";
 import type { CommentTarget } from "./CommentSheet";
 import { logUnexpected } from "./failureKind";
-import { useCommentWrites } from "./queries";
+import { useCommentWrites } from "./commentWrites";
 import { useFailMarks } from "./useFailMarks";
 import type { ScreenScope } from "../../../../shared/model/responses";
 

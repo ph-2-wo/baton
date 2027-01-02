@@ -1,7 +1,7 @@
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-export const SCROLLABLE = ".tbl, .vers";
+export const SCROLLABLE = ".tbl";
 
 function passWheelX(row: HTMLElement, isFrozen: () => boolean): () => void {
   const wheel = (e: WheelEvent) => {

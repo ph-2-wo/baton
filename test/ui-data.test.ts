@@ -404,12 +404,12 @@ describe("comments", () => {
     ).toMatchObject({ status: 404, body: { error: "user_request_not_found" } });
     const d = await data(t);
     expect(d.requests[0]).toMatchObject({
-      comments: [
+      chain_comments: [
         { comment_id: 2, text: "設定値 は abc" },
         { comment_id: 3, text: "カードへ" },
       ],
     });
-    expect(itemAt(d.actions, 0).comments).toEqual([
+    expect(itemAt(d.actions, 0).chain_comments).toEqual([
       expect.objectContaining({ text: "アクションへ" }),
     ]);
   });

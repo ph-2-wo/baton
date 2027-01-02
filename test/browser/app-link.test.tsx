@@ -18,11 +18,11 @@ const head = (agent: string, place: string, sessionId: string) =>
         scope: "open",
         error: null,
         onDropGone: vi.fn<() => void>(),
+        earlier: { versions: [], error: null, retry: vi.fn<() => void>() },
         row: {
           kind: "action",
           id: "action-1",
           label: "N1",
-          replaces: "",
           forecast: null,
           q: "",
           a: "t",

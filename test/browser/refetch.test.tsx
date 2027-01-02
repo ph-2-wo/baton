@@ -57,7 +57,7 @@ async function closeCommentSheet() {
 
 beforeEach(() => {
   fakeState.server = newServer({
-    actions: [action(9, { comments: [comment(500, 9, "元のコメント")] })],
+    actions: [action(9, { chain_comments: [comment(500, 9, "元のコメント")] })],
   });
 });
 

@@ -35,7 +35,7 @@ async function openSheet() {
 
 beforeEach(() => {
   fakeState.server = newServer({
-    actions: [action(9, { comments: [comment(500, 9, "元のコメント")] })],
+    actions: [action(9, { chain_comments: [comment(500, 9, "元のコメント")] })],
     commentTemplates: [{ id: 100, body: "元の定型文" }],
   });
 });

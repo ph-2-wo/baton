@@ -23,22 +23,20 @@ export function Spinner() {
   );
 }
 
-// tombKey から付ける data-tomb と data-key は、Deck.tsx が RemovedCard の開閉を見つけるのに読む。
+// stopKey から付ける data-key は、Deck.tsx が、スライドの並びが変わった後に出すスライドを見つけるのに読む。
 export function CardShell({
   head,
   children,
-  versions,
   foot,
   comment,
-  tombKey,
+  stopKey,
   className = "",
 }: {
   head?: ReactNode;
   children: ReactNode;
-  versions?: ReactNode;
   foot?: ReactNode;
   comment: CommentButton | null;
-  tombKey?: string;
+  stopKey: string;
   className?: string;
 }) {
   const t = useText();
@@ -52,15 +50,13 @@ export function CardShell({
   return (
     <article
       className={`card${className}${hasFoot ? "" : " nofoot"}`}
-      data-tomb={tombKey === undefined ? undefined : "open"}
-      data-key={tombKey}
+      data-key={stopKey}
     >
       {head}
       {/* この中で translation を置く要素には、この div の BODY_LANG でなく LANG を lang に付ける。 */}
       <div className="cb" lang={BODY_LANG}>
         {children}
       </div>
-      {versions}
       <div className="cf">
         {foot}
         {comment && (

@@ -41,7 +41,7 @@ async function editAndSend(text: string) {
 
 beforeEach(() => {
   fakeState.server = newServer({
-    actions: [action(9, { comments: [comment(500, 9, "元のコメント")] })],
+    actions: [action(9, { chain_comments: [comment(500, 9, "元のコメント")] })],
   });
 });
 
@@ -162,7 +162,7 @@ describe("コメントのシートの宛先と一覧", () => {
     await vi.waitFor(() => {
       expect(
         fakeState.server.actions.flatMap((a) =>
-          a.comments.map((c) => [c.card_id, c.text]),
+          a.chain_comments.map((c) => [c.card_id, c.text]),
         ),
       ).toEqual([
         [null, "元のコメント"],
@@ -175,7 +175,7 @@ describe("コメントのシートの宛先と一覧", () => {
     fakeState.server = newServer({
       actions: [action(9)],
       requests: [
-        request(5, { comments: [comment(700, 5, "お願いのコメント")] }),
+        request(5, { chain_comments: [comment(700, 5, "お願いのコメント")] }),
       ],
     });
     await openSheetFor({
@@ -200,7 +200,7 @@ describe("コメントのシートの宛先と一覧", () => {
     fakeState.server = newServer({
       actions: [
         action(9, {
-          comments: [
+          chain_comments: [
             comment(500, 9, "元のコメント"),
             onCard(501, "カードの件"),
           ],
@@ -216,7 +216,7 @@ describe("コメントのシートの宛先と一覧", () => {
     fakeState.server = newServer({
       actions: [
         action(9, {
-          comments: [
+          chain_comments: [
             comment(500, 9, "元のコメント"),
             {
               ...comment(501, 9, "直した件"),
@@ -237,7 +237,9 @@ describe("コメントのシートの宛先と一覧", () => {
     const many = Array.from({ length: 30 }, (_, k) =>
       comment(800 + k, 9, `第${String(k + 1)}のコメント`),
     );
-    fakeState.server = newServer({ actions: [action(9, { comments: many })] });
+    fakeState.server = newServer({
+      actions: [action(9, { chain_comments: many })],
+    });
     await openSheet();
     await userEvent.fill(box(), "足したコメント");
     await userEvent.click(send());

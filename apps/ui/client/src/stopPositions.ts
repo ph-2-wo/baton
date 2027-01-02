@@ -113,26 +113,23 @@ export function railAt(
 export const railRelease = (at: number, current: number): number | null =>
   at < 0 || at === current ? null : at;
 
-// opened は、reInit の前に閉じていて今は開いている RemovedCard の scroll snap の番号で、無ければ -1。
-export interface ReInitState {
-  width: number;
-  kept: number;
-  current: number;
-  opened: number;
-  closed: boolean;
+// before と after は、変わる前と後のスライドの data-key の並びで、shown は before で出していたもの。
+// want が after に無ければ、before で shown に近い、前のスライドを出す。
+export interface KeptStop {
+  want: string | null;
+  shown: string;
+  before: readonly string[];
+  after: readonly string[];
 }
 
-export function reInitTarget(s: ReInitState): number | null {
-  if (s.width <= 0) {
-    return null;
+export function keptStop({ want, shown, before, after }: KeptStop): number {
+  if (want !== null && after.includes(want)) {
+    return after.indexOf(want);
   }
-  if (s.opened >= 0) {
-    return s.opened;
-  }
-  if (s.closed) {
-    return Math.max(0, s.kept - 1);
-  }
-  return s.current === s.kept ? null : s.kept;
+  const near = before
+    .slice(0, before.indexOf(shown) + 1)
+    .findLast((key) => after.includes(key));
+  return near === undefined ? 0 : after.indexOf(near);
 }
 
 export const laneReInitTarget = (s: {

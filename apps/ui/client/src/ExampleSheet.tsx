@@ -47,6 +47,7 @@ export function examplePlace(x: ScreenExample): { tab: Tab; path: string } {
   }
   params.set("at", seqLabel(x.seq));
   params.set("kind", kind);
+  params.set("version", seqLabel(x.seq));
   return {
     tab,
     path: `${sessionBase(x.session_id)}?${params}`,

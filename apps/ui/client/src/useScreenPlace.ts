@@ -4,7 +4,6 @@ import { itemAt } from "../../../../shared/diff";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import { useKeyedState } from "./keyedState";
-import type { OpenedVersion } from "./openedVersion";
 import { keepRows, replacedIds, useLiveLanes } from "./keptRows";
 import {
   countHide,
@@ -25,6 +24,7 @@ import {
   type Tab,
 } from "./rows";
 import { useUrlPlace } from "./useUrlPlace";
+import { withPick, type VersionPick, type VersionPicks } from "./versionPick";
 
 type Lanes = Record<Tab, Row[]>;
 
@@ -69,7 +69,7 @@ interface Followed {
 interface Placed {
   opening: Opening & { lanes: Lanes };
   written: boolean;
-  pin: OpenedVersion | null;
+  picks: VersionPicks;
   followed: Followed;
 }
 
@@ -101,7 +101,7 @@ function initialPlace(
   return {
     opening,
     written: !opening.fresh,
-    pin: opening.pin,
+    picks: opening.picks,
     followed: {
       lanes,
       readAt: read.at,
@@ -193,9 +193,26 @@ function usePressedRows(source: PlaceSource | null) {
   return source ? pressedRows(source.sessionId, source.scope) : NOTHING_PRESSED;
 }
 
+function withoutRow(shown: Row[], lane: Row[], id: string) {
+  const rest = shown.filter((r) => r.id !== id);
+  const rows = rest.length ? rest : lane;
+  return { rows, id: followRow(shown, rows, id) };
+}
+
+const placedAt = (
+  p: Placed,
+  t: Tab,
+  id: string,
+  shown: Lanes = p.followed.shown,
+): Placed => ({
+  ...p,
+  followed: { ...p.followed, shown, at: { ...p.followed.at, [t]: id } },
+});
+
+// go の pick は、undefined なら、移る先の行の picks を変えない。
 function placeMoves(
   lanes: Lanes,
-  { shown, at }: Followed,
+  { picks, followed: { shown, at } }: Placed,
   update: Update,
   rememberIn: (rows: readonly Row[], t: Tab, id: string) => void,
 ) {
@@ -204,28 +221,27 @@ function placeMoves(
   };
   return {
     remember,
-    go: (t: Tab, i: number, pin: OpenedVersion | null = null) => {
-      const rows = shown[t];
-      const { id } = itemAt(rows, Math.max(0, Math.min(rows.length - 1, i)));
-      update((p) => ({
-        ...p,
-        pin,
-        followed: { ...p.followed, at: { ...p.followed.at, [t]: id } },
-      }));
+    go: (t: Tab, i: number, pick?: VersionPick | null) => {
+      const last = shown[t].length - 1;
+      const { id } = itemAt(shown[t], Math.max(0, Math.min(last, i)));
+      update((p) => {
+        const moved = placedAt(p, t, id);
+        return pick === undefined
+          ? moved
+          : { ...moved, picks: withPick(p.picks, id, pick) };
+      });
       remember(t, id);
     },
+    pickVersion: (t: Tab, pick: VersionPick | null) => {
+      const id = at[t];
+      update((p) => ({ ...p, picks: withPick(p.picks, id, pick) }));
+      if (pick?.view !== picks[id]?.view) {
+        remember(t, id);
+      }
+    },
     dropKept: (t: Tab) => {
-      const rest = shown[t].filter((r) => r.id !== at[t]);
-      const rows = rest.length ? rest : lanes[t];
-      const id = followRow(shown[t], rows, at[t]);
-      update((p) => ({
-        ...p,
-        followed: {
-          ...p.followed,
-          shown: { ...p.followed.shown, [t]: rows },
-          at: { ...p.followed.at, [t]: id },
-        },
-      }));
+      const { rows, id } = withoutRow(shown[t], lanes[t], at[t]);
+      update((p) => placedAt(p, t, id, { ...p.followed.shown, [t]: rows }));
       rememberIn(rows, t, id);
     },
   };
@@ -273,8 +289,8 @@ export function useScreenPlace(source: PlaceSource | null) {
   return {
     lanes: live,
     tab: now.tab,
-    pin: now.placed.pin,
+    picks: now.placed.picks,
     index: { A: rowIndex(shown.A, at.A), R: rowIndex(shown.R, at.R) },
-    ...placeMoves(now.lanes, now.placed.followed, update, rememberIn),
+    ...placeMoves(now.lanes, now.placed, update, rememberIn),
   };
 }

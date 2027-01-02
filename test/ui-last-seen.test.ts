@@ -199,7 +199,7 @@ describe("last seen version", () => {
     await replace(t, 1, { cards: [text("b", "b2")] });
     await replace(t, 2, { cards: [text("d", "d2")] });
     const a = itemAt((await data(t)).actions, 0);
-    expect(a.comments).toHaveLength(1);
+    expect(a.chain_comments).toHaveLength(1);
     expect([a.seen_through, a.changed_since_seen]).toEqual([
       1,
       [cardId(a, "b"), cardId(a, "d")],

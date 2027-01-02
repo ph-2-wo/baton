@@ -5,7 +5,7 @@ import {
   deleteCommentTemplate,
   deleteTermBody,
   forgetBodies,
-  loadCardHistory,
+  loadEarlierVersions,
   loadScreen,
   NetworkError,
   patchComment,
@@ -74,7 +74,7 @@ async function seedRequest(withChoices = false) {
 }
 
 const openActionComments = async () =>
-  itemAt((await loadScreen(S, "open")).actions, 0).comments;
+  itemAt((await loadScreen(S, "open")).actions, 0).chain_comments;
 
 describe("gateway: 一覧", () => {
   it("loadScreen は、scope を渡すと、そのスコープの一覧を返す", async () => {
@@ -247,22 +247,25 @@ describe("gateway: 依頼の完了", () => {
   });
 });
 
-describe("gateway: カードの履歴", () => {
-  it("loadCardHistory は、アクションを指すと、そのアクションの版の鎖を返す", async () => {
+describe("gateway: 前のバージョン", () => {
+  it("loadEarlierVersions は、アクションを指すと、そのアクションより前のバージョンを返す", async () => {
     await seedAction();
     await t.register("差分を見る", {
       replaces: { seq: 1, reason: "sent_back" },
     });
-    expect((await loadCardHistory(S, "action", 2)).seqs).toEqual([1, 2]);
-    expect((await loadCardHistory(S, "action", 1)).seqs).toEqual([1]);
+    expect(
+      (await loadEarlierVersions(S, "action", 2)).versions.map((v) => v.seq),
+    ).toEqual([1]);
   });
 
-  it("loadCardHistory は、依頼を指すと、その依頼の版の鎖を返す", async () => {
+  it("loadEarlierVersions は、依頼を指すと、その依頼より前のバージョンを返す", async () => {
     await seedRequest();
     await t.registerRequest("画面を見て", {
       replaces: { seq: 1, reason: "sent_back" },
     });
-    expect((await loadCardHistory(S, "request", 2)).seqs).toEqual([1, 2]);
+    expect(
+      (await loadEarlierVersions(S, "request", 2)).versions.map((v) => v.seq),
+    ).toEqual([1]);
   });
 });
 
@@ -291,9 +294,9 @@ describe("gateway: コメント", () => {
     const c = await postComment(S, "request", 2, "依頼へ", null);
     const screen = await loadScreen(S, "open");
     expect(
-      itemAt(screen.requests, 0).comments.map((x) => x.comment_id),
+      itemAt(screen.requests, 0).chain_comments.map((x) => x.comment_id),
     ).toEqual([c.comment_id]);
-    expect(itemAt(screen.actions, 0).comments).toEqual([]);
+    expect(itemAt(screen.actions, 0).chain_comments).toEqual([]);
   });
 
   it("patchComment は、コメントを直すと、一覧の文が変わる", async () => {

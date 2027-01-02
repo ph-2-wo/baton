@@ -2,9 +2,9 @@ import {
   CircleCheck,
   ClipboardList,
   Flag,
+  GitCompare,
   ListX,
   RefreshCwOff,
-  Replace,
   SignalHigh,
   SignalLow,
   SignalMedium,
@@ -13,12 +13,14 @@ import {
 import type { ReactNode } from "react";
 import type { Level } from "../../../../shared/model/limits";
 import type { ScreenScope } from "../../../../shared/model/responses";
-import { BODY_LANG } from "../../../../shared/body-lang";
 import type { ScreenPayload } from "./api";
 import { AppLink } from "./AppLink";
+import { ComparedText } from "./ComparedText";
 import { ExampleStar } from "./ExampleStar";
-import type { Forecast, Row } from "./rows";
+import { seqLabel, type Forecast, type Row } from "./rows";
 import { useText } from "./text";
+import type { Earlier } from "./useViewedRow";
+import { comparedVersion } from "./viewedRow";
 
 const SIGNAL: Record<Level, LucideIcon> = {
   high: SignalHigh,
@@ -69,6 +71,7 @@ export interface HeadContent {
   scope: ScreenScope;
   error: Error | null;
   row: Row;
+  earlier: Earlier;
   onDropGone: () => void;
 }
 
@@ -110,12 +113,16 @@ export function ScreenHead({
 
 function RowHead({
   sessionId,
-  loaded: { row, onDropGone, scope, data },
+  loaded: { row, earlier, onDropGone, scope, data },
 }: {
   sessionId: string;
   loaded: HeadContent;
 }) {
   const t = useText();
+  const comparedWith = row.item?.compared_with ?? null;
+  const base = row.item
+    ? comparedVersion(row.item, earlier.versions)
+    : undefined;
   return (
     <>
       <div className="meta">
@@ -130,14 +137,16 @@ function RowHead({
             <ListX strokeWidth={1.8} aria-hidden="true" />
           </button>
         )}
-        {row.replaces && (
+        {comparedWith !== null && (
           <span
             className="fc"
             role="img"
-            aria-label={t("screenHead.replaces", { id: row.replaces })}
+            aria-label={t("screenHead.comparedWith", {
+              id: seqLabel(comparedWith),
+            })}
           >
-            <Replace strokeWidth={1.8} aria-hidden="true" />
-            <span className="id">{row.replaces}</span>
+            <GitCompare strokeWidth={1.8} aria-hidden="true" />
+            <span className="id">{seqLabel(comparedWith)}</span>
           </span>
         )}
         <ForecastMark forecast={row.forecast} />
@@ -154,12 +163,20 @@ function RowHead({
         )}
       </div>
       <div className="title">
-        <p className="q" lang={BODY_LANG}>
-          {row.q}
-        </p>
-        <p className="a" lang={BODY_LANG}>
-          {row.a}
-        </p>
+        <ComparedText
+          tag="p"
+          key={`q${row.label}`}
+          className="q"
+          now={row.q}
+          before={base && (base.question ?? "")}
+        />
+        <ComparedText
+          tag="p"
+          key={`a${row.label}`}
+          className="a"
+          now={row.a}
+          before={base?.title}
+        />
       </div>
     </>
   );

@@ -1,37 +1,41 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Markdown } from "../../apps/ui/client/src/Markdown";
-import type { Row } from "../../apps/ui/client/src/rows";
+import { queryClient } from "../../apps/ui/client/src/queries";
+import type { ItemRow, Row } from "../../apps/ui/client/src/rows";
 import { ScreenHead } from "../../apps/ui/client/src/ScreenHead";
 import "../../apps/ui/client/src/styles.css";
 
-const head = (over: Partial<Extract<Row, { kind: "action" }>>) =>
+const head = (over: Partial<Omit<ItemRow, "item">> & { item?: object }) =>
   render(
-    <ScreenHead
-      sessionId="cse_abcd"
-      loaded={{
-        data: { workspace: "r", agent: null, place: null, examples: [] },
-        scope: "open",
-        error: null,
-        onDropGone: vi.fn<() => void>(),
-        row: {
-          kind: "action",
-          id: "action-12",
-          label: "N12",
-          replaces: "",
-          forecast: null,
-          q: "",
-          a: "t",
-          item: null,
-          cards: {},
-          ...over,
-        } as unknown as Row,
-      }}
-    />,
+    <QueryClientProvider client={queryClient}>
+      <ScreenHead
+        sessionId="cse_abcd"
+        loaded={{
+          data: { workspace: "r", agent: null, place: null, examples: [] },
+          scope: "open",
+          error: null,
+          onDropGone: vi.fn<() => void>(),
+          earlier: { versions: [], error: null, retry: vi.fn<() => void>() },
+          row: {
+            kind: "action",
+            id: "action-12",
+            label: "N12",
+            forecast: null,
+            q: "",
+            a: "t",
+            item: null,
+            cards: {},
+            ...over,
+          } as unknown as Row,
+        }}
+      />
+    </QueryClientProvider>,
   );
 
-describe("上の枠の見込み・出し直し", () => {
+describe("上の枠の見込みと、比べる相手", () => {
   it("ok と要の見込みはアイコンで描き、読み上げは ok 高・要 低 の文字のまま", async () => {
     await head({ forecast: { kind: "levels", ok: "high", need: "low" } });
     await expect
@@ -43,11 +47,14 @@ describe("上の枠の見込み・出し直し", () => {
     await expect.element(page.getByText("ok 高")).not.toBeInTheDocument();
   });
 
-  it("報告は印だけ、出し直しは元の番号の文字と印を出す", async () => {
-    await head({ forecast: { kind: "report" }, replaces: "N1" });
+  it("報告は印だけ、比べる相手は番号の文字と印を出す", async () => {
+    await head({
+      forecast: { kind: "report" },
+      item: { seq: 12, chain: [1, 12], compared_with: 1 },
+    });
     await expect.element(page.getByRole("img", { name: "報告" })).toBeVisible();
     await expect
-      .element(page.getByRole("img", { name: "N1 の出し直し" }))
+      .element(page.getByRole("img", { name: "N1 と比べている" }))
       .toBeVisible();
     await expect.element(page.getByText("N1", { exact: true })).toBeVisible();
   });

@@ -52,7 +52,7 @@ async function editAndSend(text: string) {
 
 beforeEach(() => {
   fakeState.server = newServer({
-    actions: [action(9, { comments: [comment(500, 9, "元のコメント")] })],
+    actions: [action(9, { chain_comments: [comment(500, 9, "元のコメント")] })],
   });
 });
 
@@ -229,7 +229,10 @@ describe("コメントのシートの失敗と上限", () => {
     fakeState.server = newServer({
       actions: [
         action(9, {
-          comments: [comment(500, 9, "一つ目"), comment(501, 9, "二つ目")],
+          chain_comments: [
+            comment(500, 9, "一つ目"),
+            comment(501, 9, "二つ目"),
+          ],
         }),
       ],
     });

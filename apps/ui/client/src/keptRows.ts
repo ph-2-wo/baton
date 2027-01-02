@@ -11,6 +11,12 @@ import type {
   ScreenRequest,
   ScreenScope,
 } from "../../../../shared/model/responses";
+import type { ItemKind } from "./api";
+import {
+  chainComments,
+  withComments,
+  type CommentsUpdate,
+} from "./chainComments";
 import { itemRowId, type Row, type Tab } from "./rows";
 
 function keepRow(before: readonly Row[], after: Row[], id: string): Row[] {
@@ -127,6 +133,15 @@ export function useLiveLanes(
   );
 }
 
+const mapComments = <T extends ScreenAction | ScreenRequest>(
+  items: Readonly<Record<number, T>>,
+  seq: number,
+  f: CommentsUpdate,
+): Record<number, T> =>
+  Object.fromEntries(
+    Object.values(items).map((i) => [i.seq, withComments(i, seq, f)]),
+  );
+
 // 表に無い item は読まず、書かない。
 export function keptCache(
   qc: QueryClient,
@@ -135,6 +150,20 @@ export function keptCache(
 ) {
   const { queryKey: key } = keptQuery(sessionId, scope);
   return {
+    readComments: ({ kind, seq }: { kind: ItemKind; seq: number }) =>
+      chainComments(Object.values(qc.getQueryData(key)?.[kind] ?? {}), seq),
+    updateComments: (
+      { kind, seq }: { kind: ItemKind; seq: number },
+      f: CommentsUpdate,
+    ) =>
+      qc.setQueryData(key, (k) => {
+        if (k === undefined) {
+          return k;
+        }
+        return kind === "action"
+          ? { ...k, action: mapComments(k.action, seq, f) }
+          : { ...k, request: mapComments(k.request, seq, f) };
+      }),
     readAction: (seq: number) => qc.getQueryData(key)?.action[seq],
     readRequest: (seq: number) => qc.getQueryData(key)?.request[seq],
     updateAction: (seq: number, f: (a: ScreenAction) => ScreenAction) =>

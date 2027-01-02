@@ -74,7 +74,7 @@ export function QuantityBars({ q }: { q: Quantity }) {
       {marks.length > 0 && (
         <div className="qmarks">
           {marks.map((m, i) => (
-            // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、版の中で後から変わらない。
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、バージョンの中で後から変わらない。
             <div key={i} className="qmarkrow">
               <span style={markStyle(m.value / top, x(m.value))}>
                 {m.label} {formatValue(m.value)}
@@ -85,11 +85,11 @@ export function QuantityBars({ q }: { q: Quantity }) {
       )}
       <div className="qrows">
         {marks.map((m, i) => (
-          // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、版の中で後から変わらない。
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、バージョンの中で後から変わらない。
           <span key={i} className="qmark" style={{ left: x(m.value) }} />
         ))}
         {q.items.map((it, i) => (
-          // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、版の中で後から変わらない。
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- 項目と線は部品の中身の並びで、バージョンの中で後から変わらない。
           <div key={i} className="qrow">
             <div className="qlab">
               {it.tone && <ToneMark tone={it.tone} />}

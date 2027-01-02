@@ -10,19 +10,24 @@ import {
 import type { ScreenScope } from "../../../../shared/model/responses";
 import { Rail } from "./Rail";
 import { reducedMotion } from "./reducedMotion";
-import { RowView, type CommentOpener } from "./RowView";
+import { RowView } from "./RowView";
+import type { CommentOpener } from "./DeckNodes";
 import type { Row } from "./rows";
 import { laneReInitTarget } from "./stopPositions";
 import { useVerticalSwipe } from "./useVerticalSwipe";
+import type { VersionsOpener } from "./VersionButton";
+import type { VersionPicks } from "./versionPick";
 
 interface LaneProps {
   rows: Row[];
+  picks: VersionPicks;
   index: number;
   hidden: boolean;
   sessionId: string;
   scope: ScreenScope;
   onGo: (index: number) => void;
   onComment: CommentOpener;
+  onVersions: VersionsOpener;
   // afterFocus を渡すと、render の後に index の行へ focus を移してから呼ぶ。
   afterFocus?: (() => void) | undefined;
 }
@@ -90,12 +95,14 @@ function useLaneCarousel(index: number) {
 
 export function Lane({
   rows,
+  picks,
   index,
   hidden,
   sessionId,
   scope,
   onGo,
   onComment,
+  onVersions,
   afterFocus,
 }: LaneProps) {
   const { setRef, laneRef } = useLaneCarousel(index);
@@ -116,6 +123,7 @@ export function Lane({
           <RowView
             key={row.id || "empty"}
             row={row}
+            pick={picks[row.id] ?? null}
             next={rows[i + 1]}
             near={!hidden && Math.abs(i - index) <= 1}
             current={!hidden && i === index}
@@ -125,6 +133,7 @@ export function Lane({
             sessionId={sessionId}
             scope={scope}
             onComment={onComment}
+            onVersions={onVersions}
           />
         ))}
       </div>

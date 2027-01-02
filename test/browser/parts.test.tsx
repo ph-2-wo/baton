@@ -234,9 +234,9 @@ async function renderCard(content: CardContent): Promise<Element> {
       <div className="deck">
         <div className="cards">
           <ContentCard
-            sessionId="s"
             item={ITEM}
-            itemRef={{ kind: "action", seq: 1 }}
+            base={undefined}
+            foot={null}
             card={card}
             comment={{
               cardId: 1,
@@ -246,7 +246,6 @@ async function renderCard(content: CardContent): Promise<Element> {
                 // 測るだけなので、コメントのシートは開かない。
               },
             }}
-            near={false}
           />
         </div>
       </div>

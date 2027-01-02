@@ -42,8 +42,8 @@ export function fakeExamples(
           sessionId === HOME ? server() : server().elsewhere[sessionId];
         const item = found(
           kind === "action"
-            ? own?.actions.find((a) => a.seq === seq)
-            : own?.requests.find((q) => q.seq === seq),
+            ? own?.actions.find((a) => a.chain.includes(seq))
+            : own?.requests.find((q) => q.chain.includes(seq)),
           `${kind} ${seq}`,
           kind === "action" ? "action_not_found" : "user_request_not_found",
         );

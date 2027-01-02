@@ -3,7 +3,10 @@
 // 署名を確かめないと、任意の URL を fetch させられる。
 import { parseExternalImageUrl } from "../../../shared/image";
 import type { CardContent, Part } from "../../../shared/model/card";
-import type { CardHistory, ScreenData } from "../../../shared/model/responses";
+import type {
+  EarlierVersionsResponse,
+  ScreenData,
+} from "../../../shared/model/responses";
 
 export const RELAY_PATH = "/images/relay/:signature/:encoded";
 
@@ -165,16 +168,15 @@ export async function relayScreenData(
   };
 }
 
-export async function relayCardHistory(
+export async function relayEarlierVersions(
   key: CryptoKey | undefined,
-  history: CardHistory,
-): Promise<CardHistory> {
+  { versions }: EarlierVersionsResponse,
+): Promise<EarlierVersionsResponse> {
   return {
-    ...history,
-    contents: await Promise.all(
-      history.contents.map(async (c) => ({
-        ...c,
-        content: await relayContent(key, c.content),
+    versions: await Promise.all(
+      versions.map(async (v) => ({
+        ...v,
+        cards: await relayCards(key, v.cards),
       })),
     ),
   };

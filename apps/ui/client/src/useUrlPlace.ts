@@ -22,6 +22,7 @@ function placeParams(
   } else {
     next.delete("tab");
   }
+  next.delete("version");
   const { at, kind } = urlPlace(rows, id);
   for (const [name, value] of [
     ["at", at],

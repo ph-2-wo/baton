@@ -56,7 +56,7 @@ const barButton = () =>
 
 const savedOnNine = () =>
   fakeState.server.actions.flatMap((a) =>
-    a.seq === 9 ? a.comments.map((c) => [c.card_id, c.text]) : [],
+    a.seq === 9 ? a.chain_comments.map((c) => [c.card_id, c.text]) : [],
   );
 
 // dotOf が getByRole でなく querySelector で取るのは、コメントのボタンの中の点の i 要素に accessible name が無いため。
@@ -140,7 +140,10 @@ describe("コメントのシートを開く", () => {
       actions: [
         action(9, {
           cards: cardsOfNine(),
-          comments: [comment(500, 9, "全体の件"), onCard(CARD_1, "カードの件")],
+          chain_comments: [
+            comment(500, 9, "全体の件"),
+            onCard(CARD_1, "カードの件"),
+          ],
         }),
       ],
     });
@@ -171,7 +174,7 @@ describe("コメントの点", () => {
       actions: [
         action(9, {
           cards: cardsOfNine(),
-          comments: [onCard(CARD_1, "カードの件")],
+          chain_comments: [onCard(CARD_1, "カードの件")],
         }),
       ],
     });
@@ -187,7 +190,7 @@ describe("コメントの点", () => {
       actions: [
         action(9, {
           cards: cardsOfNine(),
-          comments: [comment(500, 9, "全体の件")],
+          chain_comments: [comment(500, 9, "全体の件")],
         }),
       ],
     });

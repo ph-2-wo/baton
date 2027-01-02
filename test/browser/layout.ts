@@ -1,5 +1,5 @@
 // SCROLLERS の要素は横にスクロールする scroll container なので、中身より狭くてよい。
-const SCROLLERS = ".tbl, .vers, .mermaid";
+const SCROLLERS = ".tbl, .mermaid";
 
 // 座標の小数のずれを Problem に数えないよう、1px までの差は許す。
 const TOLERANCE = 1;

@@ -2,7 +2,7 @@ import type { ScreenAction, ScreenRequest } from "../../shared/model/responses";
 import type { ItemKind } from "../../apps/ui/client/src/api";
 import type { FakeServer } from "./gateway-fake";
 
-export const findItem = (
+const findItem = (
   server: FakeServer,
   kind: ItemKind,
   seq: number,
@@ -24,8 +24,23 @@ export const seeded = (
   return item;
 };
 
-export const savedTexts = (server: FakeServer, kind: ItemKind, seq: number) =>
-  seeded(server, kind, seq).comments.map((c) => c.text);
+// shared/store/chains.ts の chainCommentRows が、seq に付けた Comment を返す項目。
+export const holdersOf = (
+  server: FakeServer,
+  kind: ItemKind,
+  seq: number,
+): (ScreenAction | ScreenRequest)[] =>
+  (kind === "action" ? server.actions : server.requests).filter((x) =>
+    x.chain.includes(seq),
+  );
+
+export const savedTexts = (server: FakeServer, kind: ItemKind, seq: number) => {
+  const [holder] = holdersOf(server, kind, seq);
+  if (holder === undefined) {
+    throw new Error(`前提のデータに ${kind} ${seq} が無い`);
+  }
+  return holder.chain_comments.filter((c) => c.seq === seq).map((c) => c.text);
+};
 
 export const savedChoice = (server: FakeServer, seq: number) =>
   seeded(server, "action", seq).current?.choice_key ?? null;

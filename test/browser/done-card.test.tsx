@@ -155,7 +155,7 @@ describe("選択肢の無い依頼の「やった」", () => {
     await openAnswer(doneButton());
     const release = holdWrites(fakeState.server, ["putDone"]);
     await userEvent.click(doneButton());
-    // 次を押す前に押した状態を待つのは、AnswerCards.tsx が mutation の isPending で送っているあいだとして扱うのが、React が描き直した後のため。
+    // 次を押す前に押した状態を待つのは、useAnswer.ts が mutation の isPending で送っているあいだとして扱うのが、React が描き直した後のため。
     await expect.element(doneButton()).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(doneButton());
     release();

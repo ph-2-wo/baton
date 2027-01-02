@@ -1,4 +1,4 @@
-// ScreenAction・ScreenRequest・CardHistory の値を組み立てるだけで、shared/store が計算する changed などは計算しない。
+// ScreenAction・ScreenRequest・EarlierVersion の値を組み立てるだけで、shared/store が計算する changed などは計算しない。
 import type { Comment } from "../../shared/model/actions";
 import {
   cardLabel,
@@ -7,7 +7,7 @@ import {
 } from "../../shared/model/card";
 import type { ScreenTerm } from "../../shared/model/requests";
 import type {
-  CardHistory,
+  EarlierVersion,
   RemovedCardRef,
   ScreenAction,
   ScreenHistory,
@@ -50,12 +50,18 @@ export interface VersionCard {
   key: string;
   body: string;
   title?: string;
+  // body の text の後ろに並べる部品。
+  more?: Part[];
 }
+
+type VersionFields = Partial<Pick<EarlierVersion, "title" | "question">>;
 
 export interface ChainSeed {
   // chain に入る seq を古い順に並べ、versions と同じ長さにする。
   seqs: number[];
   versions: VersionCard[][];
+  // 最後より前のバージョンの、古い順の title と question で、無い所は action(seq) か request(seq) と同じ値にする。
+  earlierFields?: VersionFields[];
   seenThrough?: number | null;
   // compared_with に入る seq で、seqs の中の1つにする。
   comparedWith?: number | null;
@@ -79,6 +85,7 @@ export interface ChainSeed {
 const filledChainSeed = ({
   seqs,
   versions,
+  earlierFields = [],
   seenThrough = null,
   comparedWith = null,
   changedSinceSeen = [],
@@ -88,6 +95,7 @@ const filledChainSeed = ({
 }: ChainSeed): Required<ChainSeed> => ({
   seqs,
   versions,
+  earlierFields,
   seenThrough,
   comparedWith,
   changedSinceSeen,
@@ -107,7 +115,6 @@ const checkedChain = ({
 }: Required<ChainSeed>): {
   thisSeq: number;
   current: VersionCard[];
-  currentKeys: string[];
 } => {
   const thisSeq = seqs.at(-1);
   const current = versions.at(-1);
@@ -121,11 +128,11 @@ const checkedChain = ({
   if (comparedWith !== null && !seqs.includes(comparedWith)) {
     throw new Error(`chainOf: comparedWith ${comparedWith} が seqs に無い`);
   }
-  const currentKeys = current.map((c) => c.key);
+  const currentKeys = new Set(current.map((c) => c.key));
   const inThisVersion = (what: string, keys: string[]) => {
     for (const key of keys) {
-      if (!currentKeys.includes(key)) {
-        throw new Error(`chainOf: ${what} の ${key} がこの版に無い`);
+      if (!currentKeys.has(key)) {
+        throw new Error(`chainOf: ${what} の ${key} がこのバージョンに無い`);
       }
     }
   };
@@ -133,30 +140,35 @@ const checkedChain = ({
   inThisVersion("olderCards", olderCards);
   inThisVersion("changed", changed);
   for (const r of removed) {
-    if (currentKeys.includes(r.key)) {
-      throw new Error(`chainOf: 外したカード ${r.key} がこの版にある`);
+    if (currentKeys.has(r.key)) {
+      throw new Error(`chainOf: 外したカード ${r.key} がこのバージョンにある`);
     }
     if (versions.every((cards) => cards.every((c) => c.key !== r.key))) {
-      throw new Error(`chainOf: 外したカード ${r.key} がどの版にも無い`);
+      throw new Error(
+        `chainOf: 外したカード ${r.key} がどのバージョンにも無い`,
+      );
     }
     if (!seqs.includes(r.removedIn)) {
       throw new Error(`chainOf: removedIn ${r.removedIn} が seqs に無い`);
     }
   }
-  return { thisSeq, current, currentKeys };
+  return { thisSeq, current };
 };
 
 const versionCardContent = (c: VersionCard): CardContent => ({
   ...(c.title === undefined ? {} : { title: c.title }),
-  parts: [{ part: "text", body: c.body }],
+  parts: [{ part: "text", body: c.body }, ...(c.more ?? [])],
 });
+
+const sameContent = (x: VersionCard, y: VersionCard) =>
+  JSON.stringify(versionCardContent(x)) ===
+  JSON.stringify(versionCardContent(y));
 
 const chainCardIds = (
   kind: ItemKind,
   thisSeq: number,
   versions: VersionCard[][],
-): { contents: Map<number, CardContent>; idsOf: Map<string, number>[] } => {
-  const contents = new Map<number, CardContent>();
+): Map<string, number>[] => {
   let nextId = 1_000_000 * thisSeq + (kind === "action" ? 0 : 500_000);
   const idsOf: Map<string, number>[] = [];
   for (const [v, cards] of versions.entries()) {
@@ -165,19 +177,32 @@ const chainCardIds = (
     for (const c of cards) {
       const prev = before?.find((x) => x.key === c.key);
       const inherited =
-        prev !== undefined && prev.title === c.title && prev.body === c.body
+        prev !== undefined && sameContent(prev, c)
           ? idsOf[v - 1]?.get(c.key)
           : undefined;
-      const id = inherited ?? nextId++;
-      ids.set(c.key, id);
-      if (inherited === undefined) {
-        contents.set(id, versionCardContent(c));
-      }
+      ids.set(c.key, inherited ?? nextId++);
     }
     idsOf.push(ids);
   }
-  return { contents, idsOf };
+  return idsOf;
 };
+
+const versionCards = (
+  cards: VersionCard[],
+  ids: Map<string, number> | undefined,
+  changed: string[],
+): ScreenAction["cards"] =>
+  cards.map((c) => {
+    const content = versionCardContent(c);
+    return {
+      key: c.key,
+      card_id: ids?.get(c.key) ?? -1,
+      parts: content.parts.map((p) => p.part),
+      changed: changed.includes(c.key),
+      label: cardLabel(content) ?? "",
+      content,
+    };
+  });
 
 // ChainSeed の値どうしが、shared/store が作りうる組み合わせかは確かめない。
 // chainOf が振る card_id は、shared/store/card-plan.ts の planCards に合わせる。
@@ -186,80 +211,65 @@ export const chainOf = (
   seed: ChainSeed,
 ): {
   fields: ScreenHistory & { cards: ScreenAction["cards"] };
-  history: CardHistory;
+  earlier: EarlierVersion[];
 } => {
   const full = filledChainSeed(seed);
-  const {
-    seqs,
-    versions,
-    seenThrough,
-    comparedWith,
-    changedSinceSeen,
-    olderCards,
-    changed,
-    removed,
-  } = full;
-  const { thisSeq, current, currentKeys } = checkedChain(full);
-  const { contents, idsOf } = chainCardIds(kind, thisSeq, versions);
-  const currentIds = idsOf.at(-1) ?? new Map<string, number>();
-  const idOfKey = (key: string) => currentIds.get(key) ?? -1;
-
-  const cards = current.map((c) => {
-    const id = idOfKey(c.key);
-    const content = versionCardContent(c);
-    return {
-      key: c.key,
-      card_id: id,
-      parts: content.parts.map((p) => p.part),
-      changed: changed.includes(c.key),
-      label: cardLabel(content) ?? "",
-      content,
+  const { seqs, versions, changed, removed } = full;
+  const { thisSeq, current } = checkedChain(full);
+  const idsOf = chainCardIds(kind, thisSeq, versions);
+  const idOfKey = (key: string) => idsOf.at(-1)?.get(key) ?? -1;
+  const earlier = seqs.slice(0, -1).map((seq, i): EarlierVersion => {
+    const fields = {
+      ...full.earlierFields[i],
+      cards: versionCards(versions[i] ?? [], idsOf[i], []),
     };
+    return kind === "action"
+      ? { item_kind: "action", ...actionDetail(seq), ...fields }
+      : {
+          item_kind: "request",
+          ...requestDetail(seq),
+          ...fields,
+          decisions: [],
+        };
   });
-  const history: CardHistory = {
-    seqs,
-    cards: [...currentKeys, ...removed.map((r) => r.key)].map((key) => ({
-      key,
-      card_ids: idsOf.map((m) => m.get(key) ?? null),
-    })),
-    contents: [...contents].map(([cardId, content]) => {
-      const label = cardLabel(content);
-      return {
-        card_id: cardId,
-        ...(label === undefined ? {} : { label }),
-        content,
-      };
-    }),
-  };
   return {
     fields: {
       chain: seqs,
-      seen_through: seenThrough,
-      compared_with: comparedWith,
-      changed_since_seen: changedSinceSeen.map(idOfKey),
-      older_cards: olderCards.map(idOfKey),
+      seen_through: full.seenThrough,
+      compared_with: full.comparedWith,
+      changed_since_seen: full.changedSinceSeen.map(idOfKey),
+      older_cards: full.olderCards.map(idOfKey),
       removed_cards: removed.map((r): RemovedCardRef => ({
         key: r.key,
         ...(r.label === undefined ? {} : { label: r.label }),
         removed_in: r.removedIn,
         after: r.after,
       })),
-      cards,
+      cards: versionCards(current, idsOf.at(-1), changed),
     },
-    history,
+    earlier,
   };
 };
 
+const noHistory = (seq: number) => ({
+  chain: [seq],
+  seen_through: null,
+  compared_with: null,
+  changed_since_seen: [],
+  older_cards: [],
+  removed_cards: [],
+  chain_comments: [],
+  current: null,
+  editable: true,
+});
+
 // choices の label に seq を入れるのは、Action ごとに違う accessible name のボタンにするため。
-export const action = (
-  seq: number,
-  fields: Partial<ScreenAction> = {},
-): ScreenAction => ({
+const actionDetail = (seq: number) => ({
   seq,
   title: `Action ${seq}`,
   question: `Q${seq}?`,
-  ok_forecast: "high",
-  need_forecast: "high",
+  ok_forecast: "high" as const,
+  need_forecast: "high" as const,
   on_ok: "ok",
   on_ng: "ng",
   replaces_seq: null,
@@ -269,49 +279,45 @@ export const action = (
     {
       key: "ok",
       label: `A${seq} を進める`,
-      kind: "approved",
+      kind: "approved" as const,
       reason: null,
       recommended: false,
     },
   ],
   cards: [card("action", seq)],
   decisions: [],
-  comments: [],
   replaced_by: null,
-  chain: [seq],
-  seen_through: null,
-  compared_with: null,
-  changed_since_seen: [],
-  older_cards: [],
-  removed_cards: [],
-  current: null,
-  editable: true,
+});
+
+export const action = (
+  seq: number,
+  fields: Partial<ScreenAction> = {},
+): ScreenAction => ({
+  ...actionDetail(seq),
+  ...noHistory(seq),
   ...fields,
 });
 
 // request の created_at は、seq に関わらず、action のどの created_at よりも後にする。
-export const request = (
-  seq: number,
-  fields: Partial<ScreenRequest> = {},
-): ScreenRequest => ({
+const requestDetail = (seq: number) => ({
   seq,
+  replaced_by: null,
   title: `Request ${seq}`,
-  type: "work",
+  type: "work" as const,
   question: null,
   choices: [],
   cards: [card("request", seq)],
   replaces_seq: null,
   created_at: `2026-11-16T11:${String(seq).padStart(2, "0")}:00Z`,
   created_turn: 1,
-  comments: [],
-  chain: [seq],
-  seen_through: null,
-  compared_with: null,
-  changed_since_seen: [],
-  older_cards: [],
-  removed_cards: [],
-  current: null,
-  editable: true,
+});
+
+export const request = (
+  seq: number,
+  fields: Partial<ScreenRequest> = {},
+): ScreenRequest => ({
+  ...requestDetail(seq),
+  ...noHistory(seq),
   ...fields,
 });
 
