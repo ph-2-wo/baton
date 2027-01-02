@@ -1211,6 +1211,27 @@ a:focus-visible {
   flex-direction: column;
   gap: 6px;
 }
+/* top が負なのは、sticky の位置が、.panel と .pc-comment の padding の内側から測られるため。 */
+.xcount {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 0;
+  background: var(--surface);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.xcount svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  color: var(--warn);
+}
 .xlist li {
   display: flex;
   align-items: center;
@@ -2484,10 +2505,19 @@ body > div[id^="dmmd-"] {
   .pc-comment .xlist {
     margin-top: 30px;
   }
+  .pc-comment .xcount {
+    top: -18px;
+    height: 52px;
+    margin-top: -18px;
+  }
+  .pc-comment .xcount ~ .xlist {
+    margin-top: 0;
+  }
   .pc-close {
     position: absolute;
     top: 10px;
     right: 10px;
+    z-index: 2;
     width: 32px;
     height: 32px;
     border: 0;

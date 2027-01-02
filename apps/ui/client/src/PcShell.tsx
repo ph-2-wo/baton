@@ -224,6 +224,7 @@ export function WideScreen(p: WideScreenProps) {
         <ScreenHead
           sessionId={p.sessionId}
           loaded={placed?.head}
+          onExampleLimit={p.onExamples}
           tools={<Tools session={p.origin} placed={placed} />}
         />
         {p.lanes}

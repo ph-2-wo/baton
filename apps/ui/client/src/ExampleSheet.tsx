@@ -7,7 +7,6 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
 import type { ExampleKind } from "../../../../shared/model/actions";
 import { EXAMPLE_LIMITS } from "../../../../shared/model/limits";
 import type {
@@ -15,15 +14,14 @@ import type {
   ScreenScope,
 } from "../../../../shared/model/responses";
 import { BODY_LANG } from "../../../../shared/body-lang";
-import { SendError, sessionBase } from "./api";
+import { sessionBase } from "./api";
 import { exampleItemKind } from "./ExampleStar";
 import { BottomSheet } from "./BottomSheet";
-import { isExampleGone, useExampleWrites } from "./exampleWrites";
 import { FailMark } from "./FailMark";
-import { failureKind, logUnexpected } from "./failureKind";
 import { seqLabel, type Tab } from "./rows";
 import { LANG, useText } from "./text";
-import { useFailMarks } from "./useFailMarks";
+import { useExampleToggle, type Op } from "./useExampleToggle";
+import { rowKey, useListedExamples } from "./useListedExamples";
 
 const KIND_ICON: Record<ExampleKind, LucideIcon> = {
   action: CircleCheck,
@@ -75,8 +73,6 @@ export function ExamplesEntry({
   );
 }
 
-type Op = "remove" | "restore";
-
 // 失敗をボタンの名前にも足すのは、ボタンの aria-label が、中の FailMark の名前を読ませないため。
 function ExampleRow({
   example,
@@ -91,7 +87,7 @@ function ExampleRow({
   busy: boolean;
   failed: boolean;
   onPick: () => void;
-  onToggle: (removing: boolean) => void;
+  onToggle: () => void;
 }) {
   const t = useText();
   const Icon = KIND_ICON[example.kind];
@@ -122,9 +118,7 @@ function ExampleRow({
         lang={LANG}
         aria-label={failed ? t("examplesSheet.withFailure", { name }) : name}
         disabled={busy}
-        onClick={() => {
-          onToggle(!removed);
-        }}
+        onClick={onToggle}
       >
         {removed ? (
           <Undo2 strokeWidth={1.8} aria-hidden="true" />
@@ -146,22 +140,6 @@ function ExampleRow({
   );
 }
 
-const flip = (
-  set: (f: (s: ReadonlySet<number>) => ReadonlySet<number>) => void,
-  id: number,
-  on: boolean,
-) => {
-  set((s) => {
-    const next = new Set(s);
-    if (on) {
-      next.add(id);
-    } else {
-      next.delete(id);
-    }
-    return next;
-  });
-};
-
 interface Props {
   sessionId: string;
   scope: ScreenScope;
@@ -171,72 +149,11 @@ interface Props {
   onClose: () => void;
 }
 
-// eslint-disable-next-line max-lines-per-function -- 開いたときの写し・外した行・失敗の印の state と、行を並べる JSX で、分けると props の入れ物しか作れない
-export function ExampleSheet({
-  sessionId,
-  scope,
-  open,
-  examples,
-  onPick,
-  onClose,
-}: Props) {
+export function ExampleSheet(props: Props) {
+  const { open, examples, onPick, onClose } = props;
   const t = useText();
-  const writes = useExampleWrites(sessionId, scope);
-  const [rows, setRows] = useState<readonly ScreenExample[] | null>(null);
-  const [current, setCurrent] = useState<ReadonlyMap<number, ScreenExample>>(
-    () => new Map(),
-  );
-  const [gone, setGone] = useState<ReadonlySet<number>>(() => new Set());
-  const [busy, setBusy] = useState<ReadonlySet<number>>(() => new Set());
-  const [error, setError] = useState("");
-  const failed = useFailMarks<number, Op>();
-  if (open && rows === null) {
-    setRows(examples);
-  }
-  if (!open && rows !== null) {
-    setRows(null);
-    setCurrent(new Map());
-    setGone(new Set());
-    setBusy(new Set());
-    setError("");
-    failed.reset();
-  }
-
-  const toggle = async (row: ScreenExample, removing: boolean) => {
-    const now = current.get(row.id) ?? row;
-    setError("");
-    flip(setGone, row.id, removing);
-    flip(setBusy, row.id, true);
-    const op: Op = removing ? "remove" : "restore";
-    try {
-      if (removing) {
-        await writes.remove.mutateAsync(now);
-      } else {
-        const back = await writes.restore.mutateAsync(now);
-        setCurrent((m) => new Map(m).set(row.id, back));
-      }
-      failed.clear(row.id, op);
-    } catch (e) {
-      logUnexpected(e);
-      if (removing && isExampleGone(e)) {
-        return;
-      }
-      flip(setGone, row.id, !removing);
-      if (failureKind(e) === "network") {
-        failed.put(row.id, op);
-        return;
-      }
-      failed.drop(row.id);
-      setError(
-        e instanceof SendError && e.code === "too_many_examples"
-          ? t("examplesSheet.tooMany", { n: EXAMPLE_LIMITS.marked })
-          : t(`examplesSheet.${op}Failed`),
-      );
-    } finally {
-      flip(setBusy, row.id, false);
-    }
-  };
-
+  const { rows, update } = useListedExamples(open, examples);
+  const { toggle, error, failed } = useExampleToggle(props, update);
   return (
     <BottomSheet
       open={open}
@@ -244,6 +161,10 @@ export function ExampleSheet({
       dock
       onClose={onClose}
     >
+      <p className="xcount">
+        <Star strokeWidth={1.8} aria-hidden="true" />
+        {examples.length}/{EXAMPLE_LIMITS.marked}
+      </p>
       {rows?.length === 0 && (
         <Star
           className="empty"
@@ -254,24 +175,26 @@ export function ExampleSheet({
         />
       )}
       <ul className="xlist">
-        {rows?.map((row) => (
-          <ExampleRow
-            key={row.id}
-            example={current.get(row.id) ?? row}
-            removed={gone.has(row.id)}
-            busy={busy.has(row.id)}
-            failed={
-              failed.marks.get(row.id) ===
-              (gone.has(row.id) ? "restore" : "remove")
-            }
-            onPick={() => {
-              onPick(current.get(row.id) ?? row);
-            }}
-            onToggle={(removing) => {
-              void toggle(row, removing);
-            }}
-          />
-        ))}
+        {rows?.map((row) => {
+          const { example, removed, sending } = row;
+          const key = rowKey(example);
+          const op: Op = removed ? "restore" : "remove";
+          return (
+            <ExampleRow
+              key={key}
+              example={example}
+              removed={removed}
+              busy={sending}
+              failed={failed.get(key) === op}
+              onPick={() => {
+                onPick(example);
+              }}
+              onToggle={() => {
+                void toggle(row, op);
+              }}
+            />
+          );
+        })}
       </ul>
       <p className="err" hidden={!error}>
         {error}

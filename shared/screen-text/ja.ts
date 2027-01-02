@@ -238,7 +238,6 @@ export const ja = {
     unmarkFailedMark: "外せませんでした",
     markFailed: "良い例にできませんでした",
     unmarkFailed: "外せませんでした",
-    tooMany: "良い例は {{n}} 件までです。一覧で外してから付けてください",
     gone: "この1件は、もうありません",
   },
   examplesSheet: {
@@ -252,7 +251,6 @@ export const ja = {
     restoreFailedMark: "戻せませんでした",
     removeFailed: "外せませんでした",
     restoreFailed: "戻せませんでした",
-    tooMany: "良い例は {{n}} 件までです。ほかの例を外してから戻してください",
   },
   termSheet: {
     label: "用語の説明",

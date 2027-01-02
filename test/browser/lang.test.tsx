@@ -248,6 +248,7 @@ describe("カードの外にある、エージェントが書いた見出し", (
     await render(
       <ScreenHead
         sessionId="cse_abcd"
+        onExampleLimit={noop}
         loaded={{
           data: { workspace: "r", agent: null, place: null, examples: [] },
           scope: "open",

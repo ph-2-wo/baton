@@ -13,6 +13,7 @@ const head = (agent: string, place: string, sessionId: string) =>
   render(
     <ScreenHead
       sessionId={sessionId}
+      onExampleLimit={vi.fn<() => void>()}
       loaded={{
         data: { workspace: "o/r", agent, place, examples: [] },
         scope: "open",

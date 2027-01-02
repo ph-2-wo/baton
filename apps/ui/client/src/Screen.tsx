@@ -143,7 +143,11 @@ function NarrowScreen({
   const { sessions } = frame;
   return (
     <>
-      <ScreenHead sessionId={sessionId} loaded={placed?.head} />
+      <ScreenHead
+        sessionId={sessionId}
+        loaded={placed?.head}
+        onExampleLimit={examples.show}
+      />
       {lanes}
       {sheets}
       <ScopeSheet

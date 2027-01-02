@@ -1,14 +1,18 @@
 import { Star } from "lucide-react";
-import { useState } from "react";
-import { EXAMPLE_LIMITS } from "../../../../shared/model/limits";
+import { useEffect, useRef, useState } from "react";
 import type {
   ScreenExample,
   ScreenScope,
 } from "../../../../shared/model/responses";
-import { SendError, type ItemKind } from "./api";
-import { isExampleGone, useExampleWrites } from "./exampleWrites";
+import type { ItemKind } from "./api";
+import {
+  isExampleGone,
+  isExampleLimit,
+  useExampleWrites,
+} from "./exampleWrites";
 import { FailMark } from "./FailMark";
 import { failureKind, GONE, logUnexpected } from "./failureKind";
+import { isHeldExcept } from "./hold";
 import { LANG, useText } from "./text";
 
 export const exampleItemKind = (x: ScreenExample): ItemKind =>
@@ -23,13 +27,34 @@ interface Target {
   seq: number;
   chain: readonly number[];
   examples: readonly ScreenExample[];
+  onLimit: () => void;
 }
 
-function useStar({ sessionId, scope, kind, seq, chain, examples }: Target) {
+function useMounted() {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  return mountedRef;
+}
+
+function useStar({
+  sessionId,
+  scope,
+  kind,
+  seq,
+  chain,
+  examples,
+  onLimit,
+}: Target) {
   const t = useText();
   const writes = useExampleWrites(sessionId, scope);
   const [failed, setFailed] = useState<Op | null>(null);
   const [error, setError] = useState("");
+  const mountedRef = useMounted();
   const marked = examples.filter(
     (x) =>
       x.session_id === sessionId &&
@@ -42,10 +67,15 @@ function useStar({ sessionId, scope, kind, seq, chain, examples }: Target) {
     if (op === "unmark" && isExampleGone(e)) {
       return;
     }
-    if (failureKind(e) === "network") {
+    if (isExampleLimit(e)) {
+      // isHeldExcept を見るのは、送っている間に開いたコメントのシートを onLimit が閉じ、書きかけを消さないため。
+      if (isHeldExcept("examples")) {
+        setFailed(op);
+      } else if (mountedRef.current) {
+        onLimit();
+      }
+    } else if (failureKind(e) === "network") {
       setFailed(op);
-    } else if (e instanceof SendError && e.code === "too_many_examples") {
-      setError(t("exampleStar.tooMany", { n: EXAMPLE_LIMITS.marked }));
     } else {
       const gone = failureKind(e, GONE.card) === "gone";
       setError(t(gone ? "exampleStar.gone" : `exampleStar.${op}Failed`));
