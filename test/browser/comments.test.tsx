@@ -74,6 +74,14 @@ async function writeAndSend(text: string) {
 }
 
 describe("コメントのシートを開く", () => {
+  it("開いてすぐ打った文字が、入力欄に入る", async () => {
+    await openScreen("/sessions/s1?at=N9");
+    await userEvent.click(barButton());
+    await expect.element(box()).toHaveFocus();
+    await userEvent.keyboard("abc");
+    await expect.element(box()).toHaveValue("abc");
+  });
+
   it("カードのコメントのボタンを押すと、そのカードの名前を上に出したシートが開き、書いたコメントはそのカードに保存される", async () => {
     await openScreen("/sessions/s1?at=N9");
     await userEvent.click(cardButton(2));

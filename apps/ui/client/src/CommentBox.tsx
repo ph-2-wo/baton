@@ -24,6 +24,7 @@ export function CommentBox({
     <div className={over ? "cwrap over" : "cwrap"}>
       <textarea
         ref={boxRef}
+        autoFocus
         className="cbox"
         aria-invalid={over || undefined}
         rows={2}
