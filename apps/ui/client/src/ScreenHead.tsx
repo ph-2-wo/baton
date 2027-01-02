@@ -80,10 +80,12 @@ export function ScreenHead({
   sessionId,
   tools,
   loaded,
+  onExampleLimit,
 }: {
   sessionId: string;
   tools?: ReactNode;
   loaded: HeadContent | undefined;
+  onExampleLimit: () => void;
 }) {
   const t = useText();
   const id = sessionId.slice(-4);
@@ -107,7 +109,13 @@ export function ScreenHead({
           />
         )}
       </div>
-      {loaded && <RowHead sessionId={sessionId} loaded={loaded} />}
+      {loaded && (
+        <RowHead
+          sessionId={sessionId}
+          loaded={loaded}
+          onExampleLimit={onExampleLimit}
+        />
+      )}
     </div>
   );
 }
@@ -150,9 +158,11 @@ function ComparedVersionMark({
 function RowHead({
   sessionId,
   loaded: { row, earlier, onDropGone, scope, data },
+  onExampleLimit,
 }: {
   sessionId: string;
   loaded: HeadContent;
+  onExampleLimit: () => void;
 }) {
   const t = useText();
   const comparedWith = row.item?.compared_with ?? null;
@@ -183,13 +193,14 @@ function RowHead({
         <ForecastMark forecast={row.forecast} />
         {row.item && (
           <ExampleStar
-            key={row.id}
+            key={`${sessionId}/${row.id}`}
             sessionId={sessionId}
             scope={scope}
             kind={row.kind}
             seq={row.item.seq}
             chain={row.item.chain}
             examples={data.examples}
+            onLimit={onExampleLimit}
           />
         )}
       </div>

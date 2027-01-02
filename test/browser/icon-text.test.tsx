@@ -13,6 +13,7 @@ const head = (over: Partial<Omit<ItemRow, "item">> & { item?: object }) =>
     <QueryClientProvider client={queryClient}>
       <ScreenHead
         sessionId="cse_abcd"
+        onExampleLimit={vi.fn<() => void>()}
         loaded={{
           data: { workspace: "r", agent: null, place: null, examples: [] },
           scope: "open",

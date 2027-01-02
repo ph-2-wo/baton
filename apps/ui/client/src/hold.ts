@@ -4,6 +4,9 @@ const listeners = new Set<() => void>();
 
 export const isHeld = () => reasons.size > 0;
 
+export const isHeldExcept = (reason: string) =>
+  [...reasons].some((r) => r !== reason);
+
 export function setHold(reason: string, on: boolean) {
   const was = isHeld();
   if (on) {
