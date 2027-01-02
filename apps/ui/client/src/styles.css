@@ -20,6 +20,10 @@
   --code-fg: #7a4bb0;
   --code-in-bg: rgba(122, 75, 176, 0.1);
   --shade: rgba(27, 32, 29, 0.18);
+  /* ProductMark の線の色。icon.svg のグラデーションの色を、地とのコントラスト比が 3 以上になるように変えたもの。 */
+  --mark-from: #149552;
+  --mark-via: #118fab;
+  --mark-to: #3d6cf2;
   --f-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -45,6 +49,9 @@
     --code-fg: #c9b3f2;
     --code-in-bg: rgba(201, 179, 242, 0.16);
     --shade: rgba(0, 0, 0, 0.5);
+    --mark-from: #1dbb68;
+    --mark-via: #27c2e0;
+    --mark-to: #5b85ff;
     color-scheme: dark;
   }
 }
@@ -70,6 +77,9 @@
   --code-fg: #c9b3f2;
   --code-in-bg: rgba(201, 179, 242, 0.16);
   --shade: rgba(0, 0, 0, 0.5);
+  --mark-from: #1dbb68;
+  --mark-via: #27c2e0;
+  --mark-to: #5b85ff;
   color-scheme: dark;
 }
 * {
@@ -1659,6 +1669,15 @@ body > div[id^="dmmd-"] {
   width: 48px;
   height: 48px;
   color: var(--muted);
+}
+.product-mark stop {
+  stop-color: var(--mark-via);
+}
+.product-mark stop:first-child {
+  stop-color: var(--mark-from);
+}
+.product-mark stop:last-child {
+  stop-color: var(--mark-to);
 }
 /* Base UI の Drawer の部品は、.sheet-bg が Backdrop、.sheet が Viewport、.panel が Popup。 */
 .sheet-bg {
