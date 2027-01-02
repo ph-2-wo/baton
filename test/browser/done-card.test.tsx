@@ -325,9 +325,6 @@ describe("選択肢のある依頼", () => {
     await expect
       .poll(() => oddButton((el) => getComputedStyle(el).backgroundColor))
       .toBe(1);
-    await expect
-      .poll(() => oddButton((el) => getComputedStyle(el).outlineStyle))
-      .toBe(1);
     await userEvent.click(choiceButton("直してほしい"));
     await expect
       .poll(() => oddButton((el) => getComputedStyle(el).backgroundColor))

@@ -6,7 +6,7 @@ import { TONES, type Tone } from "../../../../shared/tone";
 const LIGHT: Record<Tone, string> = {
   problem: "fill:#f7e0dc,stroke:#a3362b,stroke-width:3px,color:#1b201d",
   key: "fill:#f5e8d6,stroke:#94580f,stroke-width:1.5px,color:#1b201d",
-  ok: "fill:#dcf1e3,stroke:#1f7a46,stroke-width:1.5px,color:#1b201d",
+  ok: "fill:#dcf1e3,stroke:#0a773f,stroke-width:1.5px,color:#1b201d",
   unknown:
     "fill:#ffffff,stroke:#5f6964,stroke-width:1.5px,stroke-dasharray:4 3,color:#1b201d",
 };
@@ -14,7 +14,7 @@ const LIGHT: Record<Tone, string> = {
 const DARK: Record<Tone, string> = {
   problem: "fill:#3a1f1b,stroke:#f0968a,stroke-width:3px,color:#e6eae7",
   key: "fill:#3a2d1c,stroke:#e2a95c,stroke-width:1.5px,color:#e6eae7",
-  ok: "fill:#173324,stroke:#7fd39d,stroke-width:1.5px,color:#e6eae7",
+  ok: "fill:#173324,stroke:#76d695,stroke-width:1.5px,color:#e6eae7",
   unknown:
     "fill:#1a1f1c,stroke:#9aa49f,stroke-width:1.5px,stroke-dasharray:4 3,color:#e6eae7",
 };

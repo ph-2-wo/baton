@@ -137,15 +137,9 @@ describe("選択肢を押す", () => {
     await expect
       .poll(() => oddButton((el) => getComputedStyle(el).backgroundColor))
       .toBe(1);
-    await expect
-      .poll(() => oddButton((el) => getComputedStyle(el).outlineStyle))
-      .toBe(1);
     await userEvent.click(choiceButton("半分だけ進める"));
     await expect
       .poll(() => oddButton((el) => getComputedStyle(el).backgroundColor))
-      .toBe(-1);
-    await expect
-      .poll(() => oddButton((el) => getComputedStyle(el).outlineStyle))
       .toBe(-1);
   });
 

@@ -1,4 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { reducedMotion } from "./reducedMotion";
 import { stopAt } from "./stopPositions";
 import { useText } from "./text";
@@ -49,6 +54,11 @@ function useScrub(n: number, onPick: (index: number, jump: boolean) => void) {
   return { down, move, up, cancel };
 }
 
+// CSSProperties にはカスタムプロパティのキーが無く、style に直接書くオブジェクトリテラルでは型エラーになる。
+function cssVar(name: `--${string}`, value: number): CSSProperties {
+  return { [name]: value };
+}
+
 export function Stops({
   marks,
   at,
@@ -74,6 +84,7 @@ export function Stops({
   return (
     <div
       className="prog"
+      style={cssVar("--n", n)}
       role="slider"
       tabIndex={0}
       aria-label={t("stops.label")}
@@ -97,6 +108,7 @@ export function Stops({
         <i
           // eslint-disable-next-line @eslint-react/no-array-index-key -- 止まる位置の点は、並びの位置がそのまま止まる位置で、状態を持たない。
           key={k}
+          style={cssVar("--i", k)}
           className={
             [k <= at && "on", k === at && "cur", changed && "ch"]
               .filter(Boolean)
