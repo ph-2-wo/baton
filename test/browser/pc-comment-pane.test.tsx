@@ -141,6 +141,15 @@ describe("幅が足りないときのサイドバーとコメントの欄", () =
   });
 });
 
+it("コメントの欄を開いてすぐ打った文字が、入力欄に入る", async () => {
+  await resize(FITS);
+  await open();
+  await userEvent.click(commentTool());
+  await expect.element(box()).toHaveFocus();
+  await userEvent.keyboard("abc");
+  await expect.element(box()).toHaveValue("abc");
+});
+
 describe("欄を開いたまま行が変わったとき", () => {
   beforeEach(() => {
     fakeState.server.requests = [request(6)];
@@ -150,7 +159,7 @@ describe("欄を開いたまま行が変わったとき", () => {
     await resize(FITS);
     await open();
     await userEvent.click(commentTool());
-    await expect.element(commentPanel().getByText("N1 Q1?")).toBeVisible();
+    await userEvent.click(commentPanel().getByText("N1 Q1?"));
     await userEvent.keyboard("{PageDown}");
     await expect.element(commentPanel().getByText("N2 Q2?")).toBeVisible();
     await userEvent.keyboard("{PageUp}");
@@ -228,7 +237,7 @@ describe("欄を開いたまま行が変わったとき", () => {
     await userEvent.click(
       page.getByRole("button", { name: /にコメント/u }).first(),
     );
-    await expect.element(commentPanel().getByText("N1 c")).toBeVisible();
+    await userEvent.click(commentPanel().getByText("N1 c"));
     await userEvent.keyboard("{ArrowRight}");
     await expect
       .element(page.getByRole("slider", { name: "カード" }).first())
