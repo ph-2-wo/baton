@@ -6,6 +6,7 @@ import { exampleItemKind } from "./ExampleStar";
 import { rowHolding } from "./rows";
 import { setHold } from "./hold";
 import type { ShownScreen } from "./useLoadedScreen";
+import { viewPick } from "./versionPick";
 
 export interface ExamplesSheetState {
   open: boolean;
@@ -27,11 +28,7 @@ function goTo(
   const row =
     x.session_id === sessionId ? rowHolding(lane, kind, x.seq) : undefined;
   if (shown && row?.item) {
-    shown.place.go(
-      at.tab,
-      lane.indexOf(row),
-      row.item.seq === x.seq ? null : { kind, seq: x.seq },
-    );
+    shown.place.go(at.tab, lane.indexOf(row), viewPick(row.item, x.seq));
     return;
   }
   navigate(at.path);
@@ -61,6 +58,7 @@ export function useExamplesSheet(
     open,
     show: () => {
       shown?.reply.setReply(null);
+      shown?.closeVersions();
       setOpen(true);
     },
     close: () => {

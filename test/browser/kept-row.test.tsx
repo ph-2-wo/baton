@@ -9,9 +9,10 @@ import {
   newServer,
   savedChoice,
   savedTexts,
+  seedEarlier,
   settleOnServer,
 } from "./gateway-fake";
-import { action, request } from "./gateway-seed";
+import { action, chainOf, comment, request } from "./gateway-seed";
 import {
   commentTool,
   GRID_WINDOW,
@@ -27,6 +28,8 @@ import {
   showPage,
   shown,
 } from "./screen-helpers";
+import { cardOf } from "./card-helpers";
+import { clockOf, headText } from "./version-helpers";
 
 vi.mock(import("../../apps/ui/client/src/api"), async (importOriginal) =>
   (await import("./gateway-fake")).gatewayFake(await importOriginal()),
@@ -120,6 +123,65 @@ describe("残した行での操作", () => {
       .toHaveAttribute("aria-pressed", "false");
     expect(savedChoice(fakeState.server, 10)).toBe("no");
   });
+
+  it.each([
+    {
+      name: "直す",
+      act: async () => {
+        await userEvent.fill(commentBox(), "直した文");
+        await userEvent.click(page.getByRole("button", { name: "送る" }));
+      },
+      saved: ["直した文"],
+    },
+    {
+      name: "消す",
+      act: () =>
+        userEvent.click(
+          page.getByRole("button", { name: "このコメントを削除" }),
+        ),
+      saved: [],
+    },
+  ])(
+    "残した行で前のバージョンに書いたコメントを $name と、その行のコメントに反映する",
+    async ({ act, saved }) => {
+      const same = [{ key: "a", body: "同じ本文です。" }];
+      const { fields, earlier } = chainOf("action", {
+        seqs: [8, 10],
+        versions: [same, same],
+        earlierFields: [{ title: "前の題" }],
+      });
+      fakeState.server = newServer({
+        actions: [
+          action(10, {
+            ...fields,
+            chain_comments: [comment(500, 8, "元の文")],
+          }),
+          action(11),
+        ],
+      });
+      seedEarlier(fakeState.server, "action", 10, earlier);
+      await keptN10();
+      await userEvent.click(clockOf(cardOf("同じ本文です。")));
+      await userEvent.click(
+        page.getByRole("button", { name: /^バージョン1（N8）(?!と比べる)/u }),
+      );
+      await expect.element(headText("前の題")).toBeVisible();
+      await userEvent.click(rowComment());
+      await userEvent.click(page.getByRole("button", { name: /元の文/u }));
+      await act();
+      await vi.waitFor(() => {
+        expect(savedTexts(fakeState.server, "action", 8)).toEqual(saved);
+      });
+      await expect
+        .element(page.getByRole("button", { name: /元の文/u }))
+        .not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("button", { name: /直した文/u }))
+        .toHaveLength(saved.length);
+      await userEvent.keyboard("{Escape}");
+      await expect.element(goneMark()).toBeVisible();
+    },
+  );
 
   it.each([
     {

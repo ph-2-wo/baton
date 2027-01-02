@@ -6,27 +6,27 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { itemAt } from "../../../../shared/diff";
-import type {
-  RemovedCardRef,
-  ScreenScope,
-} from "../../../../shared/model/responses";
-import { AnswerCard } from "./AnswerCards";
-import { ContentCard, RemovedCard } from "./Cards";
-import type { CommentButton } from "./CardShell";
+import type { ScreenScope } from "../../../../shared/model/responses";
+import { CardShell } from "./CardShell";
 import { Deck, type DeckHandle } from "./Deck";
+import { DeckNodes, type CommentOpener } from "./DeckNodes";
 import { deckMode, type DeckMode } from "./deckShape";
 import { SCROLLABLE } from "./deckWheel";
-import { deckParts, firstChangedStop, stopMarks } from "./deckItems";
-import type { Row } from "./rows";
+import { firstChangedStop, stopMarks } from "./deckItems";
+import { EarlierState } from "./EarlierState";
+import type { ItemRow, Row } from "./rows";
 import { Stops } from "./Stops";
 import { useText } from "./text";
+import { useAnswer, type Answer } from "./useAnswer";
+import { useViewedRow, type Earlier } from "./useViewedRow";
+import { VersionButton, type VersionsOpener } from "./VersionButton";
+import type { VersionPick } from "./versionPick";
+import { comparedVersion, isAnswerChanged } from "./viewedRow";
 import { keyIsFree, useWide } from "./wide";
-
-export type CommentOpener = (row: Row, cardId: number | null) => void;
 
 interface RowProps {
   row: Row;
+  pick: VersionPick | null;
   next: Row | undefined;
   // near は、Lane.tsx の Lane の index の行とその前後の行で true で、Lane が hidden の間は false。
   near: boolean;
@@ -35,6 +35,7 @@ interface RowProps {
   sessionId: string;
   scope: ScreenScope;
   onComment: CommentOpener;
+  onVersions: VersionsOpener;
 }
 
 // ProductMark は、icon.svg を lucide のアイコンと同じ線で描き直したもの。
@@ -55,103 +56,6 @@ const ProductMark = createLucideIcon("product-mark", [
   ],
   ["path", { d: "m12 14 2 2 4-4", key: "check" }],
 ]);
-
-export function RowView(props: RowProps) {
-  const t = useText();
-  if (props.row.kind === "empty") {
-    return (
-      <section className="row empty-row" tabIndex={-1}>
-        <div className="deck">
-          <ProductMark
-            className="empty"
-            strokeWidth={1.8}
-            nonScalingStroke
-            role="img"
-            aria-label={t("rowView.empty")}
-          />
-        </div>
-      </section>
-    );
-  }
-  return <ItemRowView {...props} row={props.row} />;
-}
-
-type ItemRow = Exclude<Row, { kind: "empty" }>;
-
-function DeckNodes({
-  row,
-  opened,
-  setOpen,
-  near,
-  sessionId,
-  scope,
-  onComment,
-}: Omit<RowProps, "row" | "next" | "onNext" | "current"> & {
-  row: ItemRow;
-  opened: ReadonlySet<string>;
-  setOpen: (key: string, open: boolean) => void;
-}) {
-  const itemRef = { kind: row.kind, seq: row.item.seq };
-  const comments = row.item.comments;
-  const button = (cardId: number | null, label = ""): CommentButton => ({
-    cardId,
-    label,
-    hasComments: comments.some((c) => c.card_id === cardId),
-    onOpen: () => {
-      onComment(row, cardId);
-    },
-  });
-  const tomb = (removed: RemovedCardRef) => (
-    <RemovedCard
-      key={`removed-${removed.key}`}
-      sessionId={sessionId}
-      item={row.item}
-      itemRef={itemRef}
-      removed={removed}
-      open={opened.has(removed.key)}
-      onOpen={() => {
-        setOpen(removed.key, true);
-      }}
-      onClose={() => {
-        setOpen(removed.key, false);
-      }}
-    />
-  );
-  return deckParts(row.item, opened).map((s) => {
-    if (s.kind === "strip") {
-      return (
-        <div key={`tombs-${itemAt(s.removed, 0).key}`} className="tombs">
-          {s.removed.map(tomb)}
-        </div>
-      );
-    }
-    if (s.kind === "removed") {
-      return tomb(s.removed);
-    }
-    if (s.kind === "card") {
-      return (
-        <ContentCard
-          key={s.card.card_id}
-          sessionId={sessionId}
-          item={row.item}
-          itemRef={itemRef}
-          card={s.card}
-          comment={button(s.card.card_id, s.card.label ?? "")}
-          near={near}
-        />
-      );
-    }
-    return (
-      <AnswerCard
-        key="answer"
-        row={row}
-        sessionId={sessionId}
-        scope={scope}
-        comment={button(null)}
-      />
-    );
-  });
-}
 
 // 行の高さは、Lane が hidden の間は 0 になるので、0 の間は前に測った高さを残す。
 function useRowHeight(ref: RefObject<HTMLElement | null>, on: boolean) {
@@ -201,19 +105,32 @@ function useDeckKeys(on: boolean, deckRef: RefObject<DeckHandle | null>) {
   }, [on, deckRef]);
 }
 
-// at が ItemRowView ごとに残るのは、Lane が今いる行を変えても全部の行を render したままにしているため。
-function ItemRowView({
-  row,
+function NextRow({
   next,
   onNext,
-  current,
-  ...rest
-}: RowProps & { row: ItemRow }) {
+}: {
+  next: Row | undefined;
+  onNext: () => void;
+}) {
   const t = useText();
-  const wide = useWide();
-  const hasNext = next !== undefined && next.id !== "";
+  return next === undefined || next.id === "" ? null : (
+    <button
+      type="button"
+      className="go"
+      aria-label={t("rowView.next", { label: next.label })}
+      onClick={onNext}
+    >
+      <ArrowDown strokeWidth={1.8} aria-hidden="true" />
+      <b>{next.label}</b>
+    </button>
+  );
+}
+
+// 外したカードのうち開いているものを、key で持つ。
+function useOpenedTombs(deckRef: RefObject<DeckHandle | null>) {
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const setOpen = (key: string, open: boolean) => {
+    deckRef.current?.keep(open ? key : null);
     setOpened((o) => {
       const keys = new Set(o);
       if (open) {
@@ -224,13 +141,35 @@ function ItemRowView({
       return keys;
     });
   };
+  return { opened, setOpen };
+}
+
+// at が ItemRowView ごとに残るのは、Lane が今いる行を変えても全部の行を render したままにしているため。
+function ItemRowView({
+  row,
+  earlier,
+  next,
+  onNext,
+  current,
+  ...rest
+}: Pick<
+  RowProps,
+  "next" | "onNext" | "current" | "onComment" | "onVersions"
+> & {
+  row: ItemRow;
+  earlier: Earlier;
+  answer: Answer;
+}) {
+  const wide = useWide();
+  const deckRef = useRef<DeckHandle>(null);
+  const { opened, setOpen } = useOpenedTombs(deckRef);
   const [start] = useState(() => firstChangedStop(row.item));
   const [at, setAt] = useState(start);
-  const deckRef = useRef<DeckHandle>(null);
   const rowRef = useRef<HTMLElement>(null);
   const height = useRowHeight(rowRef, wide);
   const mode: DeckMode | undefined =
     wide && height > 0 ? deckMode(height) : undefined;
+  const base = comparedVersion(row.item, earlier.versions);
   useDeckKeys(current && mode === "carousel", deckRef);
   return (
     <section className="row" ref={rowRef} data-deck={mode} tabIndex={-1}>
@@ -241,28 +180,105 @@ function ItemRowView({
         frozen={mode === "grid"}
         wheelTarget={wide ? rowRef : undefined}
       >
-        <DeckNodes row={row} opened={opened} setOpen={setOpen} {...rest} />
+        <DeckNodes
+          row={row}
+          earlier={earlier}
+          base={base}
+          opened={opened}
+          setOpen={setOpen}
+          {...rest}
+        />
       </Deck>
       <div className="next">
         {mode !== "grid" && (
           <Stops
-            marks={stopMarks(row.item, opened)}
+            marks={stopMarks(row.item, opened, isAnswerChanged(row.item, base))}
             at={at}
             onPick={(i, jump) => deckRef.current?.scrollTo(i, jump)}
           />
         )}
-        {hasNext && (
-          <button
-            type="button"
-            className="go"
-            aria-label={t("rowView.next", { label: next.label })}
-            onClick={onNext}
-          >
-            <ArrowDown strokeWidth={1.8} aria-hidden="true" />
-            <b>{next.label}</b>
-          </button>
-        )}
+        <NextRow next={next} onNext={onNext} />
       </div>
     </section>
+  );
+}
+
+// 選んだバージョンをまだ読めていない行。
+function UnreadRowView({
+  error,
+  next,
+  onNext,
+  onVersions,
+}: Pick<RowProps, "next" | "onNext" | "onVersions"> & {
+  error: Error | null;
+}) {
+  return (
+    <section className="row" tabIndex={-1}>
+      <div className="deck">
+        <div className="cards">
+          <CardShell
+            foot={
+              <VersionButton
+                past
+                onOpen={() => {
+                  onVersions(null);
+                }}
+              />
+            }
+            comment={null}
+            stopKey=""
+            className=" past"
+          >
+            <EarlierState error={error} />
+          </CardShell>
+        </div>
+      </div>
+      <div className="next">
+        <NextRow next={next} onNext={onNext} />
+      </div>
+    </section>
+  );
+}
+
+function EmptyRowView() {
+  const t = useText();
+  return (
+    <section className="row empty-row" tabIndex={-1}>
+      <div className="deck">
+        <ProductMark
+          className="empty"
+          strokeWidth={1.8}
+          nonScalingStroke
+          role="img"
+          aria-label={t("rowView.empty")}
+        />
+      </div>
+    </section>
+  );
+}
+
+// useAnswer を ItemRowView でなくここで呼ぶのは、読めていないバージョンを選んで UnreadRowView に替わっても、返事の送信と失敗を失わないため。
+function VersionedRowView({
+  row,
+  pick,
+  near,
+  sessionId,
+  scope,
+  ...rest
+}: Omit<RowProps, "row"> & { row: ItemRow }) {
+  const { viewed, earlier } = useViewedRow(sessionId, row, pick, near);
+  const answer = useAnswer(sessionId, scope, row);
+  return viewed.kind === "empty" ? (
+    <UnreadRowView error={earlier.error} {...rest} />
+  ) : (
+    <ItemRowView row={viewed} earlier={earlier} answer={answer} {...rest} />
+  );
+}
+
+export function RowView({ row, ...rest }: RowProps) {
+  return row.kind === "empty" ? (
+    <EmptyRowView />
+  ) : (
+    <VersionedRowView row={row} {...rest} />
   );
 }

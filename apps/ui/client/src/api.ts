@@ -12,8 +12,8 @@ import type {
   TermBodyRestored,
 } from "../../../../shared/model/requests";
 import type {
-  CardHistory,
   CommentTemplate,
+  EarlierVersionsResponse,
   FileOpened,
   ScreenData,
   ScreenExample,
@@ -202,14 +202,14 @@ export type ItemKind = "action" | "request";
 const itemPath = (kind: ItemKind) =>
   kind === "action" ? "actions" : "user-requests";
 
-export const loadCardHistory = (
+export const loadEarlierVersions = (
   sessionId: string,
   kind: ItemKind,
   seq: number,
 ) =>
-  call<CardHistory>(
+  call<EarlierVersionsResponse>(
     "GET",
-    `${sessionBase(sessionId)}/${itemPath(kind)}/${seq}/card-history`,
+    `${sessionBase(sessionId)}/${itemPath(kind)}/${seq}/earlier-versions`,
   );
 
 export const postComment = (

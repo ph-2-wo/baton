@@ -5,29 +5,27 @@ import type { ScreenScope } from "../../../../shared/model/responses";
 import type { SessionSummary } from "../../../../shared/store/sessions";
 import { SendError, type ScreenPayload } from "./api";
 import { useCachedScreen } from "./cachedScreen";
-import { CommentSheet } from "./CommentSheet";
-import { ExampleSheet } from "./ExampleSheet";
 import { failureKind } from "./failureKind";
 import { FileLinks } from "./FileSheet";
 import { GlossaryContext } from "./Glossary";
 import { useKeyedState } from "./keyedState";
 import { Lane } from "./Lane";
 import { ZoomContext } from "./Mermaid";
-import { OpenedVersionContext } from "./openedVersion";
 import { WideScreen, type Placed } from "./PcShell";
 import { placedInUrl, urlScope, urlTab, type Tab } from "./rows";
 import { ScopeSheet } from "./ScopeSheet";
 import { ScreenHead } from "./ScreenHead";
+import { ScreenSheets } from "./ScreenSheets";
 import { TabBar } from "./TabBar";
 import { useText } from "./text";
-import { TermSheet } from "./TermSheet";
 import {
   useLoadedScreen,
   type ScreenSource,
   type ShownScreen,
 } from "./useLoadedScreen";
 import { useExamplesSheet, type ExamplesSheetState } from "./useExamplesSheet";
-import { replyItemOf } from "./useReply";
+import type { VersionsOpener } from "./VersionButton";
+import { versionSheetOf } from "./versionSheetOf";
 import { useWide } from "./wide";
 
 export function Message({ text }: { text: string }) {
@@ -49,74 +47,35 @@ function LoadError({ error: e }: { error: Error | null }) {
   );
 }
 
-function ScreenLanes({ shown }: { shown: ShownScreen }) {
-  const { source, place, reply } = shown;
-  const { lanes, tab, index, pin, go } = place;
-  return (
-    <FileLinks sessionId={source.sessionId} place={source.data.place}>
-      <OpenedVersionContext value={pin}>
-        {(["R", "A"] as const).map((t) => (
-          <Lane
-            key={t}
-            rows={lanes[t]}
-            index={index[t]}
-            hidden={tab !== t}
-            sessionId={source.sessionId}
-            scope={source.scope}
-            onGo={(i) => {
-              go(t, i);
-            }}
-            onComment={reply.openComment}
-            afterFocus={
-              shown.focusRow && t === tab ? shown.endFocus : undefined
-            }
-          />
-        ))}
-      </OpenedVersionContext>
-    </FileLinks>
-  );
-}
-
-function ScreenSheets({
+function ScreenLanes({
   shown,
-  examples,
+  onVersions,
 }: {
   shown: ShownScreen;
-  examples: ExamplesSheetState;
+  onVersions: VersionsOpener;
 }) {
   const { source, place, reply } = shown;
+  const { lanes, tab, index, picks, go } = place;
   return (
-    <>
-      <ExampleSheet
-        sessionId={source.sessionId}
-        scope={source.scope}
-        open={examples.open}
-        examples={source.data.examples}
-        onPick={examples.pick}
-        onClose={examples.close}
-      />
-      <CommentSheet
-        sessionId={source.sessionId}
-        scope={source.scope}
-        target={reply.reply}
-        comments={replyItemOf(place.lanes, reply.reply)?.comments ?? []}
-        templates={source.data.comment_templates}
-        draft={reply.draft}
-        setDraft={reply.setDraft}
-        forgetDraft={reply.forgetDraft}
-        onClose={() => {
-          reply.setReply(null);
-        }}
-      />
-      <TermSheet
-        sessionId={source.sessionId}
-        scope={source.scope}
-        target={shown.term}
-        onClose={() => {
-          shown.setTerm(null);
-        }}
-      />
-    </>
+    <FileLinks sessionId={source.sessionId} place={source.data.place}>
+      {(["R", "A"] as const).map((t) => (
+        <Lane
+          key={t}
+          rows={lanes[t]}
+          picks={picks}
+          index={index[t]}
+          hidden={tab !== t}
+          sessionId={source.sessionId}
+          scope={source.scope}
+          onGo={(i) => {
+            go(t, i);
+          }}
+          onComment={reply.openComment}
+          onVersions={onVersions}
+          afterFocus={shown.focusRow && t === tab ? shown.endFocus : undefined}
+        />
+      ))}
+    </FileLinks>
   );
 }
 
@@ -239,6 +198,7 @@ export function Screen({
   );
   const frame = useFrameValues(sessionId, source.scope, loaded?.data);
   const examples = useExamplesSheet(sessionId, shown, wide);
+  const versions = versionSheetOf(shown, examples, wide);
   const parts = {
     sessionId,
     scope: source.scope,
@@ -247,7 +207,11 @@ export function Screen({
     // key を付けるのは、Screen を作り直さずに、移った先の行とシートだけを作り直すため。
     // lanes と sheets の key を分けるのは、840px 未満では同じ親の下に並ぶため。
     lanes: shown ? (
-      <ScreenLanes key={`lanes\n${shown.source.key}`} shown={shown} />
+      <ScreenLanes
+        key={`lanes\n${shown.source.key}`}
+        shown={shown}
+        onVersions={versions.show}
+      />
     ) : (
       <Pending source={source} />
     ),
@@ -256,6 +220,7 @@ export function Screen({
         key={`sheets\n${shown.source.key}`}
         shown={shown}
         examples={examples}
+        versions={versions}
       />
     ),
   };
@@ -267,7 +232,7 @@ export function Screen({
             {...parts}
             sessions={frame.sessions ?? []}
             origin={frame.origin}
-            examplesOpen={examples.open}
+            listOpen={examples.open || versions.open}
             onExamples={examples.show}
           />
         ) : (

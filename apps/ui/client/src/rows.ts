@@ -7,7 +7,7 @@ import type {
 import { itemAt } from "../../../../shared/diff";
 import type { Level } from "../../../../shared/model/limits";
 import type { ItemKind } from "./api";
-import type { OpenedVersion } from "./openedVersion";
+import { viewPick, type VersionPick, type VersionPicks } from "./versionPick";
 
 export type Forecast =
   { kind: "levels"; ok: Level; need: Level } | { kind: "report" } | null;
@@ -18,7 +18,6 @@ export type Row = (
       kind: "action";
       id: string;
       label: string;
-      replaces: string;
       forecast: Forecast;
       q: string;
       a: string;
@@ -29,7 +28,6 @@ export type Row = (
       kind: "request";
       id: string;
       label: string;
-      replaces: string;
       forecast: Forecast;
       q: string;
       a: string;
@@ -39,8 +37,7 @@ export type Row = (
   | {
       kind: "empty";
       id: "";
-      label: "";
-      replaces: "";
+      label: string;
       forecast: null;
       q: "";
       a: "";
@@ -49,28 +46,36 @@ export type Row = (
     }
 ) & { gone?: true };
 
+export type ItemRow = Exclude<Row, { kind: "empty" }>;
+
 export const seqLabel = (seq: number): string => `N${seq}`;
 
 export const itemRowId = (kind: ItemKind, seq: number): string =>
   `${kind}-${seq}`;
 
-const EMPTY: Row = {
+const emptyRow = (label: string): Row => ({
   kind: "empty",
   id: "",
-  label: "",
-  replaces: "",
+  label,
   forecast: null,
   q: "",
   a: "",
   item: null,
   cards: {},
-};
+});
 
-const actionRow = (a: ScreenAction): Row => ({
+export const EMPTY_ROW = emptyRow("");
+
+// seq のバージョンの中身を読めていないあいだ、row の代わりに出す。
+export const unreadRow = (row: ItemRow, seq: number): Row => ({
+  ...emptyRow(seqLabel(seq)),
+  ...(row.gone ? { gone: true } : {}),
+});
+
+export const actionRow = (a: ScreenAction): ItemRow => ({
   kind: "action",
   id: itemRowId("action", a.seq),
   label: seqLabel(a.seq),
-  replaces: a.replaces_seq === null ? "" : seqLabel(a.replaces_seq),
   forecast: { kind: "levels", ok: a.ok_forecast, need: a.need_forecast },
   q: a.question ?? "",
   a: a.title,
@@ -78,11 +83,10 @@ const actionRow = (a: ScreenAction): Row => ({
   cards: Object.fromEntries(a.cards.map((c) => [c.card_id, c.label ?? ""])),
 });
 
-const requestRow = (q: ScreenRequest): Row => ({
+export const requestRow = (q: ScreenRequest): ItemRow => ({
   kind: "request",
   id: itemRowId("request", q.seq),
   label: seqLabel(q.seq),
-  replaces: q.replaces_seq === null ? "" : seqLabel(q.replaces_seq),
   forecast: q.type === "report" ? { kind: "report" } : null,
   q: q.question ?? "",
   a: q.title,
@@ -95,12 +99,12 @@ const isReport = (q: ScreenRequest): boolean => q.type === "report";
 // item_kind ごとに seq を振っていた頃の items テーブルの行では、ここで返す action と report の Row の label が重なる。
 // そのため、Row は label でなく id で指す。
 export function decisionRows(d: ScreenData): Row[] {
-  const rows = [
+  const rows: Row[] = [
     ...d.actions.map(actionRow),
     ...d.requests.filter(isReport).map(requestRow),
   ];
   if (!rows.length) {
-    return [EMPTY];
+    return [EMPTY_ROW];
   }
   const at = (r: Row) => r.item?.created_at ?? "";
   const rank = (r: Row) => (r.kind === "action" ? 0 : 1);
@@ -117,7 +121,7 @@ export function decisionRows(d: ScreenData): Row[] {
 
 export function requestRows(d: ScreenData): Row[] {
   const rows = d.requests.filter((q) => !isReport(q)).map(requestRow);
-  return rows.length ? rows : [EMPTY];
+  return rows.length ? rows : [EMPTY_ROW];
 }
 
 export function laneOpenCount(rows: Row[]): number {
@@ -219,7 +223,7 @@ function newestTab(lanes: Record<Tab, Row[]>): Tab {
 export interface Opening {
   tab: Tab;
   at: Record<Tab, string>;
-  pin: OpenedVersion | null;
+  picks: VersionPicks;
   fresh: boolean;
 }
 
@@ -233,16 +237,17 @@ export function openingPlace(
     R: itemAt(lanes.R, tabStart(lanes.R, scope)).id,
   };
   if (!placedInUrl(url)) {
-    return { tab: newestTab(lanes), at, pin: null, fresh: true };
+    return { tab: newestTab(lanes), at, picks: {}, fresh: true };
   }
   const tab = urlTab(url);
-  let pin: OpenedVersion | null = null;
+  let picks: VersionPicks = {};
   if (url.get("at")) {
     const row = urlRow(lanes[tab], url);
     at[tab] = itemAt(lanes[tab], rowIndex(lanes[tab], row?.id ?? "")).id;
-    pin = row === undefined ? null : olderVersion(row, url.get("at"));
+    const pick = row && urlPick(row, url.get("version"));
+    picks = pick ? { [row.id]: pick } : {};
   }
-  return { tab, at, pin, fresh: false };
+  return { tab, at, picks, fresh: false };
 }
 
 export function urlPlace(
@@ -269,10 +274,7 @@ function urlRow(rows: readonly Row[], url: URLSearchParams): Row | undefined {
   );
 }
 
-function olderVersion(row: Row, at: string | null): OpenedVersion | null {
-  if (row.kind === "empty" || row.label === at) {
-    return null;
-  }
-  const seq = row.item.chain.find((s) => seqLabel(s) === at);
-  return seq === undefined ? null : { kind: row.kind, seq };
+function urlPick(row: Row, version: string | null): VersionPick | null {
+  const seq = row.item?.chain.find((s) => seqLabel(s) === version);
+  return row.item && seq !== undefined ? viewPick(row.item, seq) : null;
 }

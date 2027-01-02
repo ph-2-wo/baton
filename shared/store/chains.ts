@@ -1,5 +1,5 @@
-import { cardContent, cardName, type CardContent } from "../model/card";
-import type { RemovedCardRef, ScreenHistory } from "../model/responses";
+import { cardContent } from "../model/card";
+import type { ChainVersion } from "../version-history";
 import type { Statement } from "./db";
 import { HISTORY, type HistoryKind } from "./history";
 import { selectionSql, type Selection } from "./selection";
@@ -33,13 +33,10 @@ export function chainRows(
   kind: HistoryKind,
   sessionId: string,
   sel: Selection,
-  withBodies: boolean,
 ): Statement {
   const { items, cardLinks } = HISTORY[kind];
   const s = selectionSql(sel);
-  const onlyRemoved = withBodies
-    ? ""
-    : `AND NOT EXISTS (SELECT 1 FROM ${cardLinks} x WHERE x.item_id = c.top AND x.key = l.key)
+  const onlyRemoved = `AND NOT EXISTS (SELECT 1 FROM ${cardLinks} x WHERE x.item_id = c.top AND x.key = l.key)
        AND NOT EXISTS (SELECT 1 FROM chain n JOIN ${cardLinks} y ON y.item_id = n.id AND y.key = l.key
                        WHERE n.top = c.top AND n.depth < c.depth)`;
   return {
@@ -72,12 +69,31 @@ export function seenRows(
   };
 }
 
+// for_seq は c.top の items の行の seq で、seq は item_comments を書いた items の行の seq。
+export function chainCommentRows(
+  kind: HistoryKind,
+  sessionId: string,
+  sel: Selection,
+): Statement {
+  const { items, comments } = HISTORY[kind];
+  const s = selectionSql(sel);
+  return {
+    sql: `${chainCte(kind, s)}
+       SELECT t.seq AS for_seq, m.comment_id, v.seq AS seq, m.card_id, m.text, m.created_at, m.updated_at FROM chain c
+       ${chainSeqs(items)}
+       JOIN ${comments} m ON m.session_id = ? AND m.item_id = c.id
+       WHERE m.deleted_at IS NULL
+       ORDER BY t.seq, m.comment_id`,
+    params: [sessionId, ...s.params, sessionId],
+  };
+}
+
 export interface SeenRow {
   top: number;
   through: number;
   compared: number | null;
 }
-interface Seen {
+export interface Seen {
   through: number;
   compared: number | null;
 }
@@ -86,16 +102,6 @@ export const groupSeen = (rows: readonly SeenRow[]): Map<number, Seen> =>
   new Map(
     rows.map((r) => [r.top, { through: r.through, compared: r.compared }]),
   );
-
-interface ChainCard {
-  key: string;
-  card_id: number;
-  body?: string;
-}
-export interface ChainVersion {
-  seq: number;
-  cards: ChainCard[];
-}
 
 export function groupChains(
   rows: readonly ChainRow[],
@@ -114,7 +120,7 @@ export function groupChains(
       v.cards.push({
         key: r.key,
         card_id: r.card_id,
-        ...(r.body === null ? {} : { body: r.body }),
+        ...(r.body === null ? {} : { content: cardContent(r.body) }),
       });
     }
   }
@@ -122,93 +128,4 @@ export function groupChains(
     list.reverse();
   }
   return out;
-}
-
-export const cardIdAt = (v: ChainVersion, key: string): number | null =>
-  v.cards.find((c) => c.key === key)?.card_id ?? null;
-
-export const contentOf = (c: ChainCard): CardContent | undefined =>
-  c.body === undefined ? undefined : cardContent(c.body);
-
-// versions は古い順。
-export function screenHistory(
-  versions: ChainVersion[],
-  seen: Seen | undefined,
-): ScreenHistory {
-  const now = versions.at(-1);
-  if (now === undefined) {
-    return {
-      chain: [],
-      seen_through: null,
-      compared_with: null,
-      changed_since_seen: [],
-      older_cards: [],
-      removed_cards: [],
-    };
-  }
-  const earlier = versions.slice(0, -1);
-  const compared = earlier.find((v) => v.seq === seen?.compared);
-  return {
-    chain: versions.map((v) => v.seq),
-    seen_through: seen?.through ?? null,
-    compared_with: compared?.seq ?? null,
-    ...comparedCards(now, earlier, compared),
-    removed_cards: removedCardsOf(now, earlier),
-  };
-}
-
-function comparedCards(
-  now: ChainVersion,
-  earlier: ChainVersion[],
-  compared: ChainVersion | undefined,
-): Pick<ScreenHistory, "changed_since_seen" | "older_cards"> {
-  if (compared === undefined) {
-    return { changed_since_seen: [], older_cards: [] };
-  }
-  const beforeCompared = earlier.slice(0, earlier.indexOf(compared));
-  const inCompared = (c: ChainCard) =>
-    compared.cards.some((p) => p.card_id === c.card_id);
-  return {
-    changed_since_seen: now.cards
-      .filter((c) => !inCompared(c))
-      .map((c) => c.card_id),
-    older_cards: now.cards
-      .filter(
-        (c) =>
-          inCompared(c) &&
-          beforeCompared.some((v) => cardIdAt(v, c.key) !== c.card_id),
-      )
-      .map((c) => c.card_id),
-  };
-}
-
-// earlier は now より前の版で、古い順。
-function removedCardsOf(
-  now: ChainVersion,
-  earlier: ChainVersion[],
-): RemovedCardRef[] {
-  const nowKeys = new Set(now.cards.map((c) => c.key));
-  const listed = new Set<string>();
-  const removedCards: RemovedCardRef[] = [];
-  let next = now;
-  for (const v of earlier.toReversed()) {
-    let anchor: string | null = null;
-    for (const c of v.cards) {
-      if (nowKeys.has(c.key)) {
-        anchor = c.key;
-      } else if (!listed.has(c.key)) {
-        listed.add(c.key);
-        const content = contentOf(c);
-        const label = content && cardName(content);
-        removedCards.push({
-          key: c.key,
-          ...(label === undefined ? {} : { label }),
-          removed_in: next.seq,
-          after: anchor,
-        });
-      }
-    }
-    next = v;
-  }
-  return removedCards;
 }

@@ -8,7 +8,7 @@ import {
   savedChoice,
   savedDone,
   savedTermIds,
-  seedHistory,
+  seedEarlier,
 } from "./gateway-fake";
 import { action, chainOf, request, term } from "./gateway-seed";
 
@@ -54,21 +54,22 @@ const chain = () =>
     removed: [{ key: "b", removedIn: 3, after: "a", label: "B" }],
   });
 
-const idsOfKey = (key: string) =>
-  chain().history.cards.find((c) => c.key === key)?.card_ids;
+// 無いバージョンの所は undefined にする。
+const idsOfKey = (key: string, { fields, earlier } = chain()) =>
+  [...earlier, fields].map((v) => v.cards.find((c) => c.key === key)?.card_id);
 
 describe("chainOf", () => {
-  it("同じ key で、直前の版と title・body が同じなら同じ card_id、違えば新しい card_id を振る", () => {
-    const [a1, a2, a3] = idsOfKey("a") ?? [];
-    const [b1, b2, b3] = idsOfKey("b") ?? [];
+  it("同じ key で、直前のバージョンと title・body が同じなら同じ card_id、違えば新しい card_id を振る", () => {
+    const [a1, a2, a3] = idsOfKey("a");
+    const [b1, b2, b3] = idsOfKey("b");
     expect(a1).toBe(a2);
     expect(a2).toBe(a3);
     expect(b1).not.toBe(b2);
-    expect(b3).toBeNull();
+    expect(b3).toBeUndefined();
   });
 
-  it("鎖の途中の版で中身が変わって、あとの版で元の中身に戻ったカードには、新しい card_id を振る", () => {
-    const { history } = chainOf("action", {
+  it("鎖の途中のバージョンで中身が変わって、あとのバージョンで元の中身に戻ったカードには、新しい card_id を振る", () => {
+    const seeded = chainOf("action", {
       seqs: [1, 2, 3],
       versions: [
         [{ key: "a", body: "a1" }],
@@ -76,12 +77,12 @@ describe("chainOf", () => {
         [{ key: "a", body: "a1" }],
       ],
     });
-    const ids = history.cards[0]?.card_ids ?? [];
+    const ids = idsOfKey("a", seeded);
     expect(new Set(ids).size).toBe(3);
   });
 
-  it("前の版に無かった key のカードには、中身が同じでも、新しい card_id を振る", () => {
-    const { history } = chainOf("action", {
+  it("前のバージョンに無かった key のカードには、中身が同じでも、新しい card_id を振る", () => {
+    const seeded = chainOf("action", {
       seqs: [1, 2, 3],
       versions: [
         [{ key: "a", body: "a1" }],
@@ -89,11 +90,11 @@ describe("chainOf", () => {
         [{ key: "a", body: "a1" }],
       ],
     });
-    const ids = history.cards.find((c) => c.key === "a")?.card_ids ?? [];
+    const ids = idsOfKey("a", seeded);
     expect(ids[0]).not.toBe(ids[2]);
   });
 
-  it("seed に書いた key を、この版の card_id に置き換えて、画面に渡す項目にする", () => {
+  it("seed に書いた key を、このバージョンの card_id に置き換えて、画面に渡す項目にする", () => {
     const { fields } = chain();
     const idOf = (key: string) =>
       fields.cards.find((c) => c.key === key)?.card_id;
@@ -130,24 +131,22 @@ describe("chainOf", () => {
     ]);
   });
 
-  it("履歴は、この版のカード・外したカードの順に、版ごとの card_id（無い版は null）を並べ、同じ card_id の中身を1回だけ返す", () => {
-    const { history } = chain();
-    expect(history.seqs).toEqual([1, 2, 3]);
+  it("最後より前のバージョンを、古い順に、その番号と本文で返す", () => {
+    const { earlier } = chainOf("request", {
+      seqs: [1, 2, 3],
+      versions: [
+        [{ key: "a", body: "a1" }],
+        [{ key: "a", body: "a2" }],
+        [{ key: "a", body: "a3" }],
+      ],
+      earlierFields: [{ title: "前の題" }],
+    });
     expect(
-      history.cards.map((c) => [c.key, c.card_ids.map((id) => id !== null)]),
+      earlier.map((v) => [v.item_kind, v.seq, v.title, v.cards[0]?.content]),
     ).toEqual([
-      ["a", [true, true, true]],
-      ["c", [false, true, true]],
-      ["b", [true, true, false]],
+      ["request", 1, "前の題", { parts: [{ part: "text", body: "a1" }] }],
+      ["request", 2, "Request 2", { parts: [{ part: "text", body: "a2" }] }],
     ]);
-    expect(new Set(history.contents.map((c) => c.card_id)).size).toBe(
-      history.contents.length,
-    );
-    expect(new Set(history.contents.map((c) => c.card_id))).toEqual(
-      new Set(
-        history.cards.flatMap((c) => c.card_ids).filter((id) => id !== null),
-      ),
-    );
   });
 
   it("形の外れた seed は、throw する", () => {
@@ -163,13 +162,13 @@ describe("chainOf", () => {
     };
     expect(() => chainOf("action", { ...base, seqs: [1] })).toThrow("同じ長さ");
     expect(() => chainOf("action", { ...base, changed: ["b"] })).toThrow(
-      "この版に無い",
+      "このバージョンに無い",
     );
     expect(() =>
       chainOf("action", { ...base, changedSinceSeen: ["z"] }),
-    ).toThrow("この版に無い");
+    ).toThrow("このバージョンに無い");
     expect(() => chainOf("action", { ...base, olderCards: ["b"] })).toThrow(
-      "この版に無い",
+      "このバージョンに無い",
     );
     expect(() => chainOf("action", { ...base, comparedWith: 9 })).toThrow(
       "seqs に無い",
@@ -179,13 +178,13 @@ describe("chainOf", () => {
         ...base,
         removed: [{ key: "a", removedIn: 2, after: null }],
       }),
-    ).toThrow("この版にある");
+    ).toThrow("このバージョンにある");
     expect(() =>
       chainOf("action", {
         ...base,
         removed: [{ key: "z", removedIn: 2, after: null }],
       }),
-    ).toThrow("どの版にも無い");
+    ).toThrow("どのバージョンにも無い");
     expect(() =>
       chainOf("action", {
         ...base,
@@ -196,23 +195,39 @@ describe("chainOf", () => {
 });
 
 describe("gateway の Fake の道具", () => {
-  it("入れた履歴を読み戻し、入れていないものは 404 で失敗する", async () => {
-    const { fields, history } = chain();
+  it("入れた前のバージョンを読み戻し、入れていないものは 404 で失敗する", async () => {
+    const { fields, earlier } = chain();
     fakeState.server = newServer({ actions: [action(3, fields)] });
-    seedHistory(fakeState.server, "action", 3, history);
-    expect(await api.loadCardHistory("s1", "action", 3)).toEqual(history);
-    await expect(api.loadCardHistory("s1", "action", 4)).rejects.toMatchObject({
-      status: 404,
+    seedEarlier(fakeState.server, "action", 3, earlier);
+    expect(await api.loadEarlierVersions("s1", "action", 3)).toEqual({
+      versions: earlier,
     });
+    await expect(
+      api.loadEarlierVersions("s1", "action", 4),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("failing に入れた card-history は 500 で失敗する", async () => {
+  it("failing に入れた loadEarlierVersions は 500 で失敗する", async () => {
     fakeState.server = newServer();
-    seedHistory(fakeState.server, "action", 3, chain().history);
-    fakeState.server.failing.add("loadCardHistory");
-    await expect(api.loadCardHistory("s1", "action", 3)).rejects.toMatchObject({
-      status: 500,
-    });
+    seedEarlier(fakeState.server, "action", 3, chain().earlier);
+    fakeState.server.failing.add("loadEarlierVersions");
+    await expect(
+      api.loadEarlierVersions("s1", "action", 3),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("前のバージョンに付けたコメントは、そのバージョンを含む項目の chain_comments に、付けたバージョンの番号で入り、直せて消せる", async () => {
+    fakeState.server = newServer({ actions: [action(3, chain().fields)] });
+    const held = () =>
+      fakeState.server.actions.flatMap((x) =>
+        x.chain_comments.map((c) => [c.seq, c.text]),
+      );
+    const saved = await api.postComment("s1", "action", 1, "前へ", null);
+    expect(held()).toEqual([[1, "前へ"]]);
+    await api.patchComment("s1", saved.comment_id, "直した");
+    expect(held()).toEqual([[1, "直した"]]);
+    await api.deleteComment("s1", saved.comment_id);
+    expect(held()).toEqual([]);
   });
 
   it("読める画像の URL は読み込め、読めない画像の URL は読み込めない", async () => {
@@ -233,12 +248,12 @@ describe("gateway の Fake の道具", () => {
     const release = holdWrites(fakeState.server);
     const posted = api.postComment("s1", "action", 9, "止める", null);
     await Promise.resolve();
-    expect(fakeState.server.actions[0]?.comments).toEqual([]);
+    expect(fakeState.server.actions[0]?.chain_comments).toEqual([]);
     release();
     await posted;
-    expect(fakeState.server.actions[0]?.comments.map((c) => c.text)).toEqual([
-      "止める",
-    ]);
+    expect(
+      fakeState.server.actions[0]?.chain_comments.map((c) => c.text),
+    ).toEqual(["止める"]);
   });
 
   it("止める関数を渡した書き込みだけを止め、渡さない書き込みは止めない", async () => {

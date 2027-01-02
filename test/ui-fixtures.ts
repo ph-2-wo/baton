@@ -14,7 +14,7 @@ interface Data {
       changed: boolean;
       content?: unknown;
     }[];
-    comments: { text: string }[];
+    chain_comments: { seq: number; text: string }[];
     chain: number[];
     seen_through: number | null;
     compared_with: number | null;
@@ -32,7 +32,7 @@ interface Data {
     question: string | null;
     current: { kind: string | null } | null;
     cards: { key: string; card_id: number; content?: unknown }[];
-    comments: { comment_id: number; text: string }[];
+    chain_comments: { comment_id: number; seq: number; text: string }[];
     chain: number[];
     seen_through: number | null;
     compared_with: number | null;

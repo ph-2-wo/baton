@@ -69,7 +69,7 @@ const placeCaret = (at: number) => {
 
 const seedTemplates = (...bodies: string[]) => {
   fakeState.server = newServer({
-    actions: [action(9, { comments: [comment(500, 9, "元のコメント")] })],
+    actions: [action(9, { chain_comments: [comment(500, 9, "元のコメント")] })],
     commentTemplates: bodies.map((body, i) => ({ id: 100 + i, body })),
   });
 };

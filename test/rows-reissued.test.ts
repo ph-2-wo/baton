@@ -31,18 +31,28 @@ describe("rowHolding", () => {
 });
 
 describe("openingPlace with a reissued version in the URL", () => {
-  const url = "scope=all&at=N1&kind=action";
   const lanes = { A: reissuedLane(), R: [EMPTY] };
 
-  it("opens the row of the current version and pins the version in the URL", () => {
-    const o = openingPlace(lanes, "all", new URLSearchParams(url));
-    expect(o.at.A).toBe("action-3");
-    expect(o.pin).toEqual({ kind: "action", seq: 1 });
+  const open = (url: string) =>
+    openingPlace(lanes, "all", new URLSearchParams(url));
+
+  it("opens the current version for the number of an earlier one", () => {
+    expect(open("scope=all&at=N1&kind=action")).toMatchObject({
+      at: { A: "action-3" },
+      picks: {},
+    });
   });
 
-  it("pins nothing when the URL names the current version", () => {
-    const o = openingPlace(lanes, "all", new URLSearchParams("at=N3"));
-    expect(o).toMatchObject({ pin: null });
-    expect(o.at.A).toBe("action-3");
+  it("opens the earlier version that version names", () => {
+    expect(open("scope=all&at=N1&kind=action&version=N1")).toMatchObject({
+      at: { A: "action-3" },
+      picks: { "action-3": { view: 1, base: null } },
+    });
+  });
+
+  it("opens the current version when version names it, or a number that is not one of its versions", () => {
+    expect(open("at=N3&version=N3").picks).toEqual({});
+    expect(open("at=N3&version=N2").picks).toEqual({});
+    expect(open("at=N3&version=x").picks).toEqual({});
   });
 });

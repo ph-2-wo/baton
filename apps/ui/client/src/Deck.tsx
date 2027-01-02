@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useImperativeHandle,
+  useRef,
   useState,
   type ReactNode,
   type Ref,
@@ -17,7 +18,7 @@ import {
 } from "./deckGuard";
 import { SCROLLABLE, useFrozenWheel } from "./deckWheel";
 import { reducedMotion } from "./reducedMotion";
-import { reInitTarget } from "./stopPositions";
+import { keptStop } from "./stopPositions";
 import { EDITABLE } from "./wide";
 
 function selectionRects(root: HTMLElement): Rect[] | null {
@@ -138,7 +139,7 @@ const OPTIONS = {
   align: "start",
   containScroll: "keepSnaps",
   watchDrag: dragsDeck,
-  // RowView.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
+  // DeckNodes.tsx の .tombs を slide にしないのは、1回の scrollTo で .card から次の .card へ進むため。
   slides: ":scope > .card",
   dragFree: true,
 } as const;
@@ -157,14 +158,26 @@ function retargetOnRelease(api: DeckApi): () => void {
 export interface DeckHandle {
   scrollTo: (index: number, jump: boolean) => void;
   scrollBy: (by: number) => void;
+  // スライドの並びが次に変わったときに出すスライドを、data-key で決める。
+  // null なら、出していたスライドか、その前の近いスライドにする。
+  keep: (key: string | null) => void;
 }
 
 type DragApi = Parameters<typeof dragsDeck>[0];
 
 type DeckApi = NonNullable<ReturnType<typeof useEmblaCarousel>[1]>;
 
-function handleOf(api: DeckApi | undefined): DeckHandle {
+const slideKeys = (api: DeckApi): string[] =>
+  api.slideNodes().map((n) => n.dataset.key ?? "");
+
+function handleOf(
+  api: DeckApi | undefined,
+  wantRef: RefObject<string | null>,
+): DeckHandle {
   return {
+    keep: (key) => {
+      wantRef.current = key;
+    },
     scrollTo: (index, jump) => api?.scrollTo(index, jump),
     scrollBy: (by) => {
       if (!api) {
@@ -212,66 +225,62 @@ export function Deck({
   const options = useDeckOptions(start, frozenRef);
   const [ref, api] = useEmblaCarousel(options, plugins);
   const select = useEffectEvent(onSelect);
-  useImperativeHandle(handle, () => handleOf(api), [api]);
+  const wantRef = useRef<string | null>(null);
+  useImperativeHandle(handle, () => handleOf(api, wantRef), [api]);
   useEffect(() => {
     if (!api) {
       return;
     }
-    // 閉じた .tomb は .tombs の中にあってスライドでないので、slideNodes でなく containerNode から探す。
-    const tombStates = () =>
-      new Map(
-        Array.from(
-          api.containerNode().querySelectorAll<HTMLElement>("[data-tomb]"),
-          (n) => [n.dataset.key ?? "", n.dataset.tomb ?? ""] as const,
-        ),
-      );
-    let seen = tombStates();
     const root = api.rootNode();
+    let keys = slideKeys(api);
+    let shown = keys[options.startIndex] ?? "";
+    wantRef.current = shown;
+    const report = () => {
+      select(Math.max(0, keys.indexOf(shown)));
+    };
     // Deck が display:none になると、ResizeObserver で見る container と各 slide の幅が 0 になり、Embla は reInit する。
     // 幅が 0 の間は scroll snap が 1 つになるので、selectedScrollSnap() は 0 を返す。
     // 見えたときの reInit も 0 を引き継ぎ、隠れたまま作った Deck では startIndex が効かない。
-    // RemovedCard の開閉で container の子要素が変わると、Embla は reInit し、前の selectedScrollSnap() を保つ。
-    let kept = options.startIndex;
-    const f = () => {
-      if (root.clientWidth > 0) {
-        kept = api.selectedScrollSnap();
+    // なので、幅が 0 の間は、shown も keys も変えない。
+    const isHidden = () => root.clientWidth === 0;
+    const onSelectSnap = () => {
+      if (!isHidden()) {
+        shown = keys[api.selectedScrollSnap()] ?? "";
+        wantRef.current = shown;
       }
-      select(kept);
+      report();
     };
+    // container の子要素が変わると、Embla は reInit し、前の selectedScrollSnap() を保つ。
     const reInit = () => {
-      const before = seen;
-      seen = tombStates();
-      const opened = api
-        .slideNodes()
-        .findIndex(
-          (n) =>
-            n.dataset.tomb === "open" &&
-            before.get(n.dataset.key ?? "") === "closed",
-        );
-      const closed = [...before].some(
-        ([key, state]) => state === "open" && seen.get(key) === "closed",
-      );
-      const to = reInitTarget({
-        width: root.clientWidth,
-        kept,
-        current: api.selectedScrollSnap(),
-        opened,
-        closed,
-      });
-      if (to !== null) {
-        api.scrollTo(to, true);
+      if (!isHidden()) {
+        const want = wantRef.current;
+        const after = slideKeys(api);
+        const to = keptStop({ want, shown, before: keys, after });
+        keys = after;
+        if (to !== api.selectedScrollSnap()) {
+          api.scrollTo(to, true);
+        }
+        shown = keys[to] ?? "";
+        // scrollTo は select を emit し、onSelectSnap が wantRef を出したスライドに変えるので、戻す。
+        wantRef.current = want;
       }
-      f();
+      report();
     };
     const unfollow = followTombFocus(root, api);
     const unguard = guardHold(root);
     const retarget = retargetOnRelease(api);
-    f();
-    api.on("select", f).on("reInit", reInit).on("pointerUp", retarget);
+    report();
+    api
+      .on("select", onSelectSnap)
+      .on("reInit", reInit)
+      .on("pointerUp", retarget);
     return () => {
       unfollow();
       unguard();
-      api.off("select", f).off("reInit", reInit).off("pointerUp", retarget);
+      api
+        .off("select", onSelectSnap)
+        .off("reInit", reInit)
+        .off("pointerUp", retarget);
     };
   }, [api, options]);
   return (

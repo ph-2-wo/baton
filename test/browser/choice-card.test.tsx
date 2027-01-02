@@ -166,7 +166,7 @@ describe("選択肢を押す", () => {
     await openAnswer();
     const release = holdWrites(fakeState.server, ["putChoice"]);
     await userEvent.click(choiceButton("全部進める"));
-    // 「見送る」の前に aria-pressed を待つのは、AnswerCards.tsx が isPending を見るのが、React が re-render した後のため。
+    // 「見送る」の前に aria-pressed を待つのは、useAnswer.ts が isPending を見るのが、React が re-render した後のため。
     await expectPressedOnly("全部進める");
     await userEvent.click(choiceButton("見送る"));
     release();

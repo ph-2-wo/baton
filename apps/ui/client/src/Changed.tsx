@@ -260,7 +260,7 @@ export function Block({
     old.length === 0 ? null : (
       <>
         {old.map((s, i) => (
-          // eslint-disable-next-line @eslint-react/no-array-index-key -- 前の版の文と語の並び（data-old から読んだもの）は、後から変わらない。
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- 前のバージョンの文と語の並び（data-old から読んだもの）は、後から変わらない。
           <p key={i}>
             {s.parts.map((p, k) =>
               // eslint-disable-next-line @eslint-react/no-array-index-key -- 上と同じ理由。

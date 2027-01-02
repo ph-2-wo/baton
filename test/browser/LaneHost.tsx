@@ -4,8 +4,8 @@ import { Lane } from "../../apps/ui/client/src/Lane";
 import { useScreen } from "../../apps/ui/client/src/queries";
 import { decisionRows, requestRows } from "../../apps/ui/client/src/rows";
 
-const noComment = () => {
-  // コメントのシートは開かない。
+const noSheet = () => {
+  // コメントとバージョンのシートは、Lane の外が出すので、ここでは開かない。
 };
 
 export function LaneHost({
@@ -49,12 +49,14 @@ export function LaneHost({
       <div style={{ display: "flex", flexDirection: "column", height: 560 }}>
         <Lane
           rows={rows}
+          picks={{}}
           index={index}
           hidden={hidden}
           sessionId="s1"
           scope="open"
           onGo={setIndex}
-          onComment={noComment}
+          onComment={noSheet}
+          onVersions={noSheet}
         />
       </div>
     </>

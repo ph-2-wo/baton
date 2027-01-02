@@ -41,7 +41,7 @@ export function CommentSheetHost({
         comments={
           (target.ref.kind === "action" ? data.actions : data.requests).find(
             (x) => x.seq === target.ref.seq,
-          )?.comments ?? []
+          )?.chain_comments ?? []
         }
         templates={data.comment_templates}
         draft={draft}

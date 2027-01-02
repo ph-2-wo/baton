@@ -1,8 +1,10 @@
 import { useCallback } from "react";
+import type { Comment } from "../../../../shared/model/actions";
+import { commentsAt } from "./chainComments";
 import type { CommentTarget } from "./CommentSheet";
+import type { CommentOpener } from "./DeckNodes";
 import { useKeyedState } from "./keyedState";
-import type { CommentOpener } from "./RowView";
-import type { Row, Tab } from "./rows";
+import { rowHolding, type Row, type Tab } from "./rows";
 
 const draftKey = ({ ref, cardId }: CommentTarget) =>
   `${ref.kind}:${ref.seq}:${cardId ?? "null"}`;
@@ -91,14 +93,17 @@ export function useReply(at: { key: string; row: Row } | null, wide: boolean) {
   };
 }
 
-// lanes から引くのは、画面に残した行（Row の gone）の item も、コメントの宛先にするため。
-export function replyItemOf(
+// lanes から引くのは、画面に残した行（Row の gone）の item の Comment も出すため。
+export function replyComments(
   lanes: Record<Tab, readonly Row[]>,
   reply: CommentTarget | null,
-) {
-  const row =
-    reply === null
-      ? undefined
-      : [...lanes.A, ...lanes.R].find((r) => isAbout(reply, r));
-  return row?.kind === "empty" ? undefined : row?.item;
+): Comment[] {
+  if (reply === null) {
+    return [];
+  }
+  const { ref, cards } = reply;
+  const item = rowHolding([...lanes.A, ...lanes.R], ref.kind, ref.seq)?.item;
+  return item
+    ? commentsAt(item.chain_comments, ref.seq, (id) => id in cards)
+    : [];
 }

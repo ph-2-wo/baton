@@ -225,11 +225,10 @@ describe("openingPlace with a place in the URL", () => {
     seq: number,
     seenThrough: number | null,
     createdAt: string,
-  ) =>
-    ({
-      ...seenRow(kind, `${kind}-${String(seq)}`, seq, seenThrough, createdAt),
-      label: `N${String(seq)}`,
-    }) as unknown as Row;
+  ) => ({
+    ...seenRow(kind, `${kind}-${String(seq)}`, seq, seenThrough, createdAt),
+    label: `N${String(seq)}`,
+  });
   const lanes = {
     A: [
       placed("action", 1, 1, "2026-11-02T09:00:00.000Z"),
@@ -448,19 +447,14 @@ describe("requestRows and decisionRows", () => {
     expect(laneOpenCount([EMPTY])).toBe(0);
   });
 
-  it("shows the number of an action and of a request, and the number of the one it replaces, as N and the number", () => {
+  it("shows the number of an action and of a request as N and the number", () => {
     const d = {
-      actions: [{ ...itemAt(data([], 1).actions, 0), seq: 4, replaces_seq: 2 }],
-      requests: [
-        { ...itemAt(data(["work"]).requests, 0), seq: 3, replaces_seq: null },
-      ],
+      actions: [{ ...itemAt(data([], 1).actions, 0), seq: 4 }],
+      requests: [{ ...itemAt(data(["work"]).requests, 0), seq: 3 }],
     } as unknown as Parameters<typeof decisionRows>[0];
-    expect(
-      [...decisionRows(d), ...requestRows(d)].map((r) => [r.label, r.replaces]),
-    ).toEqual([
-      ["N4", "N2"],
-      ["N3", ""],
-    ]);
+    expect([...decisionRows(d), ...requestRows(d)].map((r) => r.label)).toEqual(
+      ["N4", "N3"],
+    );
   });
 
   it("shows nothing in the decisions tab when there is neither an action nor a report", () => {

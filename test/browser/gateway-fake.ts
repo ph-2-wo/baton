@@ -7,8 +7,8 @@ import type {
 } from "../../shared/model/actions";
 import type { ErrorCode, ScreenTerm } from "../../shared/model/requests";
 import type {
-  CardHistory,
   CommentTemplate,
+  EarlierVersion,
   ScreenAction,
   ScreenExample,
   ScreenRequest,
@@ -18,12 +18,12 @@ import type * as Api from "../../apps/ui/client/src/api";
 import type { ItemKind, ScreenPayload } from "../../apps/ui/client/src/api";
 import { fakeChanges } from "./changes-fake";
 import { fakeExamples } from "./examples-fake";
-import { findItem, seeded } from "./fake-server-reads";
+import { holdersOf, seeded } from "./fake-server-reads";
 import { HOME, screenSession } from "./gateway-seed";
 
 type FakedFunction =
   | "loadScreen"
-  | "loadCardHistory"
+  | "loadEarlierVersions"
   | "putChoice"
   | "putDone"
   | "postComment"
@@ -61,8 +61,8 @@ export interface FakeServer {
   gates: Map<string, Promise<undefined>>;
   // ここに入れたセッションの loadScreen は、中身を読んだ後、holdLoadReply の返す関数が呼ばれるまで返さない（保存の前に読んだ中身を、保存の後に返すため）。
   replyGates: Map<string, Promise<undefined>>;
-  // キーは historyKey で、入れていないキーの loadCardHistory は、apps/ui/client/src/api と同じく 404 で失敗する。
-  histories: Map<string, CardHistory>;
+  // キーは earlierKey で、入れていないキーの loadEarlierVersions は、apps/ui/client/src/api と同じく 404 で失敗する。
+  earlier: Map<string, EarlierVersion[]>;
   // ここに入れた関数は、holdWrites の返す関数が呼ばれるまで、保存せず、返す Promise を pending のままにする。
   holds: Map<FakedFunction, Promise<undefined>>;
   // brokenImages の image_id には、imageUrl が、img が読み込めない data URL を返す。
@@ -127,7 +127,7 @@ export const newServer = ({
   removedExamples: [],
   gates: new Map(),
   replyGates: new Map(),
-  histories: new Map(),
+  earlier: new Map(),
   holds: new Map(),
   brokenImages: new Set(brokenImages),
   imageSizes: new Map(Object.entries(imageSizes)),
@@ -179,15 +179,15 @@ export const holdLoadReply = (
   };
 };
 
-const historyKey = (kind: ItemKind, seq: number) => `${kind}:${seq}`;
+const earlierKey = (kind: ItemKind, seq: number) => `${kind}:${seq}`;
 
-export const seedHistory = (
+export const seedEarlier = (
   server: FakeServer,
   kind: ItemKind,
   seq: number,
-  history: CardHistory,
+  versions: EarlierVersion[],
 ) => {
-  server.histories.set(historyKey(kind, seq), history);
+  server.earlier.set(earlierKey(kind, seq), versions);
 };
 
 export const holdWrites = (
@@ -284,13 +284,13 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
     }
     return target;
   };
-  const ownerOf = (commentId: number) =>
-    found(
-      [...server().actions, ...server().requests].find((x) =>
-        x.comments.some((c) => c.comment_id === commentId),
-      ),
-      `comment ${commentId}`,
+  const ownersOf = (commentId: number) => {
+    const owners = [...server().actions, ...server().requests].filter((x) =>
+      x.chain_comments.some((c) => c.comment_id === commentId),
     );
+    found(owners[0], `comment ${commentId}`);
+    return owners;
+  };
   return {
     SendError: original.SendError,
     NetworkError: original.NetworkError,
@@ -331,14 +331,14 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
       await server().replyGates.get(sessionId);
       return payload;
     },
-    loadCardHistory: (_sessionId, kind, seq) =>
-      answer("loadCardHistory", () =>
-        found(
-          server().histories.get(historyKey(kind, seq)),
-          `card-history of ${kind} ${seq}`,
+    loadEarlierVersions: (_sessionId, kind, seq) =>
+      answer("loadEarlierVersions", () => ({
+        versions: found(
+          server().earlier.get(earlierKey(kind, seq)),
+          `earlier-versions of ${kind} ${seq}`,
           kind === "action" ? "action_not_found" : "user_request_not_found",
         ),
-      ),
+      })),
     imageUrl: (_sessionId, imageId) => {
       if (server().brokenImages.has(imageId)) {
         return "data:image/png;base64,AAAA";
@@ -371,7 +371,8 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
       }),
     postComment: (_sessionId, kind, seq, text, cardId) =>
       answer("postComment", () => {
-        const item = found(findItem(server(), kind, seq), `${kind} ${seq}`);
+        const holders = holdersOf(server(), kind, seq);
+        found(holders[0], `${kind} ${seq}`);
         const saved: Comment = {
           comment_id: server().nextCommentId++,
           seq,
@@ -380,25 +381,30 @@ export const gatewayFake = (original: typeof Api): typeof Api => {
           created_at: new Date().toISOString(),
           updated_at: null,
         };
-        item.comments.push(saved);
+        for (const item of holders) {
+          item.chain_comments.push({ ...saved });
+        }
         return saved;
       }),
     patchComment: (_sessionId, commentId, text) =>
       answer("patchComment", () => {
         const updatedAt = new Date().toISOString();
-        const target = found(
-          ownerOf(commentId).comments.find((c) => c.comment_id === commentId),
-          `comment ${commentId}`,
-        );
-        Object.assign(target, { text, updated_at: updatedAt });
+        for (const owner of ownersOf(commentId)) {
+          owner.chain_comments = owner.chain_comments.map((c) =>
+            c.comment_id === commentId
+              ? { ...c, text, updated_at: updatedAt }
+              : c,
+          );
+        }
         return { updated_at: updatedAt };
       }),
     deleteComment: (_sessionId, commentId) =>
       answer("deleteComment", () => {
-        const owner = ownerOf(commentId);
-        owner.comments = owner.comments.filter(
-          (c) => c.comment_id !== commentId,
-        );
+        for (const owner of ownersOf(commentId)) {
+          owner.chain_comments = owner.chain_comments.filter(
+            (c) => c.comment_id !== commentId,
+          );
+        }
         return { deleted_at: new Date().toISOString() };
       }),
     postCommentTemplate: (_sessionId, body) =>

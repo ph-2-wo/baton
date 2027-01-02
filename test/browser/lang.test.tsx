@@ -16,7 +16,7 @@ import { CommentSheet } from "../../apps/ui/client/src/CommentSheet";
 import { FailMark } from "../../apps/ui/client/src/FailMark";
 import { Rail } from "../../apps/ui/client/src/Rail";
 import { ScreenHead } from "../../apps/ui/client/src/ScreenHead";
-import type { Row } from "../../apps/ui/client/src/rows";
+import type { ItemRow, Row } from "../../apps/ui/client/src/rows";
 import "../../apps/ui/client/src/styles.css";
 import { TermSheet } from "../../apps/ui/client/src/TermSheet";
 import { LANG, text } from "../../apps/ui/client/src/text";
@@ -53,7 +53,6 @@ const ITEM = {
   older_cards: [],
   removed_cards: [],
 } as unknown as ScreenAction;
-const REF = { kind: "action", seq: 1 } as const;
 
 const CONTENT: CardContent = {
   title: "見出しです",
@@ -78,13 +77,21 @@ const CONTENT: CardContent = {
   ],
 };
 
+const NOT_SENT = {
+  sending: null,
+  failedKey: null,
+  choose: noop,
+  markDone: noop,
+};
+const NO_EARLIER = { versions: [], error: null, retry: noop };
+
 const renderContentCard = () =>
   render(
     withQueries(
       <ContentCard
-        sessionId="s"
         item={ITEM}
-        itemRef={REF}
+        base={undefined}
+        foot={null}
         card={{
           key: "c",
           card_id: 1,
@@ -93,7 +100,6 @@ const renderContentCard = () =>
           content: CONTENT,
         }}
         comment={comment}
-        near={false}
       />,
     ),
   );
@@ -158,10 +164,16 @@ describe("本文の言語と画面の言語", () => {
         on_ok: "進めた場合です",
         on_ng: "見送った場合です",
       },
-    } as unknown as Exclude<Row, { kind: "empty" }>;
+    } as unknown as ItemRow;
     await render(
       withQueries(
-        <AnswerCard row={row} sessionId="s" scope="open" comment={comment} />,
+        <AnswerCard
+          row={row}
+          base={undefined}
+          foot={null}
+          answer={NOT_SENT}
+          comment={comment}
+        />,
       ),
     );
     const body = [
@@ -188,9 +200,9 @@ describe("本文の言語と画面の言語", () => {
     await render(
       withQueries(
         <RemovedCard
-          sessionId="s"
           item={ITEM}
-          itemRef={REF}
+          earlier={NO_EARLIER}
+          foot={null}
           removed={{ key: "x", removed_in: 2, label: "外した見出し" } as never}
           open={false}
           onOpen={noop}
@@ -241,11 +253,11 @@ describe("カードの外にある、エージェントが書いた見出し", (
           scope: "open",
           error: null,
           onDropGone: noop,
+          earlier: NO_EARLIER,
           row: {
             kind: "action",
             id: "action-1",
             label: "N1",
-            replaces: "",
             forecast: null,
             q: "問いです",
             a: "答えです",
@@ -330,7 +342,7 @@ describe("本文の入れ物の中の、名前だけの画面の文字", () => {
       ],
     };
     const { container } = await render(
-      <CardShell comment={null}>
+      <CardShell comment={null} stopKey="c">
         <Content c={now} before={before} />
         <Spinner />
         <FailMark label={text("answerCards.sendFailed")} />

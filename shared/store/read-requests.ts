@@ -113,29 +113,43 @@ const decisionRows = (o: Orm, sessionId: string, sel: Selection) =>
     )
     .orderBy(asc(items.seq), asc(itemDecisions.idx));
 
-export async function loadUserRequestDetails(
+export async function loadUserRequestVersions(
   db: Db,
   sessionId: string,
   sel: Selection,
-): Promise<UserRequestDetail[]> {
+): Promise<Omit<UserRequestDetail, "comments">[]> {
   const requests = await loadUserRequests(db, sessionId, sel, true);
   if (requests.length === 0) {
     return [];
   }
   const o = orm(db);
-  const [decisions, comments, replaced] = await o.batch([
+  const [decisions, replaced] = await o.batch([
     decisionRows(o, sessionId, sel),
-    commentRows(o, "request", sessionId, sel),
     replacedRows(o, "request", sessionId, sel),
   ]);
   const decisionMap = groupBy(decisions.map(toRequestDecision));
-  const commentMap = groupComments(comments);
   const replacedBy = replacedBySeq(replaced);
   return requests.map((q) => ({
     ...q,
     decisions: (decisionMap.get(q.seq) ?? []).map(({ seq: _seq, ...d }) => d),
-    comments: commentMap.get(q.seq) ?? [],
     replaced_by: replacedBy.get(q.seq) ?? null,
+  }));
+}
+
+export async function loadUserRequestDetails(
+  db: Db,
+  sessionId: string,
+  sel: Selection,
+): Promise<UserRequestDetail[]> {
+  const [versions, comments] = await Promise.all([
+    loadUserRequestVersions(db, sessionId, sel),
+    commentRows(orm(db), "request", sessionId, sel).all(),
+  ]);
+  const commentMap = groupComments(comments);
+  return versions.map(({ replaced_by, ...q }) => ({
+    ...q,
+    comments: commentMap.get(q.seq) ?? [],
+    replaced_by,
   }));
 }
 

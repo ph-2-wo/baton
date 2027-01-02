@@ -30,7 +30,8 @@ afterEach(async () => {
 
 // 段落を先に足すのは、本文を縦にスクロールできる高さにするため。
 const lead = `${paragraphs("前置き", 30)}\n\n`;
-const textOf = (version: number) => `${lead}G 第${String(version)}版の文です。`;
+const textOf = (version: number) =>
+  `${lead}G の${String(version)}つ目の文です。`;
 const serveChain = (before: Part[], now: Part[]) => {
   servePartVersions(textOf, before, now);
 };
@@ -94,14 +95,14 @@ const openAtEnd = async (
 
 const openGone = async (k: Pick<Kind, "label">, part: Part) => {
   serveChain([part], []);
-  await openCards(cardOf("G 第2版の文です。"));
+  await openCards(cardOf("G の2つ目の文です。"));
   const toggle = page.getByRole("button", { name: k.label, exact: true });
   return openAtEnd(toggle, toggle.element());
 };
 
 const openChanged = async (k: Pick<Kind, "now" | "drawn">, part: Part) => {
   serveChain([part], [k.now()]);
-  await openCards(cardOf("G 第2版の文です。"));
+  await openCards(cardOf("G の2つ目の文です。"));
   const toggle = page.getByRole("button", { name: "前の部品", exact: true });
   scrollBodyToEnd(toggle);
   await expect

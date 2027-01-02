@@ -43,6 +43,7 @@ export type Selection =
   | ReturnType<typeof pendingSelection>
   | ReturnType<typeof sessionSelection>
   | ReturnType<typeof oneSelection>
+  | ReturnType<typeof earlierSelection>
   | ReturnType<typeof screenSelection>;
 
 export const pendingSelection = (kind: HistoryKind, sessionId: string) =>
@@ -75,6 +76,31 @@ export const oneSelection = (
         eq(items.session_id, sessionId),
         eq(items.item_kind, kind),
         eq(items.seq, seq),
+      ),
+    );
+
+// 再帰の WITH はクエリビルダーで書けないので、sql テンプレートで書く。
+export const earlierSelection = (
+  kind: HistoryKind,
+  sessionId: string,
+  seq: number,
+) =>
+  qb
+    .select({ id: items.id })
+    .from(items)
+    .where(
+      inArray(
+        items.id,
+        sql`(WITH RECURSIVE earlier(id) AS (
+          SELECT ${items.replaces_id} FROM ${items}
+          WHERE ${and(
+            eq(items.session_id, sessionId),
+            eq(items.item_kind, kind),
+            eq(items.seq, seq),
+          )}
+          UNION ALL
+          SELECT ${items.replaces_id} FROM ${items} JOIN earlier ON ${items.id} = earlier.id
+        ) SELECT id FROM earlier WHERE id IS NOT NULL)`,
       ),
     );
 

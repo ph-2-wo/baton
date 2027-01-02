@@ -118,29 +118,45 @@ export async function loadActions(
   }));
 }
 
-export async function loadActionDetails(
+export type ActionVersion = Omit<ActionDetail, "comments">;
+
+export async function loadActionVersions(
   db: Db,
   sessionId: string,
   sel: Selection,
-): Promise<ActionDetail[]> {
+): Promise<ActionVersion[]> {
   const actions = await loadActions(db, sessionId, sel, true);
   if (actions.length === 0) {
     return [];
   }
   const o = orm(db);
-  const [decisions, comments, replaced] = await o.batch([
+  const [decisions, replaced] = await o.batch([
     decisionRows(o, sessionId, sel),
-    commentRows(o, "action", sessionId, sel),
     replacedRows(o, "action", sessionId, sel),
   ]);
   const decisionMap = groupBy(decisions.map(toDecision));
-  const commentMap = groupComments(comments);
   const replacedBy = replacedBySeq(replaced);
   return actions.map((a) => ({
     ...a,
     decisions: (decisionMap.get(a.seq) ?? []).map(({ seq: _seq, ...d }) => d),
-    comments: commentMap.get(a.seq) ?? [],
     replaced_by: replacedBy.get(a.seq) ?? null,
+  }));
+}
+
+export async function loadActionDetails(
+  db: Db,
+  sessionId: string,
+  sel: Selection,
+): Promise<ActionDetail[]> {
+  const [versions, comments] = await Promise.all([
+    loadActionVersions(db, sessionId, sel),
+    commentRows(orm(db), "action", sessionId, sel).all(),
+  ]);
+  const commentMap = groupComments(comments);
+  return versions.map(({ replaced_by, ...a }) => ({
+    ...a,
+    comments: commentMap.get(a.seq) ?? [],
+    replaced_by,
   }));
 }
 

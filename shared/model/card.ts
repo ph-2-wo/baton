@@ -96,7 +96,7 @@ function partJson(p: Part): Part {
   }
 }
 
-// 前の版のカードと同じかを cards.body の文字列で比べるので、項目の並びを固定して作る。
+// 前のバージョンのカードと同じかを cards.body の文字列で比べるので、項目の並びを固定して作る。
 export function cardBody(c: CardContent): string {
   return JSON.stringify({
     ...(c.title === undefined ? {} : { title: c.title }),

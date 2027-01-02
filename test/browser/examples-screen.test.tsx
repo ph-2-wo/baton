@@ -7,7 +7,7 @@ import {
   fakeState,
   newServer,
   savedExamples,
-  seedHistory,
+  seedEarlier,
 } from "./gateway-fake";
 import { action, chainOf, request, sessionRow } from "./gateway-seed";
 import { NARROW, GRID_WINDOW, resize, sidebar } from "./pc-helpers";
@@ -176,8 +176,30 @@ describe("良い例の一覧", () => {
   });
 });
 
+describe("出し直されていない件の良い例", () => {
+  it.each([
+    { from: "同じセッション", seq: 2, session: "s1" },
+    { from: "ほかのセッション", seq: 21, session: OTHER },
+  ])(
+    "$from の行を押すと、時計のボタンの無い今のバージョンで開き、選択肢を押せる",
+    async ({ seq, session }) => {
+      fakeState.server.examples = [example(5, "action", seq, session)];
+      await openScreen("/sessions/s1?at=N1");
+      await openList();
+      await userEvent.click(rows().getByRole("button", { name: /Action/u }));
+      await onRow(`N${String(seq)}`, `Action ${String(seq)}`);
+      await expect
+        .element(page.getByRole("button", { name: `A${String(seq)} を進める` }))
+        .toBeEnabled();
+      await expect
+        .element(page.getByRole("button", { name: "バージョン", exact: true }))
+        .not.toBeInTheDocument();
+    },
+  );
+});
+
 const reissued = () => {
-  const { fields, history } = chainOf("action", {
+  const { fields, earlier } = chainOf("action", {
     seqs: [1, 3],
     versions: [
       [{ key: "a", body: "出し直し前の本文です" }],
@@ -188,56 +210,41 @@ const reissued = () => {
     changedSinceSeen: ["a"],
     changed: ["a"],
   });
-  return { item: action(3, { ...fields, title: "Action 3" }), history };
+  return { item: action(3, { ...fields, title: "Action 3" }), earlier };
 };
-const pill = (n: number, seq: string) =>
-  page.getByRole("button", { name: `${String(n)}版目（${seq}）` });
-
-describe("印を付けた版が出し直されたあとの良い例の一覧", () => {
-  it("同じセッションの行を押すと、その項目の今の版の行へ移り、印を付けた版を版の切り替えで開く", async () => {
-    const { item, history } = reissued();
+describe("印を付けたバージョンが出し直されたあとの良い例の一覧", () => {
+  it("同じセッションの行を押すと、その項目の今のバージョンの行へ移り、印を付けたバージョンを開く", async () => {
+    const { item, earlier } = reissued();
     fakeState.server = newServer({
       actions: [item, action(2)],
       requests: [],
       sessions: [sessionRow("s1")],
     });
-    seedHistory(fakeState.server, "action", 3, history);
+    seedEarlier(fakeState.server, "action", 3, earlier);
     fakeState.server.examples = [example(5, "action", 1)];
     await openScreen("/sessions/s1?at=N2");
     await openList();
     await userEvent.click(rows().getByRole("button", { name: /Action 1/u }));
     await onRow("N3", "Action 3");
-    await expect.element(pill(1, "N1")).toHaveAttribute("aria-pressed", "true");
-    await expect
-      .element(pill(2, "N3"))
-      .toHaveAttribute("aria-pressed", "false");
+    await expect.element(page.getByText("Action 1")).toBeVisible();
     await expect.element(page.getByText("出し直し前の本文です")).toBeVisible();
   });
 
-  it("ほかのセッションの行を押しても、その項目の今の版の行へ移り、印を付けた版を開く", async () => {
-    const { item, history } = reissued();
+  it("ほかのセッションの行を押しても、その項目の今のバージョンの行へ移り、印を付けたバージョンを開く", async () => {
+    const { item, earlier } = reissued();
     fakeState.server = newServer({
       actions: [action(1)],
       requests: [],
       elsewhere: { [OTHER]: { actions: [action(20), item], requests: [] } },
       sessions: [sessionRow("s1"), sessionRow(OTHER)],
     });
-    seedHistory(fakeState.server, "action", 3, history);
+    seedEarlier(fakeState.server, "action", 3, earlier);
     fakeState.server.examples = [example(6, "action", 1, OTHER)];
     await openScreen("/sessions/s1?at=N1");
     await openList();
     await userEvent.click(rows().getByRole("button", { name: /Action 1/u }));
     await onRow("N3", "Action 3");
-    await expect.element(pill(1, "N1")).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("出し直されていない1件は、版の切り替えを開かない", async () => {
-    fakeState.server.examples = [example(5, "action", 2)];
-    await openScreen("/sessions/s1?at=N1");
-    await openList();
-    await userEvent.click(rows().getByRole("button", { name: /Action 2/u }));
-    await onRow("N2", "Action 2");
-    await expect.element(pill(1, "N1")).not.toBeInTheDocument();
+    await expect.element(page.getByText("出し直し前の本文です")).toBeVisible();
   });
 });
 
@@ -267,28 +274,28 @@ describe("840px 以上の良い例の一覧", () => {
   });
 });
 
-describe("印を付けた版が出し直されたあとの星", () => {
+describe("印を付けたバージョンが出し直されたあとの星", () => {
   const openReissued = async (marks: ScreenExample[]) => {
-    const { item, history } = reissued();
+    const { item, earlier } = reissued();
     fakeState.server = newServer({
       actions: [item, action(2)],
       requests: [],
       sessions: [sessionRow("s1")],
     });
-    seedHistory(fakeState.server, "action", 3, history);
+    seedEarlier(fakeState.server, "action", 3, earlier);
     fakeState.server.examples = marks;
     await openScreen("/sessions/s1?at=N3");
     await onRow("N3", "Action 3");
   };
 
-  it("古い版に印があれば、今の版の星も塗って出す", async () => {
+  it("前のバージョンに印があれば、今のバージョンの星も塗って出す", async () => {
     await openReissued([example(5, "action", 1)]);
     await expect
       .element(star("良い例から外す"))
       .toHaveAttribute("aria-pressed", "true");
   });
 
-  it("押すと印を外して星が空になり、もう一度押すと今の版に付く", async () => {
+  it("押すと印を外して星が空になり、もう一度押すと今のバージョンに付く", async () => {
     await openReissued([example(5, "action", 1)]);
     await userEvent.click(star("良い例から外す"));
     await expect.element(star("良い例にする")).toBeVisible();
@@ -298,7 +305,7 @@ describe("印を付けた版が出し直されたあとの星", () => {
     expect(savedExamples(fakeState.server)).toEqual(["s1 action 3"]);
   });
 
-  it("2つの版に印があるときは、1回押せば両方外れて星が空になる", async () => {
+  it("2つのバージョンに印があるときは、1回押せば両方外れて星が空になる", async () => {
     await openReissued([example(5, "action", 1), example(6, "action", 3)]);
     await userEvent.click(star("良い例から外す"));
     await expect.element(star("良い例にする")).toBeVisible();

@@ -11,7 +11,6 @@ import type {
   UserRequestDetail,
 } from "./actions";
 import type { FileOpenWay } from "../file-path";
-import type { CardContent } from "./card";
 import type { Reason } from "./limits";
 import type { UserDeletedNotice } from "./requests";
 
@@ -96,13 +95,19 @@ export interface TurnResponse {
   inbox: Inbox;
 }
 
-export type ScreenAction = ActionDetail &
-  ScreenHistory & { current: DecisionRow | null; editable: boolean };
+// chain_comments は、chain の全部のバージョンに書いた Comment で、comment_id の順に並ぶ。
+// どのバージョンに出すかは、apps/ui/client/src/chainComments.ts の commentsAt が決める。
+export type ScreenAction = Omit<ActionDetail, "comments"> &
+  ScreenHistory & {
+    current: DecisionRow | null;
+    editable: boolean;
+    chain_comments: Comment[];
+  };
 export type ScreenRequest = UserRequest &
   ScreenHistory & {
     current: RequestDecisionRow | null;
     editable: boolean;
-    comments: Comment[];
+    chain_comments: Comment[];
   };
 // comment_templates は、作った順（id の順）に並ぶ。
 export interface CommentTemplate {
@@ -143,10 +148,13 @@ export interface RemovedCardRef {
   after: string | null;
 }
 
-export interface CardHistory {
-  seqs: number[];
-  cards: { key: string; card_ids: (number | null)[] }[];
-  contents: { card_id: number; label?: string; content: CardContent }[];
+export type EarlierVersion =
+  | ({ item_kind: "action" } & Omit<ActionDetail, "comments">)
+  | ({ item_kind: "request" } & Omit<UserRequestDetail, "comments">);
+
+// versions は古い順で、問い合わせた seq の items の行そのものは含まない。
+export interface EarlierVersionsResponse {
+  versions: EarlierVersion[];
 }
 
 export interface FileOpened {

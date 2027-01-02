@@ -44,16 +44,17 @@ export const DONE = "/sessions/:session_id/user-requests/:seq/done";
 export const REQUEST_COMMENTS =
   "/sessions/:session_id/user-requests/:seq/comments";
 export const FILE_OPENINGS = "/sessions/:session_id/file-openings";
-export const ACTION_HISTORY = "/sessions/:session_id/actions/:seq/card-history";
-export const REQUEST_HISTORY =
-  "/sessions/:session_id/user-requests/:seq/card-history";
+export const ACTION_EARLIER_VERSIONS =
+  "/sessions/:session_id/actions/:seq/earlier-versions";
+export const REQUEST_EARLIER_VERSIONS =
+  "/sessions/:session_id/user-requests/:seq/earlier-versions";
 
 // Hono は登録した順に middleware と handler を実行するので、checkPaths はルートより先に呼ぶ。
 export function checkPaths(app: UiApp) {
   app.use(DATA, allow("GET"), pathIds());
   app.use(CHANGES, allow("GET"), sameOrigin, pathIds());
-  app.use(ACTION_HISTORY, allow("GET"), pathIds());
-  app.use(REQUEST_HISTORY, allow("GET"), pathIds());
+  app.use(ACTION_EARLIER_VERSIONS, allow("GET"), pathIds());
+  app.use(REQUEST_EARLIER_VERSIONS, allow("GET"), pathIds());
   app.use(CHOICE, allow("PUT"), sameOrigin, pathIds());
   app.use(ACTION_COMMENTS, allow("POST"), sameOrigin, pathIds());
   app.use(COMMENT, allow("PATCH", "DELETE"), sameOrigin, pathIds("comment_id"));

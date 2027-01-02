@@ -1,6 +1,6 @@
 import { ApiError, failure, json } from "../../../shared/http";
 import { listCommentTemplates } from "../../../shared/store/comment-templates";
-import { loadCardHistory } from "../../../shared/store/card-history";
+import { loadEarlierVersions } from "../../../shared/store/earlier-versions";
 import { listExamples } from "../../../shared/store/examples";
 import { loadScreenData } from "../../../shared/store/screen-data";
 import { listSessions } from "../../../shared/store/sessions";
@@ -8,8 +8,12 @@ import { listScreenTerms } from "../../../shared/store/terms";
 import { screenVersions } from "../../../shared/store/versions";
 import type { UiApp, UiContext } from "./bindings";
 import { parseScope } from "./page";
-import { ACTION_HISTORY, DATA, REQUEST_HISTORY } from "./paths";
-import { importRelayKey, relayCardHistory, relayScreenData } from "./relay";
+import {
+  ACTION_EARLIER_VERSIONS,
+  DATA,
+  REQUEST_EARLIER_VERSIONS,
+} from "./paths";
+import { importRelayKey, relayEarlierVersions, relayScreenData } from "./relay";
 
 // If-None-Match は、弱い比較で照らす（RFC 9110 の 13.1.2）。
 function matchesEtag(header: string | undefined, etag: string): boolean {
@@ -56,23 +60,28 @@ async function screenData(c: UiContext) {
   });
 }
 
-function registerHistory(
+function registerEarlierVersions(
   app: UiApp,
-  path: typeof ACTION_HISTORY | typeof REQUEST_HISTORY,
+  path: typeof ACTION_EARLIER_VERSIONS | typeof REQUEST_EARLIER_VERSIONS,
   kind: "action" | "request",
 ) {
   app.get(path, async (c) => {
-    const r = await loadCardHistory(c.env.DB, c.var.sessionId, kind, c.var.id);
+    const r = await loadEarlierVersions(
+      c.env.DB,
+      c.var.sessionId,
+      kind,
+      c.var.id,
+    );
     if (!r.ok) {
       throw failure(r);
     }
     const key = await importRelayKey(c.env.IMAGE_RELAY_KEY);
-    return json(c, 200, await relayCardHistory(key, r.value));
+    return json(c, 200, await relayEarlierVersions(key, r.value));
   });
 }
 
 export function registerData(app: UiApp) {
   app.get(DATA, screenData);
-  registerHistory(app, ACTION_HISTORY, "action");
-  registerHistory(app, REQUEST_HISTORY, "request");
+  registerEarlierVersions(app, ACTION_EARLIER_VERSIONS, "action");
+  registerEarlierVersions(app, REQUEST_EARLIER_VERSIONS, "request");
 }

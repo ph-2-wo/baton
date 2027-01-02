@@ -61,7 +61,9 @@ export function groupBy<T extends { seq: number }>(
   return out;
 }
 
-export function groupComments(rows: CommentRow[]): Map<number, Comment[]> {
+export function groupComments(
+  rows: readonly CommentRow[],
+): Map<number, Comment[]> {
   const out = new Map<number, Comment[]>();
   for (const { for_seq, ...c } of rows) {
     const list = out.get(for_seq) ?? [];

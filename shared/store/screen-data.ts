@@ -1,31 +1,34 @@
-import type { ActionDetail, UserRequest } from "../model/actions";
+import type { UserRequest } from "../model/actions";
 import type {
   ScreenAction,
   ScreenData,
+  ScreenHistory,
   ScreenRequest,
   ScreenScope,
 } from "../model/responses";
 import { and, eq, inArray } from "drizzle-orm";
 import { rowsOf, type Db, type Result } from "./db";
+import { versionHistory, type ChainVersion } from "../version-history";
 import {
+  chainCommentRows,
   chainRows,
   groupChains,
   groupSeen,
-  screenHistory,
   seenRows,
   type ChainRow,
+  type Seen,
   type SeenRow,
 } from "./chains";
-import { loadActionDetails } from "./read-actions";
+import { loadActionVersions, type ActionVersion } from "./read-actions";
 import {
   loadUserRequests,
   requestDecisionColumns,
   toRequestDecision,
 } from "./read-requests";
-import { groupComments } from "./read-rows";
+import { groupComments, type CommentRow } from "./read-rows";
 import { orm, type Orm } from "./orm";
 import { currentItemDecisions, items, sessions } from "./schema";
-import { commentRows, screenSelection, type Selection } from "./selection";
+import { screenSelection, type Selection } from "./selection";
 
 export async function loadScreenData(
   db: Db,
@@ -45,7 +48,7 @@ export async function loadScreenData(
       .from(sessions)
       .where(eq(sessions.id, sessionId))
       .get(),
-    loadActionDetails(db, sessionId, actionSel),
+    loadActionVersions(db, sessionId, actionSel),
     loadUserRequests(db, sessionId, sel, true),
     screenExtras(db, sessionId, actionSel, sel),
   ]);
@@ -83,7 +86,7 @@ const requestCurrentRows = (o: Orm, sessionId: string, sel: Selection) =>
       ),
     );
 
-// chainRows と seenRows は再帰の WITH を使い、drizzle-orm のクエリビルダーでは書けない。
+// chainRows・seenRows・chainCommentRows は再帰の WITH を使い、drizzle-orm のクエリビルダーでは書けない。
 // なので、shared/store/chains.ts の生の SQL を transaction で読む。
 async function screenExtras(
   db: Db,
@@ -93,18 +96,24 @@ async function screenExtras(
 ) {
   const o = orm(db);
   const [
-    [decisions, comments],
-    [actionChains, requestChains, actionSeen, requestSeen],
+    decisions,
+    [
+      actionChains,
+      requestChains,
+      actionSeen,
+      requestSeen,
+      actionComments,
+      requestComments,
+    ],
   ] = await Promise.all([
-    o.batch([
-      requestCurrentRows(o, sessionId, sel),
-      commentRows(o, "request", sessionId, sel),
-    ]),
+    requestCurrentRows(o, sessionId, sel).all(),
     db.transaction([
-      chainRows("action", sessionId, actionSel, false),
-      chainRows("request", sessionId, sel, false),
+      chainRows("action", sessionId, actionSel),
+      chainRows("request", sessionId, sel),
       seenRows("action", sessionId, actionSel),
       seenRows("request", sessionId, sel),
+      chainCommentRows("action", sessionId, actionSel),
+      chainCommentRows("request", sessionId, sel),
     ]),
   ]);
   return {
@@ -115,12 +124,22 @@ async function screenExtras(
     requestCurrent: new Map(
       decisions.map(toRequestDecision).map(({ seq, ...d }) => [seq, d]),
     ),
-    requestComments: groupComments(comments),
+    actionComments: groupComments(rowsOf<CommentRow>(actionComments)),
+    requestComments: groupComments(rowsOf<CommentRow>(requestComments)),
   };
 }
 
+const screenHistory = (
+  versions: ChainVersion[],
+  seen: Seen | undefined,
+): ScreenHistory => ({
+  chain: versions.map((v) => v.seq),
+  seen_through: seen?.through ?? null,
+  ...versionHistory(versions, seen?.compared ?? null),
+});
+
 const screenActions = (
-  details: ActionDetail[],
+  details: ActionVersion[],
   extra: ScreenExtras,
 ): ScreenAction[] =>
   details.map((a) => ({
@@ -131,6 +150,7 @@ const screenActions = (
     ),
     current: a.decisions.at(-1) ?? null,
     editable: a.replaced_by === null,
+    chain_comments: extra.actionComments.get(a.seq) ?? [],
   }));
 
 const screenRequests = (
@@ -145,5 +165,5 @@ const screenRequests = (
     ),
     current: extra.requestCurrent.get(q.seq) ?? null,
     editable: true,
-    comments: extra.requestComments.get(q.seq) ?? [],
+    chain_comments: extra.requestComments.get(q.seq) ?? [],
   }));

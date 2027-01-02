@@ -132,7 +132,7 @@ describe("画面のデータの source_url", () => {
     );
   });
 
-  it("出し直しの鎖の前の版のカード（card-history）の source_url も、アクションでも依頼でも書き換える", async () => {
+  it("前のバージョン（earlier-versions）のカードの source_url も、アクションでも依頼でも書き換える", async () => {
     const t = setup();
     await t.turn();
     await t.register("a", { cards: [imageCard(SRC)] });
@@ -149,11 +149,14 @@ describe("画面のデータの source_url", () => {
       ["actions", 2],
       ["user-requests", 4],
     ] as const) {
-      const res = await call(t, `/sessions/${S}/${path}/${seq}/card-history`);
+      const res = await call(
+        t,
+        `/sessions/${S}/${path}/${seq}/earlier-versions`,
+      );
       const text = await res.text();
       expect(res.status).toBe(200);
       expect(text).not.toContain("img.example.test");
-      expect(text.match(/\/images\/relay\//gu)).toHaveLength(2);
+      expect(text.match(/\/images\/relay\//gu)).toHaveLength(1);
     }
   });
 

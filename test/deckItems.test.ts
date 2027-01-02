@@ -1,104 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { CardSummary } from "../shared/model/actions";
 import type { ScreenAction } from "../shared/model/responses";
 import {
-  compareCardId,
-  comparedAt,
   deckItems,
   deckParts,
   firstChangedStop,
-  pickVersion,
-  scrollLeftToShow,
   stopMarks,
-  versionRuns,
   type DeckItem,
   type DeckPart,
 } from "../apps/ui/client/src/deckItems";
-
-describe("versionRuns", () => {
-  it("merges versions with the same card_id into one run, splitting only where it changes, absent versions included", () => {
-    const table: [(number | null)[], [number, number][]][] = [
-      [[1], [[0, 0]]],
-      [[1, 1, 1], [[0, 2]]],
-      [
-        [1, 2, 2],
-        [
-          [0, 0],
-          [1, 2],
-        ],
-      ],
-      [
-        [1, 1, 2],
-        [
-          [0, 1],
-          [2, 2],
-        ],
-      ],
-      [
-        [null, null, 3],
-        [
-          [0, 1],
-          [2, 2],
-        ],
-      ],
-      [
-        [1, 2, null, null],
-        [
-          [0, 0],
-          [1, 1],
-          [2, 3],
-        ],
-      ],
-      [
-        [1, null, 1],
-        [
-          [0, 0],
-          [1, 1],
-          [2, 2],
-        ],
-      ],
-    ];
-    for (const [ids, runs] of table) {
-      expect(versionRuns(ids).map(({ from, to }) => [from, to])).toEqual(runs);
-    }
-  });
-});
-
-describe("scrollLeftToShow", () => {
-  it("moves the least to show the targets: all when they fit one view, else the first, and not at all when already in view", () => {
-    const t = (left: number, right: number) => ({ left, right });
-    const table: [{ left: number; right: number }[], number, number, number][] =
-      [
-        [[], 30, 100, 30],
-        [[t(10, 40)], 0, 100, 0],
-        [[t(150, 180)], 0, 100, 80],
-        [[t(10, 40)], 120, 100, 10],
-        [[t(150, 180), t(10, 40)], 0, 200, 0],
-        [[t(150, 180), t(10, 40)], 300, 200, 10],
-        [[t(250, 280), t(10, 40)], 0, 100, 180],
-        [[t(250, 280), t(10, 40)], 400, 100, 250],
-      ];
-    for (const [targets, scrollLeft, viewWidth, expected] of table) {
-      expect(scrollLeftToShow(scrollLeft, viewWidth, targets)).toBe(expected);
-    }
-  });
-});
-
-describe("pickVersion", () => {
-  it("picks the current version for a run that holds it, and the first version of the range otherwise", () => {
-    const table: [{ from: number; to: number }, number, number][] = [
-      [{ from: 0, to: 0 }, 2, 0],
-      [{ from: 0, to: 1 }, 2, 0],
-      [{ from: 1, to: 2 }, 2, 2],
-      [{ from: 2, to: 2 }, 2, 2],
-      [{ from: 0, to: 3 }, 3, 3],
-      [{ from: 3, to: 5 }, 2, 3],
-    ];
-    for (const [run, currentAt, picked] of table) {
-      expect(pickVersion(run, currentAt)).toBe(picked);
-    }
-  });
-});
 
 describe("deckItems", () => {
   const item = (cards: string[], removed: [string, string | null][]) =>
@@ -232,9 +141,11 @@ describe("stopMarks / firstChangedStop", () => {
         ["y", "a"],
       ],
     );
-    expect(stopMarks(x, new Set())).toHaveLength(3);
-    expect(stopMarks(x, new Set(["y"]))).toHaveLength(4);
-    expect(stopMarks(item([], [["x", null]]), new Set())).toHaveLength(1);
+    expect(stopMarks(x, new Set(), false)).toHaveLength(3);
+    expect(stopMarks(x, new Set(["y"]), false)).toHaveLength(4);
+    expect(stopMarks(item([], [["x", null]]), new Set(), false)).toHaveLength(
+      1,
+    );
   });
 
   it("marks the cards that changed since the last seen version, whatever the card's own changed says, and nothing when none did", () => {
@@ -243,13 +154,9 @@ describe("stopMarks / firstChangedStop", () => {
       ["b", true],
       ["c", true],
     ];
-    expect(stopMarks(item(cards, [["x", "a"]]), new Set(["x"]))).toEqual([
-      false,
-      false,
-      true,
-      true,
-      false,
-    ]);
+    expect(stopMarks(item(cards, [["x", "a"]]), new Set(["x"]), false)).toEqual(
+      [false, false, true, true, false],
+    );
     expect(
       stopMarks(
         item(
@@ -260,8 +167,15 @@ describe("stopMarks / firstChangedStop", () => {
           [],
         ),
         new Set(),
+        false,
       ),
     ).toEqual([false, false, false]);
+  });
+
+  it("marks the answer card only when it is told that the answer changed, and still opens at the first changed card", () => {
+    const x = item([["a", false]], []);
+    expect(stopMarks(x, new Set(), true)).toEqual([false, true]);
+    expect(firstChangedStop(x)).toBe(0);
   });
 
   it("opens the deck at the first changed card, counting only the stops before it, and at the first stop when nothing changed", () => {
@@ -293,106 +207,5 @@ describe("stopMarks / firstChangedStop", () => {
       ),
     ).toBe(0);
     expect(firstChangedStop(item([], []))).toBe(0);
-  });
-});
-
-describe("comparedAt", () => {
-  const item = (
-    chain: number[],
-    seenThrough: number | null,
-    comparedWith: number | null,
-  ) =>
-    ({
-      seq: chain.at(-1),
-      chain,
-      seen_through: seenThrough,
-      compared_with: comparedWith,
-    }) as unknown as ScreenAction;
-
-  it("is -1 when the server found no compared version", () => {
-    expect(comparedAt(item([3, 5, 8], null, null))).toBe(-1);
-    expect(comparedAt(item([8], 8, null))).toBe(-1);
-    expect(comparedAt(item([3, 5, 8], 8, null))).toBe(-1);
-  });
-
-  it("is the place of the compared version in the chain", () => {
-    expect(comparedAt(item([3, 5, 8], 5, 5))).toBe(1);
-    expect(comparedAt(item([3, 5, 8], 3, 3))).toBe(0);
-  });
-
-  it("follows the compared version of the server, not the seen_through, when the newest version itself was seen", () => {
-    expect(comparedAt(item([3, 5, 8], 8, 3))).toBe(0);
-  });
-});
-
-describe("compareCardId", () => {
-  const item = {
-    seq: 8,
-    chain: [3, 5, 8],
-    seen_through: 5,
-    compared_with: 5,
-    changed_since_seen: [10],
-  } as unknown as ScreenAction;
-  const card = (cardId: number) => ({ card_id: cardId }) as CardSummary;
-
-  it("gives the card of the compared version for a changed card of the newest version, and no mark otherwise", () => {
-    const table: {
-      name: string;
-      item?: ScreenAction;
-      card: CardSummary;
-      cardIds: (number | null)[] | undefined;
-      past: boolean;
-      expected: number | null;
-    }[] = [
-      {
-        name: "changed card",
-        card: card(10),
-        cardIds: [1, 2, 10],
-        past: false,
-        expected: 2,
-      },
-      {
-        name: "an earlier version is selected",
-        card: card(10),
-        cardIds: [1, 2, 10],
-        past: true,
-        expected: null,
-      },
-      {
-        name: "card is not changed (also when it has the outline mark)",
-        card: card(11),
-        cardIds: [1, 2, 11],
-        past: false,
-        expected: null,
-      },
-      {
-        name: "history is not read yet",
-        card: card(10),
-        cardIds: undefined,
-        past: false,
-        expected: null,
-      },
-      {
-        name: "compared version has no such card",
-        card: card(10),
-        cardIds: [1, null, 10],
-        past: false,
-        expected: null,
-      },
-      {
-        name: "no compared version",
-        item: { ...item, seen_through: null, compared_with: null },
-        card: card(10),
-        cardIds: [1, 2, 10],
-        past: false,
-        expected: null,
-      },
-    ];
-    for (const t of table) {
-      expect(
-        compareCardId(t.item ?? item, t.card, t.cardIds, t.past),
-        t.name,
-      ).toBe(t.expected);
-    }
   });
 });
