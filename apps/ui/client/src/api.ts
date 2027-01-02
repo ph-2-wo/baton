@@ -210,6 +210,8 @@ export const loadEarlierVersions = (
   call<EarlierVersionsResponse>(
     "GET",
     `${sessionBase(sessionId)}/${itemPath(kind)}/${seq}/earlier-versions`,
+    undefined,
+    AbortSignal.timeout(LOAD_TIMEOUT_MS),
   );
 
 export const postComment = (

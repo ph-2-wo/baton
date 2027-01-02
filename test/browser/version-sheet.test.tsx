@@ -6,7 +6,7 @@ import { cardOf } from "./card-helpers";
 import { fakeState, holdWrites, newServer, seedEarlier } from "./gateway-fake";
 import { action, chainOf, request, sessionRow } from "./gateway-seed";
 import { NARROW, resize } from "./pc-helpers";
-import { moreButton, openScreen } from "./screen-helpers";
+import { moreButton, openScreen, returnToPage } from "./screen-helpers";
 import {
   A_TEXT,
   cardB,
@@ -195,7 +195,7 @@ describe("バージョンの一覧", () => {
 });
 
 describe("バージョンを見る", () => {
-  it("行を押すと、シートが閉じ、件の全体がそのバージョンになって、1つ前のバージョンと比べる", async () => {
+  it("行を押すと、シートが閉じ、問い・カード・選択肢がそのバージョンになって、1つ前のバージョンと比べる", async () => {
     await openScreen(NOW);
     await view(2);
     await expect.element(versionDialog()).not.toBeInTheDocument();
@@ -314,6 +314,51 @@ describe("バージョンを見る", () => {
       await expect.element(comparedWith("N3")).toBeVisible();
     },
   );
+});
+
+describe("比べる相手を読めていないとき", () => {
+  const failed = () =>
+    page.getByRole("img", { name: "前のバージョンを読み込めませんでした" });
+  const before = () =>
+    page.getByRole("button", { name: "前の文", exact: true }).first();
+
+  it("読めなかったことを示し、画面に戻って読めたら、消して変化を出す", async () => {
+    fakeState.server.failing.add("loadEarlierVersions");
+    await openScreen(NOW);
+    await expect.element(failed(), { timeout: 5000 }).toBeVisible();
+    await expect.element(comparedWith("N3")).toBeVisible();
+    await expect.element(before()).not.toBeInTheDocument();
+    fakeState.server.failing.clear();
+    returnToPage();
+    await expect.element(before()).toBeVisible();
+    await expect.element(failed()).not.toBeInTheDocument();
+  });
+
+  it("読んでいるあいだは、読み込み中だと示す", async () => {
+    const release = holdWrites(fakeState.server, ["loadEarlierVersions"]);
+    await openScreen(NOW);
+    const loading = page.getByRole("img", { name: "読み込み中" });
+    await expect.element(loading).toBeVisible();
+    release();
+    await expect.element(before()).toBeVisible();
+    await expect.element(loading).not.toBeInTheDocument();
+  });
+
+  it("比べる相手が無ければ、読めなくても何も出さない", async () => {
+    const { fields, earlier } = mainChain();
+    serveMain({ fields: { ...fields, compared_with: null }, earlier });
+    fakeState.server.failing.add("loadEarlierVersions");
+    await openScreen(NOW);
+    await openSheet();
+    await expect
+      .element(versionDialog().getByText("読み込めませんでした"), {
+        timeout: 5000,
+      })
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(versionDialog()).not.toBeInTheDocument();
+    await expect.element(failed()).not.toBeInTheDocument();
+  });
 });
 
 describe("比べる相手を選び直す", () => {
