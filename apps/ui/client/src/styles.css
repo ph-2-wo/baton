@@ -223,6 +223,9 @@ body {
 .meta .xstar:disabled {
   cursor: default;
 }
+.meta .stale {
+  color: var(--del);
+}
 .meta .fc {
   display: inline-flex;
   align-items: center;

@@ -15,6 +15,7 @@ import type { Level } from "../../../../shared/model/limits";
 import type { ScreenScope } from "../../../../shared/model/responses";
 import type { ScreenPayload } from "./api";
 import { AppLink } from "./AppLink";
+import { Spinner } from "./CardShell";
 import { ComparedText } from "./ComparedText";
 import { ExampleStar } from "./ExampleStar";
 import { seqLabel, type Forecast, type Row } from "./rows";
@@ -111,6 +112,41 @@ export function ScreenHead({
   );
 }
 
+function ComparedVersionMark({
+  seq,
+  loaded,
+  failed,
+}: {
+  seq: number;
+  loaded: boolean;
+  failed: boolean;
+}) {
+  const t = useText();
+  return (
+    <>
+      <span
+        className="fc"
+        role="img"
+        aria-label={t("screenHead.comparedWith", { id: seqLabel(seq) })}
+      >
+        <GitCompare strokeWidth={1.8} aria-hidden="true" />
+        <span className="id">{seqLabel(seq)}</span>
+      </span>
+      {!loaded &&
+        (failed ? (
+          <RefreshCwOff
+            className="stale"
+            strokeWidth={1.8}
+            role="img"
+            aria-label={t("screenHead.comparedFailed")}
+          />
+        ) : (
+          <Spinner />
+        ))}
+    </>
+  );
+}
+
 function RowHead({
   sessionId,
   loaded: { row, earlier, onDropGone, scope, data },
@@ -138,16 +174,11 @@ function RowHead({
           </button>
         )}
         {comparedWith !== null && (
-          <span
-            className="fc"
-            role="img"
-            aria-label={t("screenHead.comparedWith", {
-              id: seqLabel(comparedWith),
-            })}
-          >
-            <GitCompare strokeWidth={1.8} aria-hidden="true" />
-            <span className="id">{seqLabel(comparedWith)}</span>
-          </span>
+          <ComparedVersionMark
+            seq={comparedWith}
+            loaded={base !== undefined}
+            failed={earlier.error !== null}
+          />
         )}
         <ForecastMark forecast={row.forecast} />
         {row.item && (

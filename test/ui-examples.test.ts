@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_LIMITS } from "../shared/model/limits";
 import { S, setup } from "./helpers";
+import { migratedDatabase } from "./sqlite-db";
 import { OTHER } from "./terms-fixtures";
 
 type T = ReturnType<typeof setup>;
@@ -156,7 +157,10 @@ describe("removing an example and bringing it back", () => {
 });
 
 describe("the upper limit of examples", () => {
-  const fill = async (t: T) => {
+  // checkSync を外すのは、setup の watch が書き込みのたびに画面のデータを全部読み、この準備が testTimeout に近づくため。
+  const filled = async () => {
+    const raw = migratedDatabase();
+    const t = setup(raw, (db) => db, false);
     await t.turn();
     for (let i = 0; i <= EXAMPLE_LIMITS.marked; i++) {
       await t.registerRequest(`作業${String(i)}`);
@@ -164,11 +168,11 @@ describe("the upper limit of examples", () => {
     for (let i = 1; i <= EXAMPLE_LIMITS.marked; i++) {
       await mark(t, i, "user-requests");
     }
+    return setup(raw);
   };
 
   it("refuses marking over the limit, and allows it again after one is removed", async () => {
-    const t = setup();
-    await fill(t);
+    const t = await filled();
     const over = EXAMPLE_LIMITS.marked + 1;
     expect(await mark(t, over, "user-requests")).toMatchObject({
       status: 409,
@@ -182,8 +186,7 @@ describe("the upper limit of examples", () => {
   });
 
   it("refuses bringing one back over the limit", async () => {
-    const t = setup();
-    await fill(t);
+    const t = await filled();
     const [first] = (await dataExamples(t)) as { id: number }[];
     const id = first?.id ?? 0;
     await t.ui("DELETE", examplePath(id));

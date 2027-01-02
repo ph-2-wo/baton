@@ -27,6 +27,7 @@ export const ja = {
     ok: { high: "ok 高", mid: "ok 中", low: "ok 低" },
     need: { high: "要 高", mid: "要 中", low: "要 低" },
     refreshFailed: "読み直せませんでした",
+    comparedFailed: "前のバージョンを読み込めませんでした",
     gone: "並びから外れたこの行を外す",
     comparedWith: "{{id}} と比べている",
     openInApp: "Claude アプリでこのセッションを開く",
